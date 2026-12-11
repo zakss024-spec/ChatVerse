@@ -1,0 +1,3 @@
+# Catatan rilis yang tampil di bagian "What's New" pada dialog update dan di halaman rilis GitHub.
+# Tulis satu poin per baris (maksimal 8 poin, 180 karakter per poin). Baris kosong dan baris berawalan # diabaikan.
+# Ubah isi file ini SEBELUM membuat tag versi baru. Kalau tidak ada poin, dipakai kalimat umum.
