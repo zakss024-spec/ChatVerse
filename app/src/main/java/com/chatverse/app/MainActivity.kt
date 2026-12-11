@@ -54,6 +54,15 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -319,6 +328,8 @@ private fun AuthGate() {
     var confirmPassword by remember { mutableStateOf("") }
     var username by remember { mutableStateOf("") }
     var isRegister by remember { mutableStateOf(false) }
+    var showPassword by remember { mutableStateOf(false) }
+    val focusManager = LocalFocusManager.current
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
     var sessionLoading by remember { mutableStateOf(accessToken != null) }
@@ -499,7 +510,8 @@ private fun AuthGate() {
             letterSpacing = 3.sp
         )
         Column(
-            modifier = Modifier.fillMaxSize().padding(start = 24.dp, end = 24.dp, top = 26.dp, bottom = 92.dp),
+            modifier = Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState())
+                .padding(start = 24.dp, end = 24.dp, top = 26.dp, bottom = 92.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
@@ -509,20 +521,27 @@ private fun AuthGate() {
             Text("BEYOND MESSAGING", color = Mint, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
             Spacer(Modifier.height(30.dp))
             Column(
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(30.dp))
-                    .background(Color.White.copy(alpha = 0.075f))
+                modifier = Modifier.fillMaxWidth().animateContentSize().clip(RoundedCornerShape(30.dp))
+                    .background(Brush.linearGradient(listOf(Color(0x26FFFFFF), Color(0x0FFFFFFF), Color(0x1AFFFFFF))))
+                    .border(
+                        0.8.dp,
+                        Brush.linearGradient(listOf(Color(0x80FFFFFF), Color(0x22FFFFFF), Color(0x55FFFFFF))),
+                        RoundedCornerShape(30.dp)
+                    )
                     .padding(22.dp),
                 verticalArrangement = Arrangement.spacedBy(13.dp)
             ) {
-                Text(if (isRegister) "Create your space" else "Welcome back",
+                Text(if (isRegister) "Buat akun baru" else "Selamat datang kembali",
                     color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-                Text(if (isRegister) "Buat akun dan mulai terhubung." else "Your conversations, all in one place.",
+                Text(if (isRegister) "Cukup username dan password, tanpa nomor telepon." else "Masuk dengan username dan password kamu.",
                     color = Muted, fontSize = 13.sp)
                 OutlinedTextField(
                     value = username,
                     onValueChange = { value -> username = AuthValidation.normalizeUsername(value) },
                     label = { Text("Username") },
                     singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Next),
+                    keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }),
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
                     colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
@@ -533,7 +552,21 @@ private fun AuthGate() {
                 )
                 OutlinedTextField(
                     value = password, onValueChange = { password = it.take(128) }, label = { Text("Password") },
-                    singleLine = true, visualTransformation = PasswordVisualTransformation(),
+                    singleLine = true,
+                    visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Password,
+                        imeAction = if (isRegister) ImeAction.Next else ImeAction.Done
+                    ),
+                    keyboardActions = KeyboardActions(
+                        onNext = { focusManager.moveFocus(FocusDirection.Down) },
+                        onDone = { focusManager.clearFocus() }
+                    ),
+                    trailingIcon = {
+                        TextButton(onClick = { showPassword = !showPassword }) {
+                            Text(if (showPassword) "Sembunyi" else "Lihat", color = Mint, fontSize = 12.sp)
+                        }
+                    },
                     modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp),
                     colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
                         focusedTextColor = Color.White, unfocusedTextColor = Color.White,
@@ -546,7 +579,9 @@ private fun AuthGate() {
                     onValueChange = { confirmPassword = it.take(128) },
                     label = { Text("Konfirmasi password") },
                     singleLine = true,
-                    visualTransformation = PasswordVisualTransformation(),
+                    visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
                     colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
@@ -626,12 +661,12 @@ private fun AuthGate() {
                         androidx.compose.material3.CircularProgressIndicator(Modifier.size(18.dp), color = AccentThemeState.onAccent, strokeWidth = 2.dp)
                         Spacer(Modifier.width(9.dp))
                     }
-                    Text(if (busy) "Connecting..." else if (isRegister) "Create account" else "Sign in",
+                    Text(if (busy) "Menghubungkan..." else if (isRegister) "Buat akun" else "Masuk",
                         fontWeight = FontWeight.Bold, fontSize = 15.sp)
                 }
                 TextButton(onClick = { isRegister = !isRegister; message = ""; confirmPassword = "" },
                     modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                    Text(if (isRegister) "Already have an account? Sign in" else "New to ChatVerse? Create account",
+                    Text(if (isRegister) "Sudah punya akun? Masuk" else "Belum punya akun? Daftar",
                         color = Cyan, fontSize = 13.sp)
                 }
             }
