@@ -280,7 +280,7 @@ private fun InCallScreen(accessToken: String, call: ActiveCall, onClose: () -> U
     }
 
     LaunchedEffect(room) {
-        room.events.collect { event ->
+        room.events.events.collect { event ->
             when (event) {
                 is RoomEvent.TrackSubscribed -> {
                     val track = event.track
