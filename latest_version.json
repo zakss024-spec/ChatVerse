@@ -1,11 +1,10 @@
 {
-  "versionCode": 1,
-  "versionName": "0.1.0",
+  "versionCode": 200,
+  "versionName": "0.2.0",
   "minimumSupportedVersionCode": 1,
-  "downloadUrl": "",
-  "sha256": "",
+  "downloadUrl": "https://github.com/zakss024-spec/ChatVerse/releases/download/v0.2.0/ChatVerse-v0.2.0.apk",
+  "sha256": "f024369d2b6da4143bc7619396409fe230549826d382f295963da2eb8ddec43b",
   "releaseNotes": [
-    "Initial ChatVerse beta release.",
-    "Improved authentication and session handling."
+    "ChatVerse 0.2.0 tersedia. Perbarui untuk fitur dan perbaikan terbaru."
   ]
 }
