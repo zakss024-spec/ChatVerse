@@ -56,8 +56,9 @@ import kotlin.math.roundToInt
 data class NavDestination(val label: String, val icon: ImageVector)
 
 /**
- * Floating true-glass navigation. The active pill is driven by an Animatable so drag
- * updates are applied directly to the graphics layer, then spring-settled on release.
+ * Floating capsule tab bar modelled on the iOS 26 tab bar: a compact glass capsule with a lighter
+ * "bubble" under the selected item. The bubble swells while it travels or is dragged and is allowed
+ * to spill past the edge of the capsule, so it reads as a drop of glass rather than a highlight.
  */
 @Composable
 fun LiquidGlassNavBar(
@@ -74,129 +75,131 @@ fun LiquidGlassNavBar(
     val index = selectedIndex.coerceIn(0, count - 1)
     val latestIndex by rememberUpdatedState(index)
     val latestOnSelect by rememberUpdatedState(onSelect)
-    val barShape = RoundedCornerShape(32.dp)
-    val pillShape = RoundedCornerShape(28.dp)
+    val capsule = RoundedCornerShape(percent = 50)
+    val inset = 4.dp
     var dragging by remember { mutableStateOf(false) }
     val animationScope = rememberCoroutineScope()
 
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
-            .height(78.dp)
-            .shadow(
-                elevation = 24.dp,
-                shape = barShape,
-                ambientColor = Color.Black.copy(alpha = 0.36f),
-                spotColor = Color.Black.copy(alpha = 0.48f)
-            )
-            .clip(barShape)
-            .glassSurface(
-                shape = barShape,
-                backdrop = backdrop,
-                blurRadius = 24.dp,
-                tint = Color(0xFF18232A).copy(alpha = 0.20f),
-                saturation = 1.45f,
-                highlight = 1.15f
-            )
-            .border(
-                width = 1.dp,
-                brush = Brush.verticalGradient(
-                    listOf(Color.White.copy(alpha = 0.54f), Color.White.copy(alpha = 0.10f))
-                ),
-                shape = barShape
-            )
-            .padding(6.dp)
+            .height(62.dp)
     ) {
-        val itemWidth = maxWidth / count
+        val itemWidth = (maxWidth - inset * 2) / count
         val itemWidthPx = with(androidx.compose.ui.platform.LocalDensity.current) { itemWidth.toPx() }
         val indicator = remember { Animatable(0f) }
 
-        LaunchedEffect(index, itemWidthPx) {
-            if (!dragging) {
-                indicator.animateTo(
-                    targetValue = index * itemWidthPx,
-                    animationSpec = spring(dampingRatio = 0.82f, stiffness = 440f)
-                )
-            }
-        }
-
-        val pillScale by animateFloatAsState(
-            targetValue = if (dragging) 1.075f else 1f,
-            animationSpec = spring(dampingRatio = 0.62f, stiffness = 390f),
-            label = "liquidPillScale"
-        )
-
+        // The glass itself. It is a sibling of the content (not its parent) so that the
+        // bubble above is not clipped by the capsule.
         Box(
-            modifier = Modifier
-                .graphicsLayer {
-                    translationX = indicator.value
-                    scaleX = pillScale
-                    scaleY = pillScale
-                }
-                .width(itemWidth)
-                .fillMaxHeight()
-                .glassSurface(
-                    shape = pillShape,
-                    backdrop = backdrop,
-                    blurRadius = 12.dp,
-                    tint = accent.copy(alpha = 0.19f),
-                    saturation = 1.55f,
-                    highlight = 1.35f
+            Modifier
+                .matchParentSize()
+                .shadow(
+                    elevation = 16.dp,
+                    shape = capsule,
+                    ambientColor = Color.Black.copy(alpha = 0.26f),
+                    spotColor = Color.Black.copy(alpha = 0.38f)
                 )
-                .border(
-                    width = 1.dp,
-                    color = Color.White.copy(alpha = 0.24f),
-                    shape = pillShape
+                .clip(capsule)
+                .glassSurface(
+                    shape = capsule,
+                    backdrop = backdrop,
+                    blurRadius = 22.dp,
+                    tint = Color(0xFF1B252B).copy(alpha = 0.16f),
+                    saturation = 1.6f,
+                    highlight = 1f
                 )
         )
 
-        Row(
-            modifier = Modifier.fillMaxSize().selectableGroup().pointerInput(count, itemWidthPx) {
-                detectHorizontalDragGestures(
-                    onDragStart = { dragging = true },
-                    onHorizontalDrag = { change, dragAmount ->
-                        change.consume()
-                        val maxX = (size.width.toFloat() - itemWidthPx).coerceAtLeast(0f)
-                        animationScope.launch {
-                            indicator.snapTo((indicator.value + dragAmount).coerceIn(0f, maxX))
-                        }
-                    },
-                    onDragEnd = {
-                        val target = (indicator.value / itemWidthPx.coerceAtLeast(1f))
-                            .roundToInt().coerceIn(0, count - 1)
-                        animationScope.launch {
-                            indicator.animateTo(
-                                targetValue = target * itemWidthPx,
-                                animationSpec = spring(dampingRatio = 0.78f, stiffness = 460f)
-                            )
-                            dragging = false
-                            latestOnSelect(target)
-                        }
-                    },
-                    onDragCancel = {
-                        animationScope.launch {
-                            indicator.animateTo(
-                                targetValue = latestIndex * itemWidthPx,
-                                animationSpec = spring(dampingRatio = 0.82f, stiffness = 420f)
-                            )
-                            dragging = false
-                        }
+        Box(Modifier.fillMaxSize().padding(inset)) {
+            LaunchedEffect(index, itemWidthPx) {
+                if (!dragging) {
+                    indicator.animateTo(
+                        targetValue = index * itemWidthPx,
+                        animationSpec = spring(dampingRatio = 0.78f, stiffness = 380f)
+                    )
+                }
+            }
+
+            val travelling = kotlin.math.abs(indicator.value - index * itemWidthPx) > itemWidthPx * 0.03f
+            val bubbleScaleX by animateFloatAsState(
+                targetValue = if (dragging) 1.14f else if (travelling) 1.07f else 1f,
+                animationSpec = spring(dampingRatio = 0.55f, stiffness = 380f),
+                label = "liquidBubbleScaleX"
+            )
+            val bubbleScaleY by animateFloatAsState(
+                targetValue = if (dragging) 1.24f else if (travelling) 1.12f else 1f,
+                animationSpec = spring(dampingRatio = 0.55f, stiffness = 380f),
+                label = "liquidBubbleScaleY"
+            )
+
+            Box(
+                modifier = Modifier
+                    .graphicsLayer {
+                        translationX = indicator.value
+                        scaleX = bubbleScaleX
+                        scaleY = bubbleScaleY
                     }
-                )
-            },
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            destinations.forEachIndexed { itemIndex, destination ->
-                NavBarItem(
-                    destination = destination,
-                    selected = itemIndex == index,
-                    activeProgress = (1f - kotlin.math.abs(indicator.value / itemWidthPx.coerceAtLeast(1f) - itemIndex))
-                        .coerceIn(0f, 1f),
-                    accent = accent,
-                    onClick = { latestOnSelect(itemIndex) },
-                    modifier = Modifier.weight(1f).fillMaxHeight()
-                )
+                    .width(itemWidth)
+                    .fillMaxHeight()
+                    .glassSurface(
+                        shape = capsule,
+                        backdrop = backdrop,
+                        blurRadius = 8.dp,
+                        tint = Color.White.copy(alpha = if (dragging) 0.20f else 0.13f),
+                        saturation = 1.5f,
+                        highlight = 1.5f
+                    )
+            )
+
+            Row(
+                modifier = Modifier.fillMaxSize().selectableGroup().pointerInput(count, itemWidthPx) {
+                    detectHorizontalDragGestures(
+                        onDragStart = { dragging = true },
+                        onHorizontalDrag = { change, dragAmount ->
+                            change.consume()
+                            val maxX = (size.width.toFloat() - itemWidthPx).coerceAtLeast(0f)
+                            animationScope.launch {
+                                indicator.snapTo((indicator.value + dragAmount).coerceIn(0f, maxX))
+                            }
+                        },
+                        onDragEnd = {
+                            val target = (indicator.value / itemWidthPx.coerceAtLeast(1f))
+                                .roundToInt().coerceIn(0, count - 1)
+                            animationScope.launch {
+                                indicator.animateTo(
+                                    targetValue = target * itemWidthPx,
+                                    animationSpec = spring(dampingRatio = 0.74f, stiffness = 420f)
+                                )
+                                dragging = false
+                                latestOnSelect(target)
+                            }
+                        },
+                        onDragCancel = {
+                            animationScope.launch {
+                                indicator.animateTo(
+                                    targetValue = latestIndex * itemWidthPx,
+                                    animationSpec = spring(dampingRatio = 0.78f, stiffness = 400f)
+                                )
+                                dragging = false
+                            }
+                        }
+                    )
+                },
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                destinations.forEachIndexed { itemIndex, destination ->
+                    NavBarItem(
+                        destination = destination,
+                        selected = itemIndex == index,
+                        activeProgress = (1f - kotlin.math.abs(indicator.value / itemWidthPx.coerceAtLeast(1f) - itemIndex))
+                            .coerceIn(0f, 1f),
+                        accent = accent,
+                        onClick = { latestOnSelect(itemIndex) },
+                        modifier = Modifier.weight(1f).fillMaxHeight()
+                    )
+                }
             }
         }
     }
@@ -248,13 +251,13 @@ private fun NavBarItem(
             imageVector = destination.icon,
             contentDescription = destination.label,
             tint = tint,
-            modifier = Modifier.size(24.dp)
+            modifier = Modifier.size(22.dp)
         )
-        Spacer(Modifier.height(2.dp))
+        Spacer(Modifier.height(1.dp))
         Text(
             text = destination.label,
             color = tint,
-            fontSize = 10.5.sp,
+            fontSize = 10.sp,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
