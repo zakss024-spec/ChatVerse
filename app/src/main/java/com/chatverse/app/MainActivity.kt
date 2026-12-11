@@ -55,6 +55,9 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.animation.animateContentSize
+import com.chatverse.app.ui.call.CallLauncher
+import com.chatverse.app.ui.call.CallOverlay
+import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.imePadding
@@ -909,6 +912,14 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun ChatVerseApp(accessToken: String, onLogout: () -> Unit) {
+    Box(Modifier.fillMaxSize()) {
+        ChatVerseAppContent(accessToken, onLogout)
+        CallOverlay(accessToken)
+    }
+}
+
+@Composable
+private fun ChatVerseAppContent(accessToken: String, onLogout: () -> Unit) {
     var selectedTab by remember { mutableIntStateOf(3) }
     var pendingChatUsername by remember { mutableStateOf<String?>(null) }
     val glassBackdrop = rememberGlassBackdrop()
@@ -1463,6 +1474,12 @@ private fun DirectChatScreen(accessToken: String, conversationId: String, title:
             Text(title, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
             Text(if (peerTyping) "Sedang mengetik..." else "Chat pribadi", color = if (peerTyping) Mint else Muted, fontSize = 11.sp)
         }
+        IconButton(onClick = {
+            scope.launch { CallLauncher.start(accessToken, conversationId, title, video = false)?.let { status = it } }
+        }) { Icon(Icons.Rounded.Call, contentDescription = "Panggilan suara", tint = Mint) }
+        IconButton(onClick = {
+            scope.launch { CallLauncher.start(accessToken, conversationId, title, video = true)?.let { status = it } }
+        }) { Icon(Icons.Rounded.Videocam, contentDescription = "Panggilan video", tint = Mint) }
         Box(Modifier.size(8.dp).clip(CircleShape).background(if (peerTyping) Mint else Color(0xFF65747C)))
     }
     Text(status, color = Muted, fontSize = 10.sp, maxLines = 1)
