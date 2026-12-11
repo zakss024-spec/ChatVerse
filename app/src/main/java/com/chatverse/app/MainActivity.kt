@@ -909,16 +909,16 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun ChatVerseApp(accessToken: String, onLogout: () -> Unit) {
-    var selectedTab by remember { mutableIntStateOf(0) }
+    var selectedTab by remember { mutableIntStateOf(3) }
     var pendingChatUsername by remember { mutableStateOf<String?>(null) }
     val glassBackdrop = rememberGlassBackdrop()
     val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     val navDestinations = remember {
         listOf(
-            NavDestination("Chats", Icons.Rounded.ChatBubbleOutline),
             NavDestination("Updates", Icons.Rounded.Update),
-            NavDestination("Communities", Icons.Rounded.Groups),
             NavDestination("Calls", Icons.Rounded.Call),
+            NavDestination("Communities", Icons.Rounded.Groups),
+            NavDestination("Chats", Icons.Rounded.ChatBubbleOutline),
             NavDestination("Settings", Icons.Rounded.Settings)
         )
     }
@@ -958,20 +958,20 @@ private fun ChatVerseApp(accessToken: String, onLogout: () -> Unit) {
                     label = "mainTabSlide"
                 ) { tab ->
                     when (tab) {
-                        0 -> ChatsHubScreen(
+                        3 -> ChatsHubScreen(
                             accessToken = accessToken,
                             initialSearchUsername = pendingChatUsername,
                             onInitialSearchHandled = { pendingChatUsername = null }
                         )
-                        1 -> UpdatesScreen(accessToken)
+                        0 -> UpdatesScreen(accessToken)
                         2 -> CommunitiesScreen(accessToken)
-                        3 -> CallsScreen(accessToken)
+                        1 -> CallsScreen(accessToken)
                         else -> ProfileScreen(
                             accessToken,
                             onLogout,
                             onDeveloperContactClick = {
                                 pendingChatUsername = "ZakssX"
-                                selectedTab = 0
+                                selectedTab = 3
                             }
                         )
                     }
@@ -1154,7 +1154,7 @@ private fun ChatsHubScreen(
         item {
             Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text("Chats", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp)
+                    Text("Chats", color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.8).sp)
                     Text("Pesan pribadi, grup, dan teman baru", color = Color(0xFF8696A0), fontSize = 12.sp)
                 }
                 Text("Cari orang", color = Color(0xFFE9EDEF), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
@@ -3916,10 +3916,10 @@ private fun BottomNavigationBar(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Row(Modifier.fillMaxWidth().semantics { selectableGroup() }.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-            NavigationItem("Chats", Icons.Rounded.ChatBubbleOutline, 0, selected, onSelect, Modifier.weight(1f))
-            NavigationItem("Updates", Icons.Rounded.Update, 1, selected, onSelect, Modifier.weight(1f))
+            NavigationItem("Updates", Icons.Rounded.Update, 0, selected, onSelect, Modifier.weight(1f))
+            NavigationItem("Calls", Icons.Rounded.Call, 1, selected, onSelect, Modifier.weight(1f))
             NavigationItem("Communities", Icons.Rounded.Groups, 2, selected, onSelect, Modifier.weight(1f))
-            NavigationItem("Calls", Icons.Rounded.Call, 3, selected, onSelect, Modifier.weight(1f))
+            NavigationItem("Chats", Icons.Rounded.ChatBubbleOutline, 3, selected, onSelect, Modifier.weight(1f))
             NavigationItem("Settings", Icons.Rounded.Settings, 4, selected, onSelect, Modifier.weight(1f))
         }
     }
