@@ -10,6 +10,11 @@ val chatVersePostHogApiKey = providers.gradleProperty("CHATVERSE_POSTHOG_API_KEY
 val chatVersePostHogHost = providers.gradleProperty("CHATVERSE_POSTHOG_HOST")
     .orElse(providers.environmentVariable("CHATVERSE_POSTHOG_HOST"))
     .getOrElse("")
+// Release builds override these with -PCHATVERSE_VERSION_CODE / -PCHATVERSE_VERSION_NAME.
+val chatVerseVersionCode = providers.gradleProperty("CHATVERSE_VERSION_CODE").getOrElse("1").toInt()
+val chatVerseVersionName = providers.gradleProperty("CHATVERSE_VERSION_NAME").getOrElse("0.1.0")
+// Signing material is only read from the environment; never commit a keystore or passwords.
+val chatVerseKeystorePath = providers.environmentVariable("CHATVERSE_KEYSTORE_PATH").orNull
 
 android {
     namespace = "com.chatverse.app"
@@ -19,13 +24,33 @@ android {
         applicationId = "com.chatverse.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = chatVerseVersionCode
+        versionName = chatVerseVersionName
 
         buildConfigField("String", "SUPABASE_URL", "\"https://mpwlhlvxvvplzjtgasic.supabase.co\"")
         buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"sb_publishable_6QT8b1Ji75OaDQ9XCIiN7g_i1JHiZuC\"")
         buildConfigField("String", "POSTHOG_API_KEY", "\"$chatVersePostHogApiKey\"")
         buildConfigField("String", "POSTHOG_HOST", "\"$chatVersePostHogHost\"")
+    }
+
+    signingConfigs {
+        if (chatVerseKeystorePath != null) {
+            create("release") {
+                storeFile = file(chatVerseKeystorePath)
+                storePassword = providers.environmentVariable("CHATVERSE_KEYSTORE_PASSWORD").orNull
+                keyAlias = providers.environmentVariable("CHATVERSE_KEY_ALIAS").orNull
+                keyPassword = providers.environmentVariable("CHATVERSE_KEY_PASSWORD").orNull
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+            if (chatVerseKeystorePath != null) {
+                signingConfig = signingConfigs.getByName("release")
+            }
+        }
     }
 
     buildFeatures {
