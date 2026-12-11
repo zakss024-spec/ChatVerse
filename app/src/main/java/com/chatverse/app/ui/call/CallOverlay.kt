@@ -1,0 +1,405 @@
+package com.chatverse.app.ui.call
+
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Call
+import androidx.compose.material.icons.rounded.CallEnd
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.MicOff
+import androidx.compose.material.icons.rounded.Videocam
+import androidx.compose.material.icons.rounded.VideocamOff
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.ContextCompat
+import io.livekit.android.LiveKit
+import io.livekit.android.events.RoomEvent
+import io.livekit.android.renderer.TextureViewRenderer
+import io.livekit.android.room.Room
+import io.livekit.android.room.track.Track
+import io.livekit.android.room.track.VideoTrack
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+private val CallMint = Color(0xFF25D366)
+private val CallRed = Color(0xFFE5484D)
+private val CallMuted = Color(0xFF8696A0)
+
+/**
+ * Hosts the incoming-call prompt and the in-call screen above the rest of the app.
+ * Incoming calls are discovered by short polling of call_sessions (RLS limits rows to participants).
+ */
+@Composable
+fun CallOverlay(accessToken: String) {
+    val scope = rememberCoroutineScope()
+
+    LaunchedEffect(accessToken) {
+        val me = CallApi.myId(accessToken) ?: return@LaunchedEffect
+        while (true) {
+            val incoming = CallCenter.incoming
+            if (CallCenter.active == null) {
+                if (incoming == null) {
+                    val ringing = CallApi.findRinging(accessToken, me)
+                    if (ringing != null) {
+                        val name = CallApi.displayName(accessToken, ringing.callerId)
+                        if (CallCenter.active == null && CallCenter.incoming == null) {
+                            CallCenter.incoming = ActiveCall(ringing.id, name, ringing.video, outgoing = false)
+                        }
+                    }
+                } else if (CallApi.status(accessToken, incoming.callId) != "ringing") {
+                    // The caller hung up (or it timed out) before we answered.
+                    CallCenter.incoming = null
+                }
+            }
+            delay(2500)
+        }
+    }
+
+    val incoming = CallCenter.incoming
+    val active = CallCenter.active
+    if (active != null) {
+        InCallScreen(accessToken, active) { CallCenter.active = null }
+    } else if (incoming != null) {
+        IncomingCallScreen(
+            call = incoming,
+            onAccept = {
+                scope.launch {
+                    if (CallApi.setStatus(accessToken, incoming.callId, "accepted")) {
+                        CallCenter.incoming = null
+                        CallCenter.active = incoming
+                    } else {
+                        CallCenter.incoming = null
+                    }
+                }
+            },
+            onDecline = {
+                scope.launch {
+                    CallApi.setStatus(accessToken, incoming.callId, "rejected")
+                    CallCenter.incoming = null
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun CallBackdrop(content: @Composable () -> Unit) {
+    Box(
+        Modifier.fillMaxSize()
+            .background(Brush.verticalGradient(listOf(Color(0xFF0B141A), Color(0xFF12262B), Color(0xFF0B141A))))
+            .clickable(enabled = true, onClick = {}),
+        content = { content() }
+    )
+}
+
+@Composable
+private fun PulsingAvatar(name: String, pulsing: Boolean) {
+    val transition = rememberInfiniteTransition(label = "callPulse")
+    val pulse by transition.animateFloat(
+        initialValue = 1f,
+        targetValue = if (pulsing) 1.18f else 1f,
+        animationSpec = infiniteRepeatable(tween(1100), RepeatMode.Reverse),
+        label = "callPulseScale"
+    )
+    Box(contentAlignment = Alignment.Center) {
+        Box(
+            Modifier.size(150.dp).scale(pulse).alpha(0.18f)
+                .clip(CircleShape).background(CallMint)
+        )
+        Box(
+            Modifier.size(112.dp).clip(CircleShape)
+                .background(Brush.linearGradient(listOf(Color(0xFF2F6F5B), Color(0xFF1B3A33))))
+                .border(1.dp, Color.White.copy(alpha = 0.25f), CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(name.firstOrNull()?.uppercase() ?: "?", color = Color.White, fontSize = 44.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+@Composable
+private fun RoundAction(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    background: Color,
+    onClick: () -> Unit
+) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Box(
+            Modifier.size(64.dp).clip(CircleShape).background(background).clickable(onClick = onClick),
+            contentAlignment = Alignment.Center
+        ) { Icon(icon, contentDescription = label, tint = Color.White, modifier = Modifier.size(28.dp)) }
+        Text(label, color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp)
+    }
+}
+
+@Composable
+private fun IncomingCallScreen(call: ActiveCall, onAccept: () -> Unit, onDecline: () -> Unit) {
+    CallBackdrop {
+        Column(
+            Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 24.dp, vertical = 48.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    if (call.video) "Panggilan video masuk" else "Panggilan suara masuk",
+                    color = CallMuted, fontSize = 14.sp
+                )
+                Text(call.peerName, color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+            }
+            PulsingAvatar(call.peerName, pulsing = true)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                RoundAction(Icons.Rounded.CallEnd, "Tolak", CallRed, onDecline)
+                RoundAction(if (call.video) Icons.Rounded.Videocam else Icons.Rounded.Call, "Terima", CallMint, onAccept)
+            }
+        }
+    }
+}
+
+@Composable
+private fun LiveVideo(room: Room, track: VideoTrack?, modifier: Modifier, mirror: Boolean = false) {
+    var view by remember { mutableStateOf<TextureViewRenderer?>(null) }
+    AndroidView(
+        factory = { ctx ->
+            TextureViewRenderer(ctx).also {
+                room.initVideoRenderer(it)
+                it.setMirror(mirror)
+                view = it
+            }
+        },
+        modifier = modifier
+    )
+    DisposableEffect(track, view) {
+        val renderer = view
+        if (track != null && renderer != null) {
+            track.addRenderer(renderer)
+            onDispose { track.removeRenderer(renderer) }
+        } else {
+            onDispose { }
+        }
+    }
+}
+
+@Composable
+private fun InCallScreen(accessToken: String, call: ActiveCall, onClose: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val room = remember { LiveKit.create(context.applicationContext) }
+    var phase by remember { mutableStateOf(if (call.outgoing) "Memanggil..." else "Menghubungkan...") }
+    var connected by remember { mutableStateOf(false) }
+    var finished by remember { mutableStateOf(false) }
+    var micOn by remember { mutableStateOf(true) }
+    var camOn by remember { mutableStateOf(call.video) }
+    var remoteVideo by remember { mutableStateOf<VideoTrack?>(null) }
+    var localVideo by remember { mutableStateOf<VideoTrack?>(null) }
+    var seconds by remember { mutableStateOf(0) }
+
+    val needed = remember(call.video) {
+        if (call.video) arrayOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.CAMERA)
+        else arrayOf(Manifest.permission.RECORD_AUDIO)
+    }
+    var permissionsGranted by remember {
+        mutableStateOf(needed.all { ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED })
+    }
+    var permissionAsked by remember { mutableStateOf(false) }
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+        permissionsGranted = needed.all { result[it] == true }
+        permissionAsked = true
+    }
+
+    fun hangUp(label: String) {
+        if (finished) return
+        finished = true
+        phase = label
+        scope.launch {
+            CallApi.setStatus(accessToken, call.callId, "ended")
+            runCatching { room.disconnect() }
+            delay(700)
+            onClose()
+        }
+    }
+
+    DisposableEffect(Unit) {
+        onDispose { runCatching { room.disconnect() }; runCatching { room.release() } }
+    }
+
+    LaunchedEffect(Unit) {
+        if (!permissionsGranted) permissionLauncher.launch(needed)
+    }
+
+    LaunchedEffect(permissionAsked, permissionsGranted) {
+        if (permissionAsked && !permissionsGranted && !finished) {
+            hangUp("Izin mikrofon/kamera diperlukan.")
+        }
+    }
+
+    LaunchedEffect(room) {
+        room.events.events.collect { event ->
+            when (event) {
+                is RoomEvent.TrackSubscribed -> {
+                    val track = event.track
+                    if (track is VideoTrack) remoteVideo = track
+                }
+                is RoomEvent.TrackUnsubscribed -> if (event.track == remoteVideo) remoteVideo = null
+                is RoomEvent.Disconnected -> if (connected && !finished) {
+                    finished = true
+                    phase = "Panggilan berakhir"
+                    delay(700)
+                    onClose()
+                }
+                else -> Unit
+            }
+        }
+    }
+
+    LaunchedEffect(permissionsGranted) {
+        if (!permissionsGranted) return@LaunchedEffect
+        var waited = 0
+        var joining = false
+        while (!finished) {
+            val status = CallApi.status(accessToken, call.callId)
+            when (status) {
+                "accepted" -> if (!joining && !connected) {
+                    joining = true
+                    phase = "Menghubungkan..."
+                    val creds = CallApi.livekitCredentials(accessToken, call.callId)
+                    if (creds == null) {
+                        hangUp("Layanan panggilan belum siap.")
+                        return@LaunchedEffect
+                    }
+                    try {
+                        room.connect(creds.serverUrl, creds.participantToken)
+                        room.localParticipant.setMicrophoneEnabled(true)
+                        if (call.video) room.localParticipant.setCameraEnabled(true)
+                        localVideo = room.localParticipant.getTrackPublication(Track.Source.CAMERA)?.track as? VideoTrack
+                        connected = true
+                        phase = "Terhubung"
+                    } catch (_: Exception) {
+                        hangUp("Gagal terhubung ke panggilan.")
+                        return@LaunchedEffect
+                    }
+                }
+                "rejected" -> { finished = true; phase = "Panggilan ditolak"; delay(900); onClose(); return@LaunchedEffect }
+                "missed", "ended" -> { finished = true; phase = "Panggilan berakhir"; delay(700); onClose(); return@LaunchedEffect }
+                else -> Unit
+            }
+            if (call.outgoing && status == "ringing") {
+                waited += 1
+                if (waited > 40) { hangUp("Tidak dijawab"); return@LaunchedEffect }
+            }
+            delay(1000)
+        }
+    }
+
+    LaunchedEffect(connected) {
+        while (connected && !finished) {
+            delay(1000)
+            seconds += 1
+        }
+    }
+
+    CallBackdrop {
+        if (call.video && remoteVideo != null) {
+            LiveVideo(room, remoteVideo, Modifier.fillMaxSize())
+        }
+        Column(
+            Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 24.dp, vertical = 36.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(call.peerName, color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    if (connected) "%02d:%02d".format(seconds / 60, seconds % 60) else phase,
+                    color = Color.White.copy(alpha = 0.8f), fontSize = 14.sp
+                )
+            }
+            if (!(call.video && remoteVideo != null)) {
+                PulsingAvatar(call.peerName, pulsing = !connected)
+            } else {
+                Spacer(Modifier.height(1.dp))
+            }
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                if (call.video && localVideo != null && camOn) {
+                    Box(
+                        Modifier.align(Alignment.End).width(96.dp).height(136.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .border(1.dp, Color.White.copy(alpha = 0.3f), RoundedCornerShape(16.dp))
+                    ) { LiveVideo(room, localVideo, Modifier.fillMaxSize(), mirror = true) }
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                    RoundAction(
+                        if (micOn) Icons.Rounded.Mic else Icons.Rounded.MicOff,
+                        if (micOn) "Mikrofon" else "Bisu",
+                        Color.White.copy(alpha = 0.18f)
+                    ) {
+                        if (connected) scope.launch {
+                            micOn = !micOn
+                            runCatching { room.localParticipant.setMicrophoneEnabled(micOn) }
+                        }
+                    }
+                    if (call.video) {
+                        RoundAction(
+                            if (camOn) Icons.Rounded.Videocam else Icons.Rounded.VideocamOff,
+                            if (camOn) "Kamera" else "Mati",
+                            Color.White.copy(alpha = 0.18f)
+                        ) {
+                            if (connected) scope.launch {
+                                camOn = !camOn
+                                runCatching { room.localParticipant.setCameraEnabled(camOn) }
+                                localVideo = room.localParticipant.getTrackPublication(Track.Source.CAMERA)?.track as? VideoTrack
+                            }
+                        }
+                    }
+                    RoundAction(Icons.Rounded.CallEnd, "Akhiri", CallRed) { hangUp("Panggilan berakhir") }
+                }
+            }
+        }
+    }
+}
