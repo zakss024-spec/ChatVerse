@@ -223,32 +223,9 @@ fun LiquidGlassBackground(
     modifier: Modifier = Modifier,
     animated: Boolean = false
 ) {
-    val progress = if (animated) {
-        val transition = rememberInfiniteTransition(label = "glassAmbient")
-        transition.animateFloat(
-            initialValue = 0f,
-            targetValue = 1f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(14000, easing = LinearEasing),
-                repeatMode = RepeatMode.Reverse
-            ),
-            label = "glassAmbientProgress"
-        ).value
-    } else 0f
-
-    Box(
-        modifier = modifier
-            .background(base)
-            .drawBehind {
-                val radius = size.minDimension * 0.72f
-                val first = Offset(size.width * (0.14f + 0.10f * progress), size.height * 0.14f)
-                val second = Offset(size.width * (0.88f - 0.10f * progress), size.height * (0.54f + 0.07f * progress))
-                val third = Offset(size.width * 0.32f, size.height * (0.92f - 0.06f * progress))
-                drawCircle(Brush.radialGradient(listOf(accent.copy(alpha = 0.28f), Color.Transparent), first, radius), radius, first)
-                drawCircle(Brush.radialGradient(listOf(Color(0xFF69CBE8).copy(alpha = 0.20f), Color.Transparent), second, radius), radius, second)
-                drawCircle(Brush.radialGradient(listOf(Color(0xFF8B6CFF).copy(alpha = 0.18f), Color.Transparent), third, radius), radius, third)
-            }
-    )
+    // Intentionally flat. Glass reads best against real content; decorative colour blobs
+    // behind it only make the surface look generic.
+    Box(modifier = modifier.background(base))
 }
 
 /** Reusable glass button with a soft spring press response. */

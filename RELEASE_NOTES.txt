@@ -1,3 +1,8 @@
 # Catatan rilis yang tampil di bagian "What's New" pada dialog update dan di halaman rilis GitHub.
 # Tulis satu poin per baris (maksimal 8 poin, 180 karakter per poin). Baris kosong dan baris berawalan # diabaikan.
 # Ubah isi file ini SEBELUM membuat tag versi baru. Kalau tidak ada poin, dipakai kalimat umum.
+Layar loading dan sambutan baru yang lebih bersih, tanpa animasi hujan huruf
+Bilah navigasi Liquid Glass berbentuk kapsul yang lebih kecil, mirip iOS
+Gelembung pilihan tab membesar saat digeser dan menonjol keluar dari bilah
+Latar Liquid Glass dibuat polos supaya efek kaca terlihat dari isi aplikasi
+Teks kecil "MESSAGING" di header dihapus

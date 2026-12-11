@@ -56,6 +56,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.animation.animateContentSize
 import com.chatverse.app.ui.call.CallLauncher
+import com.chatverse.app.ui.loading.ChatVerseLoading
+import com.chatverse.app.ui.loading.ChatVerseWelcome
 import com.chatverse.app.ui.call.CallOverlay
 import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -435,21 +437,17 @@ private fun AuthGate() {
     }
 
     if (sessionLoading) {
-        Box(Modifier.fillMaxSize().background(Night), contentAlignment = Alignment.Center) {
-            androidx.compose.material3.CircularProgressIndicator(color = Mint)
-        }
+        ChatVerseLoading()
         return
     }
 
     if (accessToken != null) {
         if (!updateCheckFinished) {
-            Box(Modifier.fillMaxSize().background(Night), contentAlignment = Alignment.Center) {
-                androidx.compose.material3.CircularProgressIndicator(color = Mint)
-            }
+            ChatVerseLoading()
             return
         }
         if (showWelcomeIntro) {
-            WelcomeIntroScreen(onFinished = {
+            ChatVerseWelcome(onFinished = {
                 showWelcomeIntro = false
                 val prefs = context.getSharedPreferences("chatverse_push_state", Context.MODE_PRIVATE)
                 val alreadyAsked = prefs.getBoolean("notification_permission_asked", false)
@@ -1003,7 +1001,7 @@ private fun ChatVerseAppContent(accessToken: String, onLogout: () -> Unit) {
                         onSelect = { selectedTab = it },
                         accent = AccentThemeState.accent,
                         backdrop = glassBackdrop,
-                        modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp)
+                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp)
                     )
                 } else {
                     BottomNavigationBar(
@@ -1031,7 +1029,6 @@ private fun Header(onProfileClick: () -> Unit) {
             Box(Modifier.padding(2.dp)) { BrandMark(32.dp) }
             Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                 Text("ChatVerse", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.45).sp)
-                Text("MESSAGING", color = Color(0xFF8696A0), fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
             }
         }
         Box(
@@ -2510,158 +2507,6 @@ private fun AnimatedSendButton(enabled: Boolean, sending: Boolean, onClick: () -
         contentAlignment = Alignment.Center
     ) {
         Text(if (sending) "Mengirim…" else "Send", color = AccentThemeState.onAccent, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-    }
-}
-
-@Composable
-private fun WelcomeIntroScreen(onFinished: () -> Unit) {
-    var showText by remember { mutableStateOf(false) }
-    var showZakss by remember { mutableStateOf(false) }
-    var showDaka by remember { mutableStateOf(false) }
-    var showNathan by remember { mutableStateOf(false) }
-    var showTagline by remember { mutableStateOf(false) }
-    val rain = rememberInfiniteTransition(label = "matrixRain")
-    val phase by rain.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 2800, easing = LinearEasing)
-        ),
-        label = "matrixRainPhase"
-    )
-    val columns = remember { List(18) { kotlin.random.Random.nextInt(0, 1800) } }
-
-    LaunchedEffect(Unit) {
-        delay(450)
-        showText = true
-        delay(400)
-        showZakss = true
-        delay(420)
-        showDaka = true
-        delay(420)
-        showNathan = true
-        delay(420)
-        showTagline = true
-        delay(1700)
-        onFinished()
-    }
-
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
-        Canvas(Modifier.fillMaxSize()) {
-            drawIntoCanvas { canvas ->
-                val native = canvas.nativeCanvas
-                val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                    typeface = android.graphics.Typeface.MONOSPACE
-                    textSize = 22f
-                }
-                // Latin-only digital rain: no Japanese, kana, or kanji characters.
-                val glyphs = "ADJWICOEDSABCDEFGHIJKLMNOPQRSTUVWXYZ"
-                val columnWidth = size.width / columns.size
-                val cellHeight = 28f
-                columns.forEachIndexed { index, seed ->
-                    val speed = 0.62f + (index % 6) * 0.13f
-                    val offset = (phase * (size.height + 500f) * speed + seed) % (size.height + 500f)
-                    for (row in 0..10) {
-                        val y = offset - row * cellHeight
-                        if (y >= 0f && y <= size.height + cellHeight) {
-                            val glyphIndex = (seed + row * 13 + index * 7) % glyphs.length
-                            val alpha = if (row == 0) 230 else (65 + (13 - row) * 9).coerceIn(65, 180)
-                            paint.color = android.graphics.Color.argb(alpha, 55, 255, 150)
-                            native.drawText(glyphs[glyphIndex].toString(), index * columnWidth, y, paint)
-                        }
-                    }
-                }
-            }
-        }
-        AnimatedVisibility(
-            visible = showText,
-            enter = fadeIn(tween(650)),
-            exit = fadeOut(tween(350)),
-            modifier = Modifier.align(Alignment.Center)
-        ) {
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(11.dp)
-            ) {
-                Text(
-                    "WELCOME TO CHATVERSE",
-                    color = Color.White,
-                    fontSize = 23.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = 1.1.sp
-                )
-                Text(
-                    "THE MINDS BEHIND THE UNIVERSE",
-                    color = Mint,
-                    fontSize = 9.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 2.2.sp
-                )
-                Spacer(Modifier.height(5.dp))
-                IntroDeveloperCredit(
-                    name = "ZAKSS",
-                    role = "FOUNDER  •  LEAD DEVELOPER",
-                    tagline = "Architecting the vision",
-                    visible = showZakss
-                )
-                IntroDeveloperCredit(
-                    name = "DAKA",
-                    role = "CORE DEVELOPER",
-                    tagline = "Building beyond boundaries",
-                    visible = showDaka
-                )
-                IntroDeveloperCredit(
-                    name = "NATHAN",
-                    role = "CORE DEVELOPER",
-                    tagline = "Turning ideas into reality",
-                    visible = showNathan
-                )
-                AnimatedVisibility(
-                    visible = showTagline,
-                    enter = fadeIn(tween(450))
-                ) {
-                    Text(
-                        "THREE MINDS. ONE VISION.",
-                        color = Color.White,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.7.sp,
-                        modifier = Modifier.padding(top = 4.dp)
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun IntroDeveloperCredit(
-    name: String,
-    role: String,
-    tagline: String,
-    visible: Boolean
-) {
-    AnimatedVisibility(
-        visible = visible,
-        enter = fadeIn(tween(350)) + slideInVertically(
-            animationSpec = tween(350),
-            initialOffsetY = { it / 3 }
-        )
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(0.88f)
-                .clip(RoundedCornerShape(13.dp))
-                .background(Color(0xCC07150D))
-                .border(1.dp, Mint.copy(alpha = 0.28f), RoundedCornerShape(13.dp))
-                .padding(horizontal = 14.dp, vertical = 9.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
-            Text(name, color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)
-            Text(role, color = Mint, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-            Text(tagline, color = Color(0xFFB7C9BC), fontSize = 9.sp)
-        }
     }
 }
 
