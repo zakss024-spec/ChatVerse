@@ -5,6 +5,12 @@ name: Release APK
 on:
   push:
     tags: [ "v*" ]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version number without v, for example 0.2.0"
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -45,9 +51,16 @@ jobs:
 
       - name: Work out version from tag
         id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
         run: |
-          tag="${GITHUB_REF_NAME}"
-          name="${tag#v}"
+          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then
+            name="${INPUT_VERSION#v}"
+            tag="v${name}"
+          else
+            tag="${GITHUB_REF_NAME}"
+            name="${tag#v}"
+          fi
           if ! echo "$name" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
             echo "::error::Tag must look like v1.2.3 (got $tag)"
             exit 1
@@ -108,6 +121,7 @@ jobs:
         run: |
           gh release create "${{ steps.version.outputs.tag }}" "${{ steps.apk.outputs.file }}" \
             --title "ChatVerse ${{ steps.version.outputs.name }}" \
+            --target "${GITHUB_SHA}" \
             --generate-notes
 
       - name: Point latest_version.json at this release
