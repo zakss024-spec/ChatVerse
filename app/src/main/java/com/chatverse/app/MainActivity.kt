@@ -55,6 +55,8 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -1129,9 +1131,17 @@ private fun ChatsHubScreen(
     }
 
     if (activeId.isNotBlank()) {
-        Column {
-            TextButton(onClick = { activeId = ""; activeTitle = "" }) { Text("← Kembali ke Chats", color = Mint) }
-            DirectChatScreen(accessToken, activeId, activeTitle)
+        AnimatedVisibility(
+            visible = true,
+            enter = androidx.compose.animation.slideInHorizontally(
+                animationSpec = spring(dampingRatio = 0.86f, stiffness = 320f),
+                initialOffsetX = { it }
+            ) + fadeIn()
+        ) {
+            Column {
+                TextButton(onClick = { activeId = ""; activeTitle = "" }) { Text("← Kembali ke Chats", color = Mint) }
+                DirectChatScreen(accessToken, activeId, activeTitle)
+            }
         }
         return
     }
@@ -1460,17 +1470,36 @@ private fun DirectChatScreen(accessToken: String, conversationId: String, title:
     LazyColumn(state = listState, modifier = Modifier.fillMaxWidth().weight(1f), reverseLayout = true, contentPadding = PaddingValues(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
         items(messages, key = { it.id }) { item ->
             val mine = item.senderId == myUserId
+            var dragX by remember { mutableStateOf(0f) }
+            val swipeX by animateFloatAsState(dragX, spring(dampingRatio = 0.72f, stiffness = 520f), label = "swipeReply")
             AnimatedVisibility(
                 visible = true,
-                enter = fadeIn() + slideInVertically(initialOffsetY = { it / 10 })
+                enter = fadeIn() + slideInVertically(
+                    animationSpec = spring(dampingRatio = 0.8f, stiffness = 380f),
+                    initialOffsetY = { it / 6 }
+                )
             ) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start, verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.fillMaxWidth()
+                    .pointerInput(item.id, item.isDeleted) {
+                        if (item.isDeleted) return@pointerInput
+                        detectHorizontalDragGestures(
+                            onDragEnd = {
+                                if (dragX > 110f) replyingTo = item
+                                dragX = 0f
+                            },
+                            onDragCancel = { dragX = 0f }
+                        ) { _, delta -> dragX = (dragX + delta * 0.55f).coerceIn(0f, 150f) }
+                    }
+                    .graphicsLayer(translationX = swipeX),
+                horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Column(
                     modifier = Modifier
                         .widthIn(max = 300.dp)
-                        .clip(RoundedCornerShape(17.dp))
+                        .clip(RoundedCornerShape(topStart = 17.dp, topEnd = 17.dp, bottomStart = if (mine) 17.dp else 4.dp, bottomEnd = if (mine) 4.dp else 17.dp))
                         .background(if (mine) Color(0xFF005C4B) else Color(0xFF202C33))
-                        .clickable { if (!item.isDeleted) replyingTo = item }
                         .padding(horizontal = 13.dp, vertical = 10.dp),
                     horizontalAlignment = if (mine) Alignment.End else Alignment.Start
                 ) {
@@ -1499,13 +1528,13 @@ private fun DirectChatScreen(accessToken: String, conversationId: String, title:
                     }
                     if (mine) {
                         Text(
-                            if (item.isRead) "Read" else if (item.isDelivered) "Delivered" else "Sent",
-                            color = if (item.isRead) Mint else Muted,
-                            fontSize = 9.sp,
+                            if (item.isRead || item.isDelivered) "✓✓" else "✓",
+                            color = if (item.isRead) Color(0xFF53BDEB) else Muted,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
                             modifier = Modifier.padding(top = 3.dp)
                         )
                     }
-                    if (!item.isDeleted) Text("Ketuk pesan untuk membalas", color = Muted, fontSize = 8.sp)
                 }
                 if (mine && !item.isDeleted) {
                     Box {
