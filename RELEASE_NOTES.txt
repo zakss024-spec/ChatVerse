@@ -2,7 +2,11 @@
 # Tulis satu poin per baris (maksimal 8 poin, 180 karakter per poin). Baris kosong dan baris berawalan # diabaikan.
 # Ubah isi file ini SEBELUM membuat tag versi baru. Kalau tidak ada poin, dipakai kalimat umum.
 
-Tab bar Liquid Glass lebih hidup: bubble melar mengikuti kecepatan geseran, membesar saat disentuh, dan bisa ditarik melewati ujung lalu memantul balik.
-Tepi kaca kini membiaskan isi di belakangnya seperti lensa (Android 13 ke atas), ditambah cahaya halus di tepi atas.
+Tab bar Liquid Glass lebih hidup: bubble melar mengikuti geseran, membesar saat disentuh, dan memantul di ujung. Tepi kaca membiaskan isi di belakangnya (Android 13+).
 Header Liquid Glass melayang di atas daftar, jadi chat yang digulir terlihat kabur dan terbias di bawahnya.
-Layar login dibersihkan: hujan huruf dan teks "BEYOND MESSAGING" dihapus, tampilannya polos dan rapi.
+Daftar chat gaya iOS WhatsApp: kolom cari berbentuk pil, jam pesan terakhir di kanan, avatar baru, judul besar di semua tab.
+Layar chat baru: tombol kembali, header dengan telepon dan video, kolom pesan membulat, tombol kirim panah.
+Notifikasi push: pesan dan panggilan masuk muncul walau aplikasi ditutup. Izinkan notifikasi saat diminta.
+Reaksi emoji: tahan sebuah pesan untuk memilih reaksi.
+Tab Calls menampilkan nama lawan bicara, status keluar/masuk/tidak terjawab, dan bisa ditekan untuk menelepon balik.
+Pengaturan dirapikan dengan kartu profil dan bagian bertajuk. Login dibersihkan dari hujan huruf dan teks tagline.
