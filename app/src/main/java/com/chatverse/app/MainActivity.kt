@@ -7,6 +7,7 @@ import com.chatverse.app.ui.nav.GlassBackdrop
 import com.chatverse.app.ui.nav.LiquidGlassBackground
 import com.chatverse.app.ui.nav.LocalGlassBackdrop
 import com.chatverse.app.ui.nav.glassSource
+import com.chatverse.app.ui.nav.glassSurface
 import com.chatverse.app.ui.nav.rememberGlassBackdrop
 
 import android.os.Bundle
@@ -285,47 +286,6 @@ private fun BrandMark(size: androidx.compose.ui.unit.Dp = 64.dp) {
 }
 
 @Composable
-private fun MatrixRainBackground(modifier: Modifier = Modifier) {
-    val transition = rememberInfiniteTransition(label = "matrix-rain")
-    val progress by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 14000, easing = LinearEasing)
-        ),
-        label = "matrix-rain-progress"
-    )
-    Canvas(modifier = modifier) {
-        val canvas = drawContext.canvas.nativeCanvas
-        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-            typeface = android.graphics.Typeface.MONOSPACE
-            textSize = 13f
-        }
-        val glyphs = "01アイウエオカキクケコサシスセソタチツテトZAKSSDAKATHAN"
-        val columnCount = (size.width / 21f).toInt().coerceAtLeast(1)
-        for (column in 0 until columnCount) {
-            val x = column * 21f + 3f
-            val streamTop = ((column * 83f + progress * (size.height + 260f)) % (size.height + 260f)) - 130f
-            for (row in 0..11) {
-                val y = streamTop - row * 19f
-                if (y in -20f..(size.height + 20f)) {
-                    val glyph = glyphs[(column * 13 + row * 7) % glyphs.length].toString()
-                    val strength = (220 - row * 15).coerceIn(35, 220)
-                    paint.color = android.graphics.Color.argb(strength, 70, 255, 130)
-                    if (row == 0) paint.color = android.graphics.Color.argb(235, 205, 255, 220)
-                    canvas.drawText(glyph, x, y, paint)
-                }
-            }
-        }
-        paint.textSize = 15f
-        paint.color = android.graphics.Color.argb(72, 90, 255, 145)
-        paint.typeface = android.graphics.Typeface.create("monospace", android.graphics.Typeface.BOLD)
-        canvas.drawText("ZAKSS   DAKA   NATHAN", 18f, size.height * 0.19f, paint)
-        canvas.drawText("ZAKSS   DAKA   NATHAN", 18f, size.height * 0.79f, paint)
-    }
-}
-
-@Composable
 private fun AuthGate() {
     val context = androidx.compose.ui.platform.LocalContext.current
     val sessionStore = remember { SecureSessionStore(context) }
@@ -501,17 +461,7 @@ private fun AuthGate() {
         return
     }
 
-    Box(Modifier.fillMaxSize().background(Color(0xFF020805))) {
-        MatrixRainBackground(Modifier.fillMaxSize())
-        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.42f)))
-        Text(
-            "ZAKSS  •  DAKA  •  NATHAN",
-            modifier = Modifier.align(Alignment.TopCenter).padding(top = 38.dp),
-            color = Mint.copy(alpha = 0.72f),
-            fontSize = 11.sp,
-            fontWeight = FontWeight.ExtraBold,
-            letterSpacing = 3.sp
-        )
+    Box(Modifier.fillMaxSize().background(Color(0xFF0A0C0D))) {
         Column(
             modifier = Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState())
                 .padding(start = 24.dp, end = 24.dp, top = 26.dp, bottom = 92.dp),
@@ -521,7 +471,6 @@ private fun AuthGate() {
             BrandMark(76.dp)
             Spacer(Modifier.height(18.dp))
             Text("ChatVerse", color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.8).sp)
-            Text("BEYOND MESSAGING", color = Mint, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
             Spacer(Modifier.height(30.dp))
             Column(
                 modifier = Modifier.fillMaxWidth().animateContentSize().clip(RoundedCornerShape(30.dp))
@@ -957,9 +906,9 @@ private fun ChatVerseAppContent(accessToken: String, onLogout: () -> Unit) {
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = if (imeVisible || LiquidGlassState.enabled) 0.dp else 92.dp)
+                        .padding(start = 16.dp, end = 16.dp, top = if (LiquidGlassState.enabled) 76.dp else 12.dp, bottom = if (imeVisible || LiquidGlassState.enabled) 0.dp else 92.dp)
                 ) {
-                Header(onProfileClick = { selectedTab = 4 })
+                if (!LiquidGlassState.enabled) Header(onProfileClick = { selectedTab = 4 })
                 AnimatedContent(
                     targetState = selectedTab,
                     modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -986,6 +935,18 @@ private fun ChatVerseAppContent(accessToken: String, onLogout: () -> Unit) {
                     }
                 }
             }
+            }
+
+            if (LiquidGlassState.enabled) {
+                // Floats above the content (outside the captured source) so the list really
+                // scrolls underneath it and gets blurred and refracted by the glass.
+                Header(
+                    onProfileClick = { selectedTab = 4 },
+                    glass = true,
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(start = 16.dp, end = 16.dp, top = 8.dp)
+                )
             }
 
             AnimatedVisibility(
@@ -1017,11 +978,27 @@ private fun ChatVerseAppContent(accessToken: String, onLogout: () -> Unit) {
 }
 
 @Composable
-private fun Header(onProfileClick: () -> Unit) {
+private fun Header(onProfileClick: () -> Unit, modifier: Modifier = Modifier, glass: Boolean = false) {
+    val headerShape = RoundedCornerShape(28.dp)
     Row(
-        modifier = Modifier.fillMaxWidth()
-            .background(if (LiquidGlassState.enabled) Color(0xA60B1B15) else Color(0xFF111B21))
-            .padding(start = 18.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
+        modifier = modifier.fillMaxWidth()
+            .then(
+                if (glass) {
+                    Modifier
+                        .androidxShadow(headerShape)
+                        .clip(headerShape)
+                        .glassSurface(
+                            shape = headerShape,
+                            blurRadius = 20.dp,
+                            tint = Color(0xFF1B252B).copy(alpha = 0.16f),
+                            saturation = 1.6f,
+                            lens = 0.22f
+                        )
+                } else {
+                    Modifier.background(Color(0xFF111B21))
+                }
+            )
+            .padding(start = 18.dp, end = 12.dp, top = if (glass) 8.dp else 12.dp, bottom = if (glass) 8.dp else 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
@@ -3823,3 +3800,10 @@ private fun NavigationItem(
         Text(label, color = tint, fontSize = if (secretMode) 8.sp else 9.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
     }
 }
+private fun Modifier.androidxShadow(shape: androidx.compose.ui.graphics.Shape): Modifier =
+    this.shadow(
+        elevation = 14.dp,
+        shape = shape,
+        ambientColor = Color.Black.copy(alpha = 0.24f),
+        spotColor = Color.Black.copy(alpha = 0.34f)
+    )
