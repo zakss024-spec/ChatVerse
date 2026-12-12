@@ -1,14 +1,17 @@
 {
-  "versionCode": 300,
-  "versionName": "0.3.0",
+  "versionCode": 400,
+  "versionName": "0.4.0",
   "minimumSupportedVersionCode": 1,
-  "downloadUrl": "https://github.com/zakss024-spec/ChatVerse/releases/download/v0.3.0/ChatVerse-v0.3.0.apk",
-  "sha256": "83ade2323c7426b41d15413f10d33465e6b6dce73dae92d352719109713ea182",
+  "downloadUrl": "https://github.com/zakss024-spec/ChatVerse/releases/download/v0.4.0/ChatVerse-v0.4.0.apk",
+  "sha256": "00a4cced4bd094001102efe3305dc15439b63075ff7e440104cf98d4666a03f9",
   "releaseNotes": [
-    "Layar loading dan sambutan baru yang lebih bersih, tanpa animasi hujan huruf",
-    "Bilah navigasi Liquid Glass berbentuk kapsul yang lebih kecil, mirip iOS",
-    "Gelembung pilihan tab membesar saat digeser dan menonjol keluar dari bilah",
-    "Latar Liquid Glass dibuat polos supaya efek kaca terlihat dari isi aplikasi",
-    "Teks kecil \"MESSAGING\" di header dihapus"
+    "Tab bar Liquid Glass lebih hidup: bubble melar mengikuti geseran, membesar saat disentuh, dan memantul di ujung. Tepi kaca membiaskan isi di belakangnya (Android 13+).",
+    "Header Liquid Glass melayang di atas daftar, jadi chat yang digulir terlihat kabur dan terbias di bawahnya.",
+    "Daftar chat gaya iOS WhatsApp: kolom cari berbentuk pil, jam pesan terakhir di kanan, avatar baru, judul besar di semua tab.",
+    "Layar chat baru: tombol kembali, header dengan telepon dan video, kolom pesan membulat, tombol kirim panah.",
+    "Notifikasi push: pesan dan panggilan masuk muncul walau aplikasi ditutup. Izinkan notifikasi saat diminta.",
+    "Reaksi emoji: tahan sebuah pesan untuk memilih reaksi.",
+    "Foto profil: ganti dari Pengaturan, tampil di daftar chat, header chat, Calls, dan Updates.",
+    "Calls menampilkan nama lawan bicara dan bisa ditekan untuk menelepon balik. Pengaturan dan Updates dirapikan, login dibersihkan dari hujan huruf."
   ]
 }
