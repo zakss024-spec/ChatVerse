@@ -6,7 +6,10 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -78,6 +81,7 @@ fun LiquidGlassNavBar(
     val capsule = RoundedCornerShape(percent = 50)
     val inset = 4.dp
     var dragging by remember { mutableStateOf(false) }
+    var touching by remember { mutableStateOf(false) }
     val animationScope = rememberCoroutineScope()
 
     BoxWithConstraints(
@@ -107,7 +111,8 @@ fun LiquidGlassNavBar(
                     blurRadius = 22.dp,
                     tint = Color(0xFF1B252B).copy(alpha = 0.16f),
                     saturation = 1.6f,
-                    highlight = 1f
+                    highlight = 1f,
+                    lens = 0.30f
                 )
         )
 
@@ -116,51 +121,69 @@ fun LiquidGlassNavBar(
                 if (!dragging) {
                     indicator.animateTo(
                         targetValue = index * itemWidthPx,
-                        animationSpec = spring(dampingRatio = 0.78f, stiffness = 380f)
+                        animationSpec = spring(dampingRatio = 0.62f, stiffness = 300f)
                     )
                 }
             }
 
+            val lifted = dragging || touching
             val travelling = kotlin.math.abs(indicator.value - index * itemWidthPx) > itemWidthPx * 0.03f
             val bubbleScaleX by animateFloatAsState(
-                targetValue = if (dragging) 1.14f else if (travelling) 1.07f else 1f,
-                animationSpec = spring(dampingRatio = 0.55f, stiffness = 380f),
+                targetValue = if (lifted) 1.16f else if (travelling) 1.07f else 1f,
+                animationSpec = spring(dampingRatio = 0.5f, stiffness = 300f),
                 label = "liquidBubbleScaleX"
             )
             val bubbleScaleY by animateFloatAsState(
-                targetValue = if (dragging) 1.24f else if (travelling) 1.12f else 1f,
-                animationSpec = spring(dampingRatio = 0.55f, stiffness = 380f),
+                targetValue = if (lifted) 1.26f else if (travelling) 1.12f else 1f,
+                animationSpec = spring(dampingRatio = 0.5f, stiffness = 300f),
                 label = "liquidBubbleScaleY"
             )
 
             Box(
                 modifier = Modifier
                     .graphicsLayer {
-                        translationX = indicator.value
-                        scaleX = bubbleScaleX
-                        scaleY = bubbleScaleY
+                        val x = indicator.value
+                        // Stretch along the direction of travel and squash a little vertically,
+                        // so the bubble behaves like a drop of liquid instead of a sliding tile.
+                        val stretch = (kotlin.math.abs(indicator.velocity) / (itemWidthPx.coerceAtLeast(1f) * 9f))
+                            .coerceIn(0f, 0.22f)
+                        translationX = x
+                        scaleX = bubbleScaleX + stretch
+                        scaleY = bubbleScaleY - stretch * 0.5f
                     }
                     .width(itemWidth)
                     .fillMaxHeight()
                     .glassSurface(
                         shape = capsule,
                         backdrop = backdrop,
-                        blurRadius = 8.dp,
-                        tint = Color.White.copy(alpha = if (dragging) 0.20f else 0.13f),
+                        blurRadius = 6.dp,
+                        tint = Color.White.copy(alpha = if (lifted) 0.20f else 0.13f),
                         saturation = 1.5f,
-                        highlight = 1.5f
+                        highlight = 1.5f,
+                        lens = 0.65f
                     )
             )
 
             Row(
-                modifier = Modifier.fillMaxSize().selectableGroup().pointerInput(count, itemWidthPx) {
+                modifier = Modifier.fillMaxSize().selectableGroup().pointerInput(Unit) {
+                    awaitEachGesture {
+                        awaitFirstDown(requireUnconsumed = false)
+                        touching = true
+                        waitForUpOrCancellation()
+                        touching = false
+                    }
+                }.pointerInput(count, itemWidthPx) {
                     detectHorizontalDragGestures(
                         onDragStart = { dragging = true },
                         onHorizontalDrag = { change, dragAmount ->
                             change.consume()
                             val maxX = (size.width.toFloat() - itemWidthPx).coerceAtLeast(0f)
+                            val overshoot = itemWidthPx * 0.3f
                             animationScope.launch {
-                                indicator.snapTo((indicator.value + dragAmount).coerceIn(0f, maxX))
+                                val raw = indicator.value + dragAmount
+                                // Rubber-band past either end instead of stopping dead.
+                                val next = if (raw < 0f || raw > maxX) indicator.value + dragAmount * 0.35f else raw
+                                indicator.snapTo(next.coerceIn(-overshoot, maxX + overshoot))
                             }
                         },
                         onDragEnd = {
@@ -169,7 +192,7 @@ fun LiquidGlassNavBar(
                             animationScope.launch {
                                 indicator.animateTo(
                                     targetValue = target * itemWidthPx,
-                                    animationSpec = spring(dampingRatio = 0.74f, stiffness = 420f)
+                                    animationSpec = spring(dampingRatio = 0.6f, stiffness = 320f)
                                 )
                                 dragging = false
                                 latestOnSelect(target)
@@ -217,7 +240,7 @@ private fun NavBarItem(
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (pressed) 1.12f else 1f,
+        targetValue = if (pressed) 1.12f else 1f + 0.06f * activeProgress,
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioMediumBouncy,
             stiffness = Spring.StiffnessMedium

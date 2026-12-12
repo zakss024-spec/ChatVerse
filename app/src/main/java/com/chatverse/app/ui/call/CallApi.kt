@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import com.chatverse.app.BuildConfig
 import com.chatverse.app.SessionRefresh
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -52,6 +53,13 @@ internal object CallApi {
         if (method == "POST") builder.post((body ?: JSONObject()).toString().toRequestBody(jsonType))
         else builder.get()
         client.newCall(builder.build()).execute().use { it.code to it.body?.string().orEmpty() }
+    }
+
+    /** Asks the server to push a "calling you" notification to the callee's device(s). Best effort. */
+    suspend fun notifyCallee(token: String, callId: String) {
+        runCatching {
+            request("/functions/v1/send-call-notification", token, "POST", JSONObject().put("call_id", callId))
+        }
     }
 
     suspend fun myId(token: String): String? = runCatching {
@@ -146,6 +154,9 @@ object CallLauncher {
         val (callId, error) = CallApi.start(accessToken, conversationId, peer, video)
         if (callId == null) return error ?: "Panggilan gagal dimulai."
         CallCenter.active = ActiveCall(callId, peerName, video, outgoing = true)
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+            CallApi.notifyCallee(accessToken, callId)
+        }
         return null
     }
 }

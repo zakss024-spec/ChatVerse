@@ -1,6 +1,10 @@
 package com.chatverse.app.ui.nav
 
+import android.graphics.RenderEffect as PlatformRenderEffect
+import android.graphics.RuntimeShader
+import android.graphics.Shader
 import android.os.Build
+import androidx.annotation.RequiresApi
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -39,6 +43,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.addOutline
+import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
@@ -91,6 +96,50 @@ fun Modifier.glassSource(backdrop: GlassBackdrop): Modifier = this
 
 private class GlassCoordsHolder {
     var coords: LayoutCoordinates? = null
+    var effectKey: String? = null
+}
+
+/**
+ * Edge refraction for glass (Android 13+). Content near the rim of the surface is sampled from
+ * further towards the centre, with a slight per-channel offset, which is what makes the edge of
+ * iOS glass look like a thick lens instead of a flat frosted sheet.
+ */
+private const val LENS_AGSL = """
+uniform shader content;
+uniform float4 rect;
+uniform float strength;
+half4 main(float2 coord) {
+    float2 hs = rect.zw * 0.5;
+    float2 c = rect.xy + hs;
+    float r = max(min(hs.x, hs.y), 1.0);
+    float2 cp = float2(
+        clamp(coord.x, c.x - (hs.x - r), c.x + (hs.x - r)),
+        clamp(coord.y, c.y - (hs.y - r), c.y + (hs.y - r))
+    );
+    float2 v = coord - cp;
+    float t = clamp(length(v) / r, 0.0, 1.0);
+    float bend = strength * t * t * t;
+    half4 g = content.eval(cp + v * (1.0 - bend));
+    half4 rr = content.eval(cp + v * (1.0 - bend * 1.14));
+    half4 b = content.eval(cp + v * (1.0 - bend * 0.86));
+    return half4(rr.r, g.g, b.b, g.a);
+}
+"""
+
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
+private fun lensEffect(
+    blurPx: Float,
+    pad: Float,
+    width: Float,
+    height: Float,
+    strength: Float
+): androidx.compose.ui.graphics.RenderEffect {
+    val blur = PlatformRenderEffect.createBlurEffect(blurPx, blurPx, Shader.TileMode.CLAMP)
+    val shader = RuntimeShader(LENS_AGSL)
+    shader.setFloatUniform("rect", pad, pad, width, height)
+    shader.setFloatUniform("strength", strength)
+    val lens = PlatformRenderEffect.createRuntimeShaderEffect(shader, "content")
+    return PlatformRenderEffect.createChainEffect(lens, blur).asComposeRenderEffect()
 }
 
 /**
@@ -104,7 +153,8 @@ fun Modifier.glassSurface(
     blurRadius: Dp = 18.dp,
     tint: Color = Color.White.copy(alpha = 0.10f),
     saturation: Float = 1.35f,
-    highlight: Float = 1f
+    highlight: Float = 1f,
+    lens: Float = 0f
 ): Modifier {
     val holder = remember { GlassCoordsHolder() }
     val blurLayer = rememberGraphicsLayer()
@@ -112,8 +162,6 @@ fun Modifier.glassSurface(
     val supportsRenderBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
     SideEffect {
-        blurLayer.renderEffect =
-            if (supportsRenderBlur && blurPx > 0f) BlurEffect(blurPx, blurPx, TileMode.Clamp) else null
         blurLayer.colorFilter = ColorFilter.colorMatrix(
             ColorMatrix().apply { setToSaturation(saturation) }
         )
@@ -131,7 +179,9 @@ fun Modifier.glassSurface(
                 blurPx = blurPx,
                 supportsRenderBlur = supportsRenderBlur,
                 tint = tint,
-                highlight = highlight
+                highlight = highlight,
+                lens = lens,
+                holder = holder
             )
             drawContent()
         }
@@ -146,7 +196,9 @@ private fun drawGlassSurface(
     blurPx: Float,
     supportsRenderBlur: Boolean,
     tint: Color,
-    highlight: Float
+    highlight: Float,
+    lens: Float,
+    holder: GlassCoordsHolder
 ) {
     with(scope) {
     val outline = shape.createOutline(size, layoutDirection, this)
@@ -167,6 +219,16 @@ private fun drawGlassSurface(
                     size.width.roundToInt() + pad * 2,
                     size.height.roundToInt() + pad * 2
                 )
+                val useLens = lens > 0f && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                val key = "${expandedSize.width}x${expandedSize.height}:$blurPx:$pad:${if (useLens) lens else 0f}"
+                if (holder.effectKey != key) {
+                    holder.effectKey = key
+                    blurLayer.renderEffect = if (useLens) {
+                        lensEffect(blurPx, pad.toFloat(), size.width, size.height, lens)
+                    } else {
+                        BlurEffect(blurPx, blurPx, TileMode.Clamp)
+                    }
+                }
                 blurLayer.record(density = this, layoutDirection = layoutDirection, size = expandedSize) {
                     translate(pad - sourceOffset.x, pad - sourceOffset.y) {
                         drawLayer(backdrop!!.layer)
@@ -211,6 +273,15 @@ private fun drawGlassSurface(
             end = Offset(size.width, size.height)
         ),
         style = Stroke(width = 1.15.dp.toPx())
+    )
+    // Soft light caught on the upper rim, fading out towards the middle of the surface.
+    drawPath(
+        path = clip,
+        brush = Brush.verticalGradient(
+            0f to Color.White.copy(alpha = (0.42f * highlight).coerceAtMost(0.8f)),
+            0.38f to Color.Transparent
+        ),
+        style = Stroke(width = 2.4.dp.toPx())
     )
     }
 }
