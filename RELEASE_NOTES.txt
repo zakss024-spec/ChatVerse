@@ -8,5 +8,5 @@ Daftar chat gaya iOS WhatsApp: kolom cari berbentuk pil, jam pesan terakhir di k
 Layar chat baru: tombol kembali, header dengan telepon dan video, kolom pesan membulat, tombol kirim panah.
 Notifikasi push: pesan dan panggilan masuk muncul walau aplikasi ditutup. Izinkan notifikasi saat diminta.
 Reaksi emoji: tahan sebuah pesan untuk memilih reaksi.
-Tab Calls menampilkan nama lawan bicara, status keluar/masuk/tidak terjawab, dan bisa ditekan untuk menelepon balik.
-Pengaturan dirapikan dengan kartu profil dan bagian bertajuk. Login dibersihkan dari hujan huruf dan teks tagline.
+Foto profil: ganti dari Pengaturan, tampil di daftar chat, header chat, Calls, dan Updates.
+Calls menampilkan nama lawan bicara dan bisa ditekan untuk menelepon balik. Pengaturan dan Updates dirapikan, login dibersihkan dari hujan huruf.
