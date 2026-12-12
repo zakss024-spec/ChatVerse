@@ -2,11 +2,9 @@
 # Tulis satu poin per baris (maksimal 8 poin, 180 karakter per poin). Baris kosong dan baris berawalan # diabaikan.
 # Ubah isi file ini SEBELUM membuat tag versi baru. Kalau tidak ada poin, dipakai kalimat umum.
 
-Tab bar Liquid Glass lebih hidup: bubble melar mengikuti geseran, membesar saat disentuh, dan memantul di ujung. Tepi kaca membiaskan isi di belakangnya (Android 13+).
-Header Liquid Glass melayang di atas daftar, jadi chat yang digulir terlihat kabur dan terbias di bawahnya.
-Daftar chat gaya iOS WhatsApp: kolom cari berbentuk pil, jam pesan terakhir di kanan, avatar baru, judul besar di semua tab.
-Layar chat baru: tombol kembali, header dengan telepon dan video, kolom pesan membulat, tombol kirim panah.
-Notifikasi push: pesan dan panggilan masuk muncul walau aplikasi ditutup. Izinkan notifikasi saat diminta.
-Reaksi emoji: tahan sebuah pesan untuk memilih reaksi.
-Foto profil: ganti dari Pengaturan, tampil di daftar chat, header chat, Calls, dan Updates.
-Calls menampilkan nama lawan bicara dan bisa ditekan untuk menelepon balik. Pengaturan dan Updates dirapikan, login dibersihkan dari hujan huruf.
+Perbaikan: tab bar dan header tidak lagi menutupi kolom ketik. Keduanya otomatis tersembunyi saat chat terbuka, seperti WhatsApp.
+Chat baru: jam di dalam bubble, pemisah hari (Hari ini, Kemarin), centang biru dari data server, dan kutipan balasan yang benar.
+Cari pesan di dalam chat lewat ikon kaca pembesar, menu lampiran (foto/video atau PDF), dan getaran halus saat menahan pesan atau mengirim.
+Daftar chat: badge pesan belum dibaca, sematkan chat dengan menahan lama, dan filter Semua atau Belum dibaca yang berfungsi.
+Communities tampil sebagai daftar gaya iOS dengan tombol Gabung. Pengaturan punya baris Notifikasi dan nomor versi.
+Semua daftar tidak lagi tertutup tab bar Liquid Glass.

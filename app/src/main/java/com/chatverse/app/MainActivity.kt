@@ -89,6 +89,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -100,6 +101,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -116,6 +118,8 @@ import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.activity.compose.BackHandler
@@ -903,6 +907,8 @@ private fun ChatVerseAppContent(accessToken: String, onLogout: () -> Unit) {
     val glassBackdrop = rememberGlassBackdrop()
     val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     val pushContext = androidx.compose.ui.platform.LocalContext.current
+    // True while a conversation is open: like WhatsApp, the tab bar and top bar get out of the way.
+    var chatOpen by remember { mutableStateOf(false) }
     LaunchedEffect(accessToken) {
         registerPushToken(pushContext, accessToken)
     }
@@ -941,9 +947,9 @@ private fun ChatVerseAppContent(accessToken: String, onLogout: () -> Unit) {
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(start = 16.dp, end = 16.dp, top = if (LiquidGlassState.enabled) 76.dp else 12.dp, bottom = if (imeVisible || LiquidGlassState.enabled) 0.dp else 92.dp)
+                        .padding(start = 16.dp, end = 16.dp, top = if (chatOpen) 8.dp else if (LiquidGlassState.enabled) 76.dp else 12.dp, bottom = if (chatOpen) 6.dp else if (imeVisible || LiquidGlassState.enabled) 0.dp else 92.dp)
                 ) {
-                if (!LiquidGlassState.enabled) Header(onProfileClick = { selectedTab = 4 })
+                if (!LiquidGlassState.enabled && !chatOpen) Header(onProfileClick = { selectedTab = 4 })
                 AnimatedContent(
                     targetState = selectedTab,
                     modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -954,7 +960,8 @@ private fun ChatVerseAppContent(accessToken: String, onLogout: () -> Unit) {
                         3 -> ChatsHubScreen(
                             accessToken = accessToken,
                             initialSearchUsername = pendingChatUsername,
-                            onInitialSearchHandled = { pendingChatUsername = null }
+                            onInitialSearchHandled = { pendingChatUsername = null },
+                            onConversationOpenChange = { chatOpen = it }
                         )
                         0 -> UpdatesScreen(accessToken)
                         2 -> CommunitiesScreen(accessToken)
@@ -972,7 +979,7 @@ private fun ChatVerseAppContent(accessToken: String, onLogout: () -> Unit) {
             }
             }
 
-            if (LiquidGlassState.enabled) {
+            if (LiquidGlassState.enabled && !chatOpen) {
                 // Floats above the content (outside the captured source) so the list really
                 // scrolls underneath it and gets blurred and refracted by the glass.
                 Header(
@@ -985,7 +992,7 @@ private fun ChatVerseAppContent(accessToken: String, onLogout: () -> Unit) {
             }
 
             AnimatedVisibility(
-                visible = !imeVisible,
+                visible = !imeVisible && !chatOpen,
                 modifier = Modifier.align(Alignment.BottomCenter),
                 enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
                 exit = slideOutVertically(targetOffsetY = { it }) + fadeOut()
@@ -1059,7 +1066,8 @@ private data class ConversationPreview(val id: String, val type: String, val tit
 private fun ChatsHubScreen(
     accessToken: String,
     initialSearchUsername: String? = null,
-    onInitialSearchHandled: () -> Unit = {}
+    onInitialSearchHandled: () -> Unit = {},
+    onConversationOpenChange: (Boolean) -> Unit = {}
 ) {
     var query by remember { mutableStateOf("") }
     var results by remember { mutableStateOf(listOf<SearchProfile>()) }
@@ -1072,7 +1080,19 @@ private fun ChatsHubScreen(
     var inbox by remember { mutableStateOf(listOf<ConversationPreview>()) }
     var inboxStatus by remember { mutableStateOf("Memuat daftar chat...") }
     var avatars by remember { mutableStateOf(mapOf<String, String>()) }
+    var unread by remember { mutableStateOf(mapOf<String, Int>()) }
+    var meId by remember { mutableStateOf("") }
+    var chatFilter by remember { mutableStateOf("all") }
+    var rowMenuFor by remember { mutableStateOf("") }
+    val hubContext = androidx.compose.ui.platform.LocalContext.current
+    val uiPrefs = remember { hubContext.getSharedPreferences("chatverse_ui", Context.MODE_PRIVATE) }
+    var pinned by remember { mutableStateOf(uiPrefs.getStringSet("pinned", emptySet()).orEmpty().toSet()) }
+    val hubHaptics = androidx.compose.ui.platform.LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
+
+    val inConversation = activeId.isNotBlank() || showGlobal || showGroups
+    LaunchedEffect(inConversation) { onConversationOpenChange(inConversation) }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { onConversationOpenChange(false) } }
 
     LaunchedEffect(initialSearchUsername, accessToken) {
         val requestedUsername = initialSearchUsername?.trim().orEmpty()
@@ -1128,6 +1148,38 @@ private fun ChatsHubScreen(
                     }
                     inbox = loaded
                     avatars = avatars + loadAvatarUrls(accessToken, loaded.map { it.peerId })
+                    runCatching {
+                        if (meId.isBlank()) meId = CallApi.myId(accessToken).orEmpty()
+                        if (meId.isNotBlank() && loaded.isNotEmpty()) {
+                            val memberRows = supabaseCall("/rest/v1/conversation_members?user_id=eq.$meId&select=conversation_id,last_read_at", accessToken)
+                            if (memberRows.first in 200..299) {
+                                val members = org.json.JSONArray(memberRows.second)
+                                val lastRead = mutableMapOf<String, String>()
+                                for (i in 0 until members.length()) {
+                                    val row = members.getJSONObject(i)
+                                    lastRead[row.optString("conversation_id")] = row.optString("last_read_at").takeIf { it != "null" }.orEmpty()
+                                }
+                                val oldest = lastRead.values.filter { it.isNotBlank() }.minOrNull()
+                                val since = if (oldest != null && lastRead.values.none { it.isBlank() }) "&created_at=gt." + URLEncoder.encode(oldest, "UTF-8") else ""
+                                val ids = loaded.map { it.id }.joinToString(",")
+                                val fresh = supabaseCall("/rest/v1/messages?conversation_id=in.($ids)&sender_id=neq.$meId&deleted_at=is.null$since&select=conversation_id,created_at&limit=500", accessToken)
+                                if (fresh.first in 200..299) {
+                                    val rows = org.json.JSONArray(fresh.second)
+                                    val counts = mutableMapOf<String, Int>()
+                                    for (i in 0 until rows.length()) {
+                                        val row = rows.getJSONObject(i)
+                                        val conversation = row.optString("conversation_id")
+                                        val readAt = parseMoment(lastRead[conversation].orEmpty())?.toInstant()
+                                        val sentAt = parseMoment(row.optString("created_at"))?.toInstant()
+                                        if (readAt == null || (sentAt != null && sentAt.isAfter(readAt))) {
+                                            counts[conversation] = (counts[conversation] ?: 0) + 1
+                                        }
+                                    }
+                                    unread = counts
+                                }
+                            }
+                        }
+                    }
                     inboxStatus = if (loaded.isEmpty()) "Belum ada percakapan pribadi." else "Percakapan terbaru"
                 } else inboxStatus = "Daftar chat belum dapat dimuat."
             } catch (_: Exception) {
@@ -1202,7 +1254,7 @@ private fun ChatsHubScreen(
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(0.dp),
-        contentPadding = PaddingValues(bottom = 110.dp)
+        contentPadding = PaddingValues(bottom = if (LiquidGlassState.enabled) 110.dp else 16.dp)
     ) {
         item {
             Text(
@@ -1256,43 +1308,107 @@ private fun ChatsHubScreen(
             item { Text(status, color = Muted, fontSize = 12.sp, modifier = Modifier.padding(start = 4.dp, top = 8.dp)) }
         }
         item {
+            val totalUnread = inbox.count { (unread[it.id] ?: 0) > 0 && it.id != activeId }
             Row(
-                modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 6.dp),
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 12.dp, bottom = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                listOf("Grup" to { showGroups = true }, "Global" to { showGlobal = true }).forEach { (label, action) ->
+                listOf(
+                    Triple("Semua", chatFilter == "all") { chatFilter = "all" },
+                    Triple(if (totalUnread > 0) "Belum dibaca $totalUnread" else "Belum dibaca", chatFilter == "unread") { chatFilter = "unread" },
+                    Triple("Grup ›", false) { showGroups = true },
+                    Triple("Global ›", false) { showGlobal = true }
+                ).forEach { (label, selected, action) ->
                     Box(
-                        Modifier.clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.10f))
+                        Modifier.clip(RoundedCornerShape(50))
+                            .background(if (selected) Mint.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.10f))
                             .clickable(onClick = action).padding(horizontal = 16.dp, vertical = 7.dp)
-                    ) { Text(label, color = Color(0xFFE9EDEF), fontSize = 14.sp, fontWeight = FontWeight.Medium) }
+                    ) {
+                        Text(label, color = if (selected) Mint else Color(0xFFE9EDEF), fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                    }
                 }
             }
         }
-        items(inbox.filterNot { it.type == "global" || it.type == "group" }, key = { it.id }) { item ->
+        val directChats = inbox.filterNot { it.type == "global" || it.type == "group" }
+            .filter { chatFilter != "unread" || ((unread[it.id] ?: 0) > 0 && it.id != activeId) }
+            .sortedByDescending { it.id in pinned }
+        items(if (results.isNotEmpty()) emptyList() else directChats, key = { it.id }) { item ->
             val label = item.peerName.ifBlank { "@" + item.peerUsername }
-            Row(
-                Modifier.fillMaxWidth()
-                    .clickable {
-                        activeId = item.id
-                        activeTitle = label
+            val unreadCount = if (item.id == activeId) 0 else unread[item.id] ?: 0
+            val isPinned = item.id in pinned
+            Box {
+                Row(
+                    Modifier.fillMaxWidth()
+                        .pointerInput(item.id) {
+                            detectTapGestures(
+                                onTap = {
+                                    activeId = item.id
+                                    activeTitle = label
+                                },
+                                onLongPress = {
+                                    hubHaptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                                    rowMenuFor = item.id
+                                }
+                            )
+                        }
+                        .padding(horizontal = 4.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    AvatarCircle(avatars[item.peerId].orEmpty(), label, 54.dp)
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(label, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, maxLines = 1, modifier = Modifier.weight(1f))
+                            Text(
+                                formatChatTime(item.lastAt),
+                                color = if (unreadCount > 0) Mint else Color(0xFF8E8E93),
+                                fontSize = 13.sp
+                            )
+                        }
+                        Spacer(Modifier.height(2.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                item.lastMessage.ifBlank { "Mulai percakapan" },
+                                color = if (unreadCount > 0) Color(0xFFE9EDEF) else Color(0xFF8E8E93),
+                                fontSize = 15.sp, maxLines = 2, modifier = Modifier.weight(1f)
+                            )
+                            if (isPinned) {
+                                Icon(Icons.Rounded.PushPin, contentDescription = "Disematkan", tint = Color(0xFF8E8E93), modifier = Modifier.padding(start = 6.dp).size(16.dp))
+                            }
+                            if (unreadCount > 0) {
+                                Box(
+                                    Modifier.padding(start = 8.dp).defaultMinSize(minWidth = 22.dp, minHeight = 22.dp)
+                                        .clip(CircleShape).background(Mint).padding(horizontal = 6.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(if (unreadCount > 99) "99+" else unreadCount.toString(), color = Color(0xFF06130C), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
                     }
-                    .padding(horizontal = 4.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                AvatarCircle(avatars[item.peerId].orEmpty(), label, 54.dp)
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(label, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, maxLines = 1, modifier = Modifier.weight(1f))
-                        Text(formatChatTime(item.lastAt), color = Color(0xFF8E8E93), fontSize = 13.sp)
-                    }
-                    Spacer(Modifier.height(2.dp))
-                    Text(item.lastMessage.ifBlank { "Mulai percakapan" }, color = Color(0xFF8E8E93), fontSize = 15.sp, maxLines = 2)
+                }
+                DropdownMenu(expanded = rowMenuFor == item.id, onDismissRequest = { rowMenuFor = "" }) {
+                    DropdownMenuItem(
+                        text = { Text(if (isPinned) "Lepas sematan" else "Sematkan chat") },
+                        onClick = {
+                            val updated = if (isPinned) pinned - item.id else pinned + item.id
+                            pinned = updated
+                            uiPrefs.edit().putStringSet("pinned", updated).apply()
+                            rowMenuFor = ""
+                        }
+                    )
                 }
             }
             Box(Modifier.fillMaxWidth().padding(start = 70.dp).height(0.5.dp).background(Color.White.copy(alpha = 0.12f)))
         }
-        if (inbox.none { it.type != "global" && it.type != "group" }) {
+        if (chatFilter == "unread" && directChats.isEmpty() && results.isEmpty()) {
+            item {
+                Box(Modifier.fillMaxWidth().padding(top = 36.dp), contentAlignment = Alignment.Center) {
+                    Text("Tidak ada chat yang belum dibaca.", color = Color(0xFF8E8E93), fontSize = 14.sp)
+                }
+            }
+        }
+        if (chatFilter == "all" && results.isEmpty() && inbox.none { it.type != "global" && it.type != "group" }) {
             item {
                 Box(Modifier.fillMaxWidth().padding(top = 36.dp), contentAlignment = Alignment.Center) {
                     Text("Belum ada chat. Cari username untuk memulai.", color = Color(0xFF8E8E93), fontSize = 14.sp)
@@ -1351,6 +1467,10 @@ private fun DirectChatScreen(accessToken: String, conversationId: String, title:
     var replyingTo by remember { mutableStateOf<GlobalMessage?>(null) }
     var messageMenuFor by remember { mutableStateOf("") }
     var reactionMenuFor by remember { mutableStateOf("") }
+    var chatSearching by remember { mutableStateOf(false) }
+    var chatQuery by remember { mutableStateOf("") }
+    var attachMenuOpen by remember { mutableStateOf(false) }
+    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
     var reactions by remember { mutableStateOf(mapOf<String, List<Pair<String, String>>>()) }
 
     LaunchedEffect(conversationId, accessToken) {
@@ -1450,7 +1570,7 @@ private fun DirectChatScreen(accessToken: String, conversationId: String, title:
                 supabaseCall("/rest/v1/rpc/mark_conversation_messages_read", accessToken, "POST", JSONObject().put("p_conversation_id", conversationId))
                 val typingResponse = supabaseCall("/rest/v1/conversation_typing?conversation_id=eq.$conversationId&user_id=neq.$myUserId&is_typing=eq.true&updated_at=gt.${java.net.URLEncoder.encode(java.time.Instant.now().minusSeconds(12).toString(), "UTF-8")}&select=user_id&limit=1", accessToken)
                 peerTyping = typingResponse.first in 200..299 && org.json.JSONArray(typingResponse.second).length() > 0
-                val response = supabaseCall("/rest/v1/messages?conversation_id=eq.$conversationId&select=id,sender_id,content,deleted_at,media_path,media_mime_type,reply_to_message_id&order=created_at.desc&limit=100", accessToken)
+                val response = supabaseCall("/rest/v1/messages?conversation_id=eq.$conversationId&select=id,sender_id,content,deleted_at,media_path,media_mime_type,reply_to_message_id,created_at,edited_at&order=created_at.desc&limit=100", accessToken)
                 if (response.first in 200..299) {
                     val array = org.json.JSONArray(response.second)
                     val loaded = mutableListOf<GlobalMessage>()
@@ -1467,10 +1587,39 @@ private fun DirectChatScreen(accessToken: String, conversationId: String, title:
                             "",
                             row.optString("deleted_at").let { it.isNotBlank() && it != "null" },
                             row.optString("media_path").takeIf { it != "null" }.orEmpty(),
-                            row.optString("media_mime_type").takeIf { it != "null" }.orEmpty()
+                            row.optString("media_mime_type").takeIf { it != "null" }.orEmpty(),
+                            createdAt = row.optString("created_at").takeIf { it != "null" }.orEmpty(),
+                            edited = row.optString("edited_at").let { it.isNotBlank() && it != "null" }
                         ))
                     }
-                    messages = loaded
+                    val byId = loaded.associateBy { it.id }
+                    var resolved = loaded.map { m ->
+                        val original = if (m.replyToId.isNotBlank()) byId[m.replyToId] else null
+                        if (original == null) m else m.copy(
+                            replyContent = if (original.isDeleted) "Pesan dihapus" else original.content.ifBlank { "Lampiran" },
+                            replySenderId = original.senderId
+                        )
+                    }
+                    val mineIds = resolved.filter { it.senderId == myUserId && !it.isDeleted }.take(60).map { it.id }
+                    if (mineIds.isNotEmpty()) {
+                        val receipts = supabaseCall("/rest/v1/message_receipts?message_id=in.(${mineIds.joinToString(",")})&select=message_id,delivered_at,read_at", accessToken)
+                        if (receipts.first in 200..299) {
+                            val rows = org.json.JSONArray(receipts.second)
+                            val delivered = mutableSetOf<String>()
+                            val read = mutableSetOf<String>()
+                            for (i in 0 until rows.length()) {
+                                val row = rows.getJSONObject(i)
+                                val id = row.optString("message_id")
+                                if (row.optString("read_at").let { it.isNotBlank() && it != "null" }) read.add(id)
+                                if (row.optString("delivered_at").let { it.isNotBlank() && it != "null" }) delivered.add(id)
+                            }
+                            resolved = resolved.map { m ->
+                                if (m.id in read) m.copy(isRead = true, isDelivered = true)
+                                else if (m.id in delivered) m.copy(isDelivered = true) else m
+                            }
+                        }
+                    }
+                    messages = resolved
                     status = "Pesan diperbarui otomatis"
                 } else {
                     android.util.Log.e("ChatVerseChat", "Load messages failed HTTP ${response.first}: ${response.second.take(500)}")
@@ -1507,6 +1656,9 @@ private fun DirectChatScreen(accessToken: String, conversationId: String, title:
                 fontSize = 12.sp
             )
         }
+        IconButton(onClick = { chatSearching = !chatSearching; if (!chatSearching) chatQuery = "" }) {
+            Icon(Icons.Rounded.Search, contentDescription = "Cari di chat", tint = Mint)
+        }
         IconButton(onClick = {
             scope.launch { CallLauncher.start(accessToken, conversationId, title, video = true)?.let { status = it } }
         }) { Icon(Icons.Rounded.Videocam, contentDescription = "Panggilan video", tint = Mint) }
@@ -1518,10 +1670,39 @@ private fun DirectChatScreen(accessToken: String, conversationId: String, title:
     if (status.contains("gagal", ignoreCase = true) || status.contains("terputus", ignoreCase = true)) {
         Text(status, color = Color(0xFFFF8A80), fontSize = 11.sp, maxLines = 1, modifier = Modifier.padding(top = 4.dp))
     }
+    if (chatSearching) {
+        Row(
+            Modifier.fillMaxWidth().padding(vertical = 6.dp).clip(RoundedCornerShape(12.dp))
+                .background(Color.White.copy(alpha = 0.10f)).padding(horizontal = 12.dp, vertical = 9.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(Icons.Rounded.Search, contentDescription = null, tint = Color(0xFF8E8E93), modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            androidx.compose.foundation.text.BasicTextField(
+                value = chatQuery,
+                onValueChange = { chatQuery = it.take(60) },
+                modifier = Modifier.weight(1f),
+                singleLine = true,
+                textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 16.sp),
+                cursorBrush = androidx.compose.ui.graphics.SolidColor(Mint),
+                decorationBox = { inner ->
+                    Box(contentAlignment = Alignment.CenterStart) {
+                        if (chatQuery.isEmpty()) Text("Cari pesan", color = Color(0xFF8E8E93), fontSize = 16.sp)
+                        inner()
+                    }
+                }
+            )
+        }
+    }
     Spacer(Modifier.height(4.dp))
+    val shownMessages = if (chatQuery.isBlank()) messages else messages.filter { it.content.contains(chatQuery.trim(), ignoreCase = true) }
     LazyColumn(state = listState, modifier = Modifier.fillMaxWidth().weight(1f), reverseLayout = true, contentPadding = PaddingValues(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-        items(messages, key = { it.id }) { item ->
+        itemsIndexed(shownMessages, key = { _, m -> m.id }) { index, item ->
             val mine = item.senderId == myUserId
+            val olderMessage = shownMessages.getOrNull(index + 1)
+            val showDay = item.createdAt.isNotBlank() && (olderMessage == null || chatDayKey(olderMessage.createdAt) != chatDayKey(item.createdAt))
+            Column {
+            if (showDay) DaySeparator(formatDayLabel(item.createdAt))
             var dragX by remember { mutableStateOf(0f) }
             val swipeX by animateFloatAsState(dragX, spring(dampingRatio = 0.72f, stiffness = 520f), label = "swipeReply")
             AnimatedVisibility(
@@ -1554,7 +1735,10 @@ private fun DirectChatScreen(accessToken: String, conversationId: String, title:
                         .background(if (mine) Color(0xFF005C4B) else Color(0xFF202C33))
                         .pointerInput(item.id, item.isDeleted) {
                             if (item.isDeleted) return@pointerInput
-                            detectTapGestures(onLongPress = { reactionMenuFor = item.id })
+                            detectTapGestures(onLongPress = {
+                                haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                                reactionMenuFor = item.id
+                            })
                         }
                         .padding(horizontal = 13.dp, vertical = 10.dp),
                     horizontalAlignment = if (mine) Alignment.End else Alignment.Start
@@ -1624,14 +1808,22 @@ private fun DirectChatScreen(accessToken: String, conversationId: String, title:
                             }
                         }
                     }
-                    if (mine) {
-                        Text(
-                            if (item.isRead || item.isDelivered) "✓✓" else "✓",
-                            color = if (item.isRead) Color(0xFF53BDEB) else Muted,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(top = 3.dp)
-                        )
+                    Row(
+                        Modifier.align(Alignment.End).padding(top = 3.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        if (item.edited && !item.isDeleted) Text("diedit", color = Color.White.copy(alpha = 0.5f), fontSize = 10.sp)
+                        val clock = formatClock(item.createdAt)
+                        if (clock.isNotEmpty()) Text(clock, color = Color.White.copy(alpha = 0.55f), fontSize = 11.sp)
+                        if (mine && !item.isDeleted) {
+                            Text(
+                                if (item.isRead || item.isDelivered) "✓✓" else "✓",
+                                color = if (item.isRead) Color(0xFF53BDEB) else Color.White.copy(alpha = 0.55f),
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
                     }
                 }
                 if (mine && !item.isDeleted) {
@@ -1652,6 +1844,7 @@ private fun DirectChatScreen(accessToken: String, conversationId: String, title:
                         }
                     }
                 }
+            }
             }
             }
         }
@@ -1716,8 +1909,20 @@ private fun DirectChatScreen(accessToken: String, conversationId: String, title:
         Spacer(Modifier.height(6.dp))
     }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = { mediaPicker.launch(arrayOf("image/jpeg", "image/png", "image/webp", "video/mp4", "application/pdf")) }, enabled = !uploadingMedia && !sending) {
-            Icon(Icons.Rounded.Add, contentDescription = "Lampirkan file", tint = Mint)
+        Box {
+            IconButton(onClick = { attachMenuOpen = true }, enabled = !uploadingMedia && !sending) {
+                Icon(Icons.Rounded.Add, contentDescription = "Lampirkan file", tint = Mint)
+            }
+            DropdownMenu(expanded = attachMenuOpen, onDismissRequest = { attachMenuOpen = false }) {
+                DropdownMenuItem(text = { Text("Foto atau video") }, onClick = {
+                    attachMenuOpen = false
+                    mediaPicker.launch(arrayOf("image/jpeg", "image/png", "image/webp", "video/mp4"))
+                })
+                DropdownMenuItem(text = { Text("Dokumen PDF") }, onClick = {
+                    attachMenuOpen = false
+                    mediaPicker.launch(arrayOf("application/pdf"))
+                })
+            }
         }
         androidx.compose.foundation.text.BasicTextField(
             value = draft,
@@ -1742,6 +1947,7 @@ private fun DirectChatScreen(accessToken: String, conversationId: String, title:
                 .background(if (draft.isNotBlank() && !sending) Mint else Color(0xFF3A3A3C)),
             enabled = draft.isNotBlank() && !sending && !uploadingMedia && myUserId.isNotBlank(), onClick = {
             val content = draft.trim()
+            haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
             if (content.equals("ZakssSigma", ignoreCase = true)) {
                 draft = ""
                 showSecretModeChooser = true
@@ -1765,7 +1971,8 @@ private fun DirectChatScreen(accessToken: String, conversationId: String, title:
                                 messageId, myUserId, content,
                                 replyToId = replyId.orEmpty(),
                                 replyContent = replyingTo?.content.orEmpty(),
-                                replySenderId = replyingTo?.senderId.orEmpty()
+                                replySenderId = replyingTo?.senderId.orEmpty(),
+                                createdAt = java.time.Instant.now().toString()
                             )
                             messages = listOf(optimistic) + messages.filterNot { it.id == messageId }
                         }
@@ -1815,7 +2022,7 @@ private fun DirectChatScreen(accessToken: String, conversationId: String, title:
     }
 }
 
-private data class GlobalMessage(val id: String, val senderId: String, val content: String, val isRead: Boolean = false, val isDelivered: Boolean = false, val replyToId: String = "", val replyContent: String = "", val replySenderId: String = "", val isDeleted: Boolean = false, val mediaPath: String = "", val mediaMime: String = "")
+private data class GlobalMessage(val id: String, val senderId: String, val content: String, val isRead: Boolean = false, val isDelivered: Boolean = false, val replyToId: String = "", val replyContent: String = "", val replySenderId: String = "", val isDeleted: Boolean = false, val mediaPath: String = "", val mediaMime: String = "", val createdAt: String = "", val edited: Boolean = false)
 
 @Composable
 private fun GlobalChatScreen(accessToken: String) {
@@ -2876,7 +3083,7 @@ private fun UpdatesScreen(accessToken:String) {
         }
         return
     }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 110.dp),verticalArrangement=Arrangement.spacedBy(9.dp)){
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = if (LiquidGlassState.enabled) 110.dp else 16.dp),verticalArrangement=Arrangement.spacedBy(9.dp)){
         Text(
             "Updates", color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Bold,
             letterSpacing = (-0.8).sp, modifier = Modifier.padding(start = 4.dp, top = 4.dp)
@@ -3295,55 +3502,52 @@ private fun CommunitiesScreen(accessToken: String) {
         return
     }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Box(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp))
-                .background(Brush.linearGradient(listOf(Color(0xFF173B32), Color(0xFF182B38), Color(0xFF111B21))))
-                .border(1.dp, Color(0xFF31564B), RoundedCornerShape(22.dp)).padding(18.dp)
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("CHATVERSE • COMMUNITY SPACE", color = Mint, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.3.sp)
-                        Text("Communities", color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.8).sp)
-                        Text("Temukan ruang untuk berbagi dan berdiskusi.", color = Color(0xFFB6C8C4), fontSize = 12.sp)
-                    }
-                    Box(Modifier.size(50.dp).clip(CircleShape).background(Color(0x3325D366)), contentAlignment = Alignment.Center) {
-                        Icon(Icons.Rounded.Groups, contentDescription = null, tint = Mint, modifier = Modifier.size(28.dp))
-                    }
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f).clip(RoundedCornerShape(30.dp)).background(Color(0x3325D366)).padding(horizontal = 11.dp, vertical = 7.dp)) {
-                        Text(status, color = Color(0xFFD4E6DF), fontSize = 10.sp, maxLines = 1)
-                    }
-                    TextButton(onClick = { scope.launch { refreshCommunities() } }) { Text("Muat ulang", color = Mint, fontSize = 11.sp) }
-                }
-            }
-        }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = if (LiquidGlassState.enabled) 110.dp else 16.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
+        Text(
+            "Communities", color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Bold,
+            letterSpacing = (-0.8).sp, modifier = Modifier.padding(start = 4.dp, top = 4.dp, bottom = 8.dp)
+        )
         if (communities.isEmpty()) {
-            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Panel).border(1.dp, Color(0xFF2B3A40), RoundedCornerShape(18.dp)).padding(18.dp)) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                    Box(Modifier.size(54.dp).clip(CircleShape).background(Color(0xFF203B34)), contentAlignment = Alignment.Center) {
-                        Icon(Icons.Rounded.Groups, contentDescription = null, tint = Mint, modifier = Modifier.size(28.dp))
-                    }
-                    Text("Belum ada komunitas", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                    Text("Jadilah yang pertama membuat ruang komunitas dan mulai kumpulkan anggota.", color = Muted, fontSize = 11.sp)
-                }
+            Column(
+                Modifier.fillMaxWidth().padding(vertical = 36.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(Icons.Rounded.Groups, contentDescription = null, tint = Color(0xFF8E8E93), modifier = Modifier.size(44.dp))
+                Text("Belum ada komunitas", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                Text("Buat ruang pertama di bawah dan ajak anggota bergabung.", color = Color(0xFF8E8E93), fontSize = 14.sp)
             }
         }
         communities.forEach { community ->
             val joined = community.id in joinedIds
-            Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(community.name, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
-                    Text(community.description.ifBlank { "Komunitas ChatVerse" }, color = Muted, fontSize = 12.sp)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(if (joined) "Anggota • ${roles[community.id] ?: "member"}" else "Komunitas publik", color = Mint, fontSize = 10.sp, modifier = Modifier.weight(1f))
-                        if (joined) {
-                            TextButton(onClick = { selectedCommunity = community }) { Text("Buka", color = Cyan) }
-                        } else {
-                            TextButton(enabled = !busy, onClick = {
+            Row(
+                Modifier.fillMaxWidth()
+                    .clickable(enabled = joined) { selectedCommunity = community }
+                    .padding(horizontal = 4.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    Modifier.size(52.dp).clip(RoundedCornerShape(15.dp))
+                        .background(Brush.verticalGradient(listOf(Color(0xFF3A6F62), Color(0xFF244A41)))),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(community.name.firstOrNull()?.uppercase() ?: "?", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.SemiBold)
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(community.name, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, maxLines = 1)
+                    Text(
+                        community.description.ifBlank { "Komunitas ChatVerse" },
+                        color = Color(0xFF8E8E93), fontSize = 14.sp, maxLines = 2
+                    )
+                }
+                if (joined) {
+                    Icon(Icons.Rounded.ChevronLeft, contentDescription = "Buka", tint = Color(0xFF8E8E93),
+                        modifier = Modifier.size(22.dp).graphicsLayer(rotationZ = 180f))
+                } else {
+                    Box(
+                        Modifier.clip(RoundedCornerShape(50)).background(Mint.copy(alpha = 0.22f))
+                            .clickable(enabled = !busy) {
                                 scope.launch {
                                     busy = true
                                     try {
@@ -3352,14 +3556,17 @@ private fun CommunitiesScreen(accessToken: String) {
                                         else status = "Tidak dapat bergabung (${result.first})."
                                     } finally { busy = false }
                                 }
-                            }) { Text("Gabung", color = Mint) }
-                        }
-                    }
+                            }
+                            .padding(horizontal = 16.dp, vertical = 7.dp)
+                    ) { Text("Gabung", color = Mint, fontSize = 14.sp, fontWeight = FontWeight.SemiBold) }
                 }
             }
+            Box(Modifier.fillMaxWidth().padding(start = 68.dp).height(0.5.dp).background(Color.White.copy(alpha = 0.12f)))
         }
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFF294044)))
-        Text("Buat komunitas", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+        if (status.isNotBlank() && communities.isNotEmpty() && !status.startsWith("Temukan")) {
+            Text(status, color = Color(0xFF8E8E93), fontSize = 12.sp, modifier = Modifier.padding(start = 6.dp, top = 8.dp))
+        }
+        SettingsHeading("BUAT KOMUNITAS")
         OutlinedTextField(value = communityName, onValueChange = { communityName = it.take(60) }, label = { Text("Nama komunitas (3–60)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(value = communityDescription, onValueChange = { communityDescription = it.take(500) }, label = { Text("Deskripsi (opsional)") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
         Button(enabled = communityName.trim().length in 3..60 && !busy, modifier = Modifier.fillMaxWidth(), onClick = {
@@ -3438,7 +3645,7 @@ private fun CallsScreen(accessToken: String) {
         } finally { loading = false }
     }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 110.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = if (LiquidGlassState.enabled) 110.dp else 16.dp)) {
         Text(
             "Calls", color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Bold,
             letterSpacing = (-0.8).sp, modifier = Modifier.padding(start = 4.dp, top = 4.dp, bottom = 10.dp)
@@ -3549,7 +3756,7 @@ private fun ProfileScreen(
         }
     }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 110.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = if (LiquidGlassState.enabled) 110.dp else 16.dp)) {
     Text(
         "Settings", color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Bold,
         letterSpacing = (-0.8).sp, modifier = Modifier.padding(start = 4.dp, top = 4.dp, bottom = 12.dp)
@@ -3607,6 +3814,13 @@ private fun ProfileScreen(
             saving = false
         }
     }
+    SettingsHeading("UMUM")
+    SettingsRow(Icons.Rounded.Notifications, Color(0xFFFF453A), "Notifikasi", "Pesan dan panggilan masuk") {
+        val intent = Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+            .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, profileContext.packageName)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        runCatching { profileContext.startActivity(intent) }
+    }
     SettingsHeading("TAMPILAN")
     AppearanceModeSection()
     Spacer(Modifier.height(12.dp))
@@ -3652,6 +3866,36 @@ private fun ProfileScreen(
         label = "Sign out",
         modifier = Modifier.fillMaxWidth()
     ) { onLogout() }
+    Text(
+        "ChatVerse ${BuildConfig.VERSION_NAME}", color = Color(0xFF8E8E93), fontSize = 12.sp,
+        modifier = Modifier.fillMaxWidth().padding(top = 16.dp), textAlign = TextAlign.Center
+    )
+    }
+}
+
+@Composable
+private fun SettingsRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    tint: Color,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit
+) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color.White.copy(alpha = 0.07f))
+            .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(Modifier.size(32.dp).clip(RoundedCornerShape(8.dp)).background(tint), contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(19.dp))
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, color = Color.White, fontSize = 16.sp)
+            Text(subtitle, color = Color(0xFF8E8E93), fontSize = 13.sp)
+        }
+        Icon(Icons.Rounded.ChevronLeft, contentDescription = null, tint = Color(0xFF8E8E93),
+            modifier = Modifier.size(20.dp).graphicsLayer(rotationZ = 180f))
     }
 }
 @Composable
@@ -4111,4 +4355,42 @@ private suspend fun uploadAvatar(context: Context, accessToken: String, userId: 
     val publicUrl = BuildConfig.SUPABASE_URL + "/storage/v1/object/public/avatars/" + path
     val patch = supabaseCall("/rest/v1/profiles?id=eq.$userId", accessToken, "PATCH", JSONObject().put("avatar_url", publicUrl))
     return if (patch.first in 200..299) publicUrl else null
+}
+
+private fun parseMoment(iso: String): java.time.ZonedDateTime? {
+    if (iso.isBlank() || iso == "null") return null
+    return try {
+        java.time.OffsetDateTime.parse(iso).atZoneSameInstant(java.time.ZoneId.systemDefault())
+    } catch (_: Exception) {
+        null
+    }
+}
+
+/** "14.05" in the device time zone, or empty when there is no timestamp. */
+private fun formatClock(iso: String): String {
+    val moment = parseMoment(iso) ?: return ""
+    return String.format(java.util.Locale.US, "%02d.%02d", moment.hour, moment.minute)
+}
+
+private fun chatDayKey(iso: String): String = parseMoment(iso)?.toLocalDate()?.toString().orEmpty()
+
+private fun formatDayLabel(iso: String): String {
+    val moment = parseMoment(iso) ?: return ""
+    val days = java.time.temporal.ChronoUnit.DAYS.between(moment.toLocalDate(), java.time.LocalDate.now(moment.zone))
+    return when {
+        days <= 0L -> "Hari ini"
+        days == 1L -> "Kemarin"
+        else -> moment.format(java.time.format.DateTimeFormatter.ofPattern("d MMMM yyyy", java.util.Locale("id", "ID")))
+    }
+}
+
+@Composable
+private fun DaySeparator(label: String) {
+    Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
+        Text(
+            label, color = Color(0xFFD1D1D6), fontSize = 12.sp, fontWeight = FontWeight.Medium,
+            modifier = Modifier.clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.10f))
+                .padding(horizontal = 12.dp, vertical = 4.dp)
+        )
+    }
 }
