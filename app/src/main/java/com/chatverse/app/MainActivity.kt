@@ -63,6 +63,7 @@ import com.chatverse.app.ui.loading.ChatVerseWelcome
 import com.chatverse.app.ui.call.CallOverlay
 import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.text.KeyboardActions
@@ -1349,6 +1350,36 @@ private fun DirectChatScreen(accessToken: String, conversationId: String, title:
     var peerTyping by remember { mutableStateOf(false) }
     var replyingTo by remember { mutableStateOf<GlobalMessage?>(null) }
     var messageMenuFor by remember { mutableStateOf("") }
+    var reactionMenuFor by remember { mutableStateOf("") }
+    var reactions by remember { mutableStateOf(mapOf<String, List<Pair<String, String>>>()) }
+
+    LaunchedEffect(conversationId, accessToken) {
+        while (true) {
+            val ids = messages.take(40).map { it.id }.filter { it.isNotBlank() }
+            if (ids.isNotEmpty()) {
+                try {
+                    val r = supabaseCall(
+                        "/rest/v1/message_reactions?message_id=in.(${ids.joinToString(",")})&select=message_id,user_id,emoji",
+                        accessToken
+                    )
+                    if (r.first in 200..299) {
+                        val rows = org.json.JSONArray(r.second)
+                        val grouped = mutableMapOf<String, MutableList<Pair<String, String>>>()
+                        for (i in 0 until rows.length()) {
+                            val row = rows.getJSONObject(i)
+                            grouped.getOrPut(row.optString("message_id")) { mutableListOf() }
+                                .add(row.optString("user_id") to row.optString("emoji"))
+                        }
+                        reactions = grouped
+                    }
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                }
+            }
+            delay(5000)
+        }
+    }
     var editingMessageId by remember { mutableStateOf("") }
     var editDraft by remember { mutableStateOf("") }
     var deletingMessage by remember { mutableStateOf<GlobalMessage?>(null) }
@@ -1527,9 +1558,39 @@ private fun DirectChatScreen(accessToken: String, conversationId: String, title:
                         .widthIn(max = 300.dp)
                         .clip(RoundedCornerShape(topStart = 17.dp, topEnd = 17.dp, bottomStart = if (mine) 17.dp else 4.dp, bottomEnd = if (mine) 4.dp else 17.dp))
                         .background(if (mine) Color(0xFF005C4B) else Color(0xFF202C33))
+                        .pointerInput(item.id, item.isDeleted) {
+                            if (item.isDeleted) return@pointerInput
+                            detectTapGestures(onLongPress = { reactionMenuFor = item.id })
+                        }
                         .padding(horizontal = 13.dp, vertical = 10.dp),
                     horizontalAlignment = if (mine) Alignment.End else Alignment.Start
                 ) {
+                    DropdownMenu(expanded = reactionMenuFor == item.id, onDismissRequest = { reactionMenuFor = "" }) {
+                        Row(Modifier.padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            listOf("👍", "❤️", "😂", "😮", "😢", "🙏").forEach { emoji ->
+                                Text(
+                                    emoji, fontSize = 26.sp,
+                                    modifier = Modifier.clip(CircleShape).clickable {
+                                        val target = item.id
+                                        val already = reactions[target].orEmpty().any { it.first == myUserId && it.second == emoji }
+                                        reactionMenuFor = ""
+                                        // Optimistic update; the poll above reconciles with the server.
+                                        val others = reactions[target].orEmpty().filterNot { it.first == myUserId }
+                                        reactions = reactions + (target to (if (already) others else others + (myUserId to emoji)))
+                                        scope.launch {
+                                            supabaseCall("/rest/v1/message_reactions?message_id=eq.$target&user_id=eq.$myUserId", accessToken, "DELETE")
+                                            if (!already) {
+                                                supabaseCall(
+                                                    "/rest/v1/message_reactions", accessToken, "POST",
+                                                    JSONObject().put("message_id", target).put("user_id", myUserId).put("emoji", emoji)
+                                                )
+                                            }
+                                        }
+                                    }.padding(6.dp)
+                                )
+                            }
+                        }
+                    }
                     if (item.replyContent.isNotBlank()) {
                         Text(
                             "↪ ${if (item.replySenderId == myUserId) "You" else "Reply"}: ${item.replyContent}",
@@ -1552,6 +1613,22 @@ private fun DirectChatScreen(accessToken: String, conversationId: String, title:
                         }
                     } else {
                         Text(if (item.isDeleted) "Pesan telah dihapus" else item.content, color = if (item.isDeleted) Muted else Color.White, fontSize = 14.sp)
+                    }
+                    val reactionList = reactions[item.id].orEmpty()
+                    if (reactionList.isNotEmpty()) {
+                        Spacer(Modifier.height(4.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            reactionList.groupBy { it.second }.forEach { (emoji, who) ->
+                                Text(
+                                    if (who.size > 1) "$emoji ${who.size}" else emoji,
+                                    fontSize = 12.sp,
+                                    color = Color.White,
+                                    modifier = Modifier.clip(RoundedCornerShape(50))
+                                        .background(Color.White.copy(alpha = 0.16f))
+                                        .padding(horizontal = 7.dp, vertical = 2.dp)
+                                )
+                            }
+                        }
                     }
                     if (mine) {
                         Text(
