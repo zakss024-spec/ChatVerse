@@ -113,6 +113,10 @@ import androidx.compose.material.icons.rounded.PersonOutline
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ChevronLeft
+import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.activity.compose.BackHandler
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -1018,7 +1022,7 @@ private fun Header(onProfileClick: () -> Unit, modifier: Modifier = Modifier, gl
     }
 }
 private data class SearchProfile(val id: String, val username: String, val displayName: String)
-private data class ConversationPreview(val id: String, val type: String, val title: String, val peerId: String, val peerUsername: String, val peerName: String, val lastMessage: String)
+private data class ConversationPreview(val id: String, val type: String, val title: String, val peerId: String, val peerUsername: String, val peerName: String, val lastMessage: String, val lastAt: String = "")
 
 @Composable
 private fun ChatsHubScreen(
@@ -1086,7 +1090,8 @@ private fun ChatsHubScreen(
                             row.optString("peer_id"),
                             row.optString("peer_username"),
                             row.optString("peer_display_name"),
-                            row.optString("last_message")
+                            row.optString("last_message"),
+                            row.optString("last_message_at")
                         ))
                     }
                     inbox = loaded
@@ -1100,16 +1105,18 @@ private fun ChatsHubScreen(
     }
 
     if (showGlobal) {
+        BackHandler { showGlobal = false }
         Column {
-            TextButton(onClick = { showGlobal = false }) { Text("← Kembali ke Chats", color = Mint) }
+            BackBar("Chats") { showGlobal = false }
             GlobalChatScreen(accessToken)
         }
         return
     }
 
     if (showGroups) {
+        BackHandler { showGroups = false }
         Column {
-            TextButton(onClick = { showGroups = false }) { Text("← Kembali ke Chats", color = Mint) }
+            BackBar("Chats") { showGroups = false }
             GroupsScreen(accessToken)
         }
         return
@@ -1123,120 +1130,105 @@ private fun ChatsHubScreen(
                 initialOffsetX = { it }
             ) + fadeIn()
         ) {
-            Column {
-                TextButton(onClick = { activeId = ""; activeTitle = "" }) { Text("← Kembali ke Chats", color = Mint) }
-                DirectChatScreen(accessToken, activeId, activeTitle)
-            }
+            BackHandler { activeId = ""; activeTitle = "" }
+            DirectChatScreen(accessToken, activeId, activeTitle, onBack = { activeId = ""; activeTitle = "" })
         }
         return
     }
 
+    fun runSearch() {
+        if (query.length < 2 || searching) return
+        searching = true
+        status = "Mencari pengguna..."
+        scope.launch {
+            try {
+                val encoded = URLEncoder.encode(query.trim(), "UTF-8")
+                val response = supabaseCall("/rest/v1/profiles?username=ilike.*$encoded*&select=id,username,display_name&limit=20", accessToken)
+                if (response.first in 200..299) {
+                    val array = org.json.JSONArray(response.second)
+                    val found = mutableListOf<SearchProfile>()
+                    for (i in 0 until array.length()) {
+                        val row = array.getJSONObject(i)
+                        found.add(SearchProfile(row.optString("id"), row.optString("username"), row.optString("display_name")))
+                    }
+                    results = found
+                    status = if (found.isEmpty()) "Pengguna tidak ditemukan." else "Pilih pengguna untuk membuka chat."
+                } else status = "Pencarian gagal. Coba lagi."
+            } catch (_: Exception) {
+                status = "Tidak dapat mencari pengguna. Periksa internet."
+            } finally {
+                searching = false
+            }
+        }
+    }
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(9.dp),
-        contentPadding = PaddingValues(bottom = 14.dp)
+        verticalArrangement = Arrangement.spacedBy(0.dp),
+        contentPadding = PaddingValues(bottom = 110.dp)
     ) {
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text("Chats", color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.8).sp)
-                    Text("Pesan pribadi, grup, dan teman baru", color = Color(0xFF8696A0), fontSize = 12.sp)
-                }
-                Text("Cari orang", color = Color(0xFFE9EDEF), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = AuthValidation.normalizeUsername(it) },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                    placeholder = { Text("Cari username ChatVerse...") }
-                )
-                val searchInteractionSource = remember { MutableInteractionSource() }
-                val searchPressed by searchInteractionSource.collectIsPressedAsState()
-                val searchScale by animateFloatAsState(
-                    targetValue = if (searchPressed) 0.96f else 1f,
-                    animationSpec = spring(),
-                    label = "searchButtonPress"
-                )
-                Button(
-                    onClick = {
-                        searching = true
-                        status = "Mencari pengguna..."
-                        scope.launch {
-                            try {
-                                val encoded = URLEncoder.encode(query.trim(), "UTF-8")
-                                val response = supabaseCall("/rest/v1/profiles?username=ilike.*$encoded*&select=id,username,display_name&limit=20", accessToken)
-                                if (response.first in 200..299) {
-                                    val array = org.json.JSONArray(response.second)
-                                    val found = mutableListOf<SearchProfile>()
-                                    for (i in 0 until array.length()) {
-                                        val row = array.getJSONObject(i)
-                                        found.add(SearchProfile(row.optString("id"), row.optString("username"), row.optString("display_name")))
-                                    }
-                                    results = found
-                                    status = if (found.isEmpty()) "Pengguna tidak ditemukan." else "Pilih pengguna untuk membuka chat."
-                                } else status = "Pencarian gagal. Coba lagi."
-                            } catch (_: Exception) {
-                                status = "Tidak dapat mencari pengguna. Periksa internet."
-                            } finally {
-                                searching = false
-                            }
-                        }
-                    },
-                    enabled = query.length >= 2 && !searching,
-                    interactionSource = searchInteractionSource,
-                    modifier = Modifier.fillMaxWidth().graphicsLayer(scaleX = searchScale, scaleY = searchScale)
-                ) { Text(if (searching) "Mencari..." else "Cari pengguna") }
-                Text(status, color = Muted, fontSize = 12.sp)
-            }
+            Text(
+                "Chats",
+                color = Color.White,
+                fontSize = 34.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = (-0.8).sp,
+                modifier = Modifier.padding(start = 4.dp, top = 4.dp, bottom = 10.dp)
+            )
         }
         item {
+            // Pill search field like the iOS WhatsApp chat list; Enter on the keyboard runs the search.
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF202C33)),
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.weight(1f).clickable { showGroups = true }
-                ) {
-                    Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(Icons.Rounded.Groups, contentDescription = null, tint = Color(0xFF25D366), modifier = Modifier.size(21.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text("Groups", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                            Text("Obrolan bersama", color = Color(0xFF8696A0), fontSize = 10.sp)
-                        }
-                    }
-                }
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF202C33)),
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.weight(1f).clickable { showGlobal = true }
-                ) {
-                    Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(Icons.Rounded.Public, contentDescription = null, tint = Color(0xFF25D366), modifier = Modifier.size(21.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text("Global Chat", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                            Text("Ruang publik", color = Color(0xFF8696A0), fontSize = 10.sp)
-                        }
-                    }
-                }
-            }
-        }
-        item {
-            Row(
-                Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 1.dp),
+                Modifier.fillMaxWidth().height(40.dp).clip(RoundedCornerShape(12.dp))
+                    .background(Color.White.copy(alpha = 0.10f)).padding(horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Terbaru", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                Text(inboxStatus, color = Muted, fontSize = 10.sp, maxLines = 1)
+                Icon(Icons.Rounded.Search, contentDescription = null, tint = Color(0xFF8E8E93), modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                androidx.compose.foundation.text.BasicTextField(
+                    value = query,
+                    onValueChange = { query = AuthValidation.normalizeUsername(it) },
+                    modifier = Modifier.weight(1f),
+                    singleLine = true,
+                    textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 16.sp),
+                    cursorBrush = androidx.compose.ui.graphics.SolidColor(Mint),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { runSearch() }),
+                    decorationBox = { inner ->
+                        Box(contentAlignment = Alignment.CenterStart) {
+                            if (query.isEmpty()) Text("Cari username", color = Color(0xFF8E8E93), fontSize = 16.sp)
+                            inner()
+                        }
+                    }
+                )
+                if (searching) {
+                    androidx.compose.material3.CircularProgressIndicator(
+                        modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = Color(0xFF8E8E93)
+                    )
+                } else if (query.isNotEmpty()) {
+                    Icon(
+                        Icons.Rounded.Close, contentDescription = "Hapus",
+                        tint = Color(0xFF8E8E93),
+                        modifier = Modifier.size(18.dp).clickable { query = ""; results = emptyList() }
+                    )
+                }
+            }
+        }
+        if (results.isNotEmpty() || status.startsWith("Pengguna tidak") || status.startsWith("Pencarian gagal") || status.startsWith("Tidak dapat")) {
+            item { Text(status, color = Muted, fontSize = 12.sp, modifier = Modifier.padding(start = 4.dp, top = 8.dp)) }
+        }
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                listOf("Grup" to { showGroups = true }, "Global" to { showGlobal = true }).forEach { (label, action) ->
+                    Box(
+                        Modifier.clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.10f))
+                            .clickable(onClick = action).padding(horizontal = 16.dp, vertical = 7.dp)
+                    ) { Text(label, color = Color(0xFFE9EDEF), fontSize = 14.sp, fontWeight = FontWeight.Medium) }
+                }
             }
         }
         items(inbox.filterNot { it.type == "global" || it.type == "group" }, key = { it.id }) { item ->
@@ -1247,29 +1239,33 @@ private fun ChatsHubScreen(
                         activeId = item.id
                         activeTitle = label
                     }
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                    .padding(horizontal = 4.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
-                    Modifier.size(52.dp).clip(CircleShape)
-                        .background(Color(0xFF263A32)),
+                    Modifier.size(54.dp).clip(CircleShape)
+                        .background(Brush.verticalGradient(listOf(Color(0xFF8E9AA3), Color(0xFF5E6B74)))),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(label.firstOrNull()?.uppercase() ?: "?", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                    Text(label.removePrefix("@").firstOrNull()?.uppercase() ?: "?", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 21.sp)
                 }
-                Spacer(Modifier.width(13.dp))
-                Column(Modifier.weight(1f).padding(bottom = 2.dp)) {
-                    Text(label, color = Color.White, fontWeight = FontWeight.Medium, fontSize = 15.sp, maxLines = 1)
-                    Spacer(Modifier.height(3.dp))
-                    Text(item.lastMessage.ifBlank { "Mulai percakapan" }, color = Color(0xFF8696A0), fontSize = 13.sp, maxLines = 1)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(label, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, maxLines = 1, modifier = Modifier.weight(1f))
+                        Text(formatChatTime(item.lastAt), color = Color(0xFF8E8E93), fontSize = 13.sp)
+                    }
+                    Spacer(Modifier.height(2.dp))
+                    Text(item.lastMessage.ifBlank { "Mulai percakapan" }, color = Color(0xFF8E8E93), fontSize = 15.sp, maxLines = 2)
                 }
-                Icon(Icons.Rounded.ChatBubbleOutline, contentDescription = "Buka chat", tint = Color.White.copy(alpha = 0.68f), modifier = Modifier.size(18.dp))
             }
-            Box(Modifier.fillMaxWidth().padding(start = 81.dp).height(0.6.dp).background(Color(0xFF222D34)))
+            Box(Modifier.fillMaxWidth().padding(start = 70.dp).height(0.5.dp).background(Color.White.copy(alpha = 0.12f)))
         }
         if (inbox.none { it.type != "global" && it.type != "group" }) {
             item {
-                FeatureCard("Belum ada chat pribadi", "Cari username di bawah untuk memulai percakapan.")
+                Box(Modifier.fillMaxWidth().padding(top = 36.dp), contentAlignment = Alignment.Center) {
+                    Text("Belum ada chat. Cari username untuk memulai.", color = Color(0xFF8E8E93), fontSize = 14.sp)
+                }
             }
         }
         items(results, key = { it.id }) { profile ->
@@ -1313,7 +1309,7 @@ private fun ChatsHubScreen(
 }
 
 @Composable
-private fun DirectChatScreen(accessToken: String, conversationId: String, title: String) {
+private fun DirectChatScreen(accessToken: String, conversationId: String, title: String, onBack: () -> Unit = {}) {
     var messages by remember { mutableStateOf(listOf<GlobalMessage>()) }
     var myUserId by remember { mutableStateOf("") }
     var draft by remember { mutableStateOf("") }
@@ -1434,30 +1430,40 @@ private fun DirectChatScreen(accessToken: String, conversationId: String, title:
 
     Column(Modifier.fillMaxSize()) {
     Row(
-        Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(11.dp)
+        Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
+        IconButton(onClick = onBack, modifier = Modifier.size(36.dp)) {
+            Icon(Icons.Rounded.ChevronLeft, contentDescription = "Kembali", tint = Mint, modifier = Modifier.size(32.dp))
+        }
         Box(
-            Modifier.size(43.dp).clip(CircleShape).background(Color(0xFF263A32)),
+            Modifier.size(38.dp).clip(CircleShape)
+                .background(Brush.verticalGradient(listOf(Color(0xFF8E9AA3), Color(0xFF5E6B74)))),
             contentAlignment = Alignment.Center
         ) {
-            Text(title.firstOrNull()?.uppercase() ?: "?", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            Text(title.removePrefix("@").firstOrNull()?.uppercase() ?: "?", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
         }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
             Text(title, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-            Text(if (peerTyping) "Sedang mengetik..." else "Chat pribadi", color = if (peerTyping) Mint else Muted, fontSize = 11.sp)
+            Text(
+                if (peerTyping) "Sedang mengetik..." else "Chat pribadi",
+                color = if (peerTyping) Mint else Color(0xFF8E8E93),
+                fontSize = 12.sp
+            )
         }
-        IconButton(onClick = {
-            scope.launch { CallLauncher.start(accessToken, conversationId, title, video = false)?.let { status = it } }
-        }) { Icon(Icons.Rounded.Call, contentDescription = "Panggilan suara", tint = Mint) }
         IconButton(onClick = {
             scope.launch { CallLauncher.start(accessToken, conversationId, title, video = true)?.let { status = it } }
         }) { Icon(Icons.Rounded.Videocam, contentDescription = "Panggilan video", tint = Mint) }
-        Box(Modifier.size(8.dp).clip(CircleShape).background(if (peerTyping) Mint else Color(0xFF65747C)))
+        IconButton(onClick = {
+            scope.launch { CallLauncher.start(accessToken, conversationId, title, video = false)?.let { status = it } }
+        }) { Icon(Icons.Rounded.Call, contentDescription = "Panggilan suara", tint = Mint) }
     }
-    Text(status, color = Muted, fontSize = 10.sp, maxLines = 1)
-    Spacer(Modifier.height(6.dp))
+    Box(Modifier.fillMaxWidth().height(0.5.dp).background(Color.White.copy(alpha = 0.12f)))
+    if (status.contains("gagal", ignoreCase = true) || status.contains("terputus", ignoreCase = true)) {
+        Text(status, color = Color(0xFFFF8A80), fontSize = 11.sp, maxLines = 1, modifier = Modifier.padding(top = 4.dp))
+    }
+    Spacer(Modifier.height(4.dp))
     LazyColumn(state = listState, modifier = Modifier.fillMaxWidth().weight(1f), reverseLayout = true, contentPadding = PaddingValues(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
         items(messages, key = { it.id }) { item ->
             val mine = item.senderId == myUserId
@@ -1612,16 +1618,33 @@ private fun DirectChatScreen(accessToken: String, conversationId: String, title:
         IconButton(onClick = { mediaPicker.launch(arrayOf("image/jpeg", "image/png", "image/webp", "video/mp4", "application/pdf")) }, enabled = !uploadingMedia && !sending) {
             Icon(Icons.Rounded.Add, contentDescription = "Lampirkan file", tint = Mint)
         }
-        OutlinedTextField(value = draft, onValueChange = { value ->
-            draft = value.take(2000)
-        }, placeholder = { Text("Tulis pesan...") }, modifier = Modifier.weight(1f), maxLines = 4)
+        androidx.compose.foundation.text.BasicTextField(
+            value = draft,
+            onValueChange = { value -> draft = value.take(2000) },
+            modifier = Modifier.weight(1f)
+                .clip(RoundedCornerShape(22.dp))
+                .background(Color.White.copy(alpha = 0.10f))
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            maxLines = 5,
+            textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 16.sp),
+            cursorBrush = androidx.compose.ui.graphics.SolidColor(Mint),
+            decorationBox = { inner ->
+                Box(contentAlignment = Alignment.CenterStart) {
+                    if (draft.isEmpty()) Text("Pesan", color = Color(0xFF8E8E93), fontSize = 16.sp)
+                    inner()
+                }
+            }
+        )
         Spacer(Modifier.width(8.dp))
-        Button(enabled = draft.isNotBlank() && !sending && !uploadingMedia && myUserId.isNotBlank(), onClick = {
+        IconButton(
+            modifier = Modifier.size(38.dp).clip(CircleShape)
+                .background(if (draft.isNotBlank() && !sending) Mint else Color(0xFF3A3A3C)),
+            enabled = draft.isNotBlank() && !sending && !uploadingMedia && myUserId.isNotBlank(), onClick = {
             val content = draft.trim()
             if (content.equals("ZakssSigma", ignoreCase = true)) {
                 draft = ""
                 showSecretModeChooser = true
-                return@Button
+                return@IconButton
             }
             val replyId = replyingTo?.id
             sending = true
@@ -1662,7 +1685,9 @@ private fun DirectChatScreen(accessToken: String, conversationId: String, title:
                     sending = false
                 }
             }
-        }) { Text(if (uploadingMedia) "Upload..." else if (sending) "..." else "Send") }
+        }) {
+            Icon(Icons.Rounded.ArrowUpward, contentDescription = "Kirim", tint = Color(0xFF06130C), modifier = Modifier.size(20.dp))
+        }
     }
     }
     if (showSecretModeChooser) {
@@ -3807,3 +3832,33 @@ private fun Modifier.androidxShadow(shape: androidx.compose.ui.graphics.Shape): 
         ambientColor = Color.Black.copy(alpha = 0.24f),
         spotColor = Color.Black.copy(alpha = 0.34f)
     )
+
+/** "14.05" for today, "Kemarin", weekday within a week, otherwise dd/MM/yy. Empty if unparseable. */
+private fun formatChatTime(iso: String): String {
+    if (iso.isBlank() || iso == "null") return ""
+    return try {
+        val zone = java.time.ZoneId.systemDefault()
+        val moment = java.time.OffsetDateTime.parse(iso).atZoneSameInstant(zone)
+        val today = java.time.LocalDate.now(zone)
+        val days = java.time.temporal.ChronoUnit.DAYS.between(moment.toLocalDate(), today)
+        when {
+            days <= 0L -> String.format(java.util.Locale.US, "%02d.%02d", moment.hour, moment.minute)
+            days == 1L -> "Kemarin"
+            days < 7L -> moment.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale("id", "ID"))
+            else -> String.format(java.util.Locale.US, "%02d/%02d/%02d", moment.dayOfMonth, moment.monthValue, moment.year % 100)
+        }
+    } catch (_: Exception) {
+        ""
+    }
+}
+
+@Composable
+private fun BackBar(label: String, onBack: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onBack).padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(Icons.Rounded.ChevronLeft, contentDescription = "Kembali", tint = Mint, modifier = Modifier.size(30.dp))
+        Text(label, color = Mint, fontSize = 17.sp)
+    }
+}
