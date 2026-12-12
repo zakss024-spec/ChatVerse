@@ -281,6 +281,31 @@ private suspend fun notifyConversationMembers(accessToken: String, conversationI
     }
 }
 
+private suspend fun registerPushToken(context: Context, accessToken: String) {
+    runCatching {
+        val token = com.chatverse.app.push.ChatVersePush.currentToken() ?: return
+        val me = supabaseCall("/auth/v1/user", accessToken)
+        if (me.first !in 200..299) return
+        val userId = JSONObject(me.second).optString("id")
+        if (userId.isBlank()) return
+        val deviceId = android.provider.Settings.Secure
+            .getString(context.contentResolver, android.provider.Settings.Secure.ANDROID_ID)
+            .orEmpty().ifBlank { "android" }
+        val body = JSONObject()
+            .put("user_id", userId)
+            .put("token", token)
+            .put("device_id", deviceId)
+            .put("platform", "android")
+            .put("updated_at", java.time.Instant.now().toString())
+        val result = supabaseCall("/rest/v1/device_push_tokens?on_conflict=user_id,device_id", accessToken, "UPSERT", body)
+        if (result.first !in 200..299) {
+            android.util.Log.w("ChatVerseFCM", "Token registration failed: HTTP ${result.first}")
+        }
+    }.onFailure {
+        android.util.Log.w("ChatVerseFCM", "Token registration unavailable", it)
+    }
+}
+
 @Composable
 private fun BrandMark(size: androidx.compose.ui.unit.Dp = 64.dp) {
     androidx.compose.foundation.Image(
@@ -876,6 +901,10 @@ private fun ChatVerseAppContent(accessToken: String, onLogout: () -> Unit) {
     var pendingChatUsername by remember { mutableStateOf<String?>(null) }
     val glassBackdrop = rememberGlassBackdrop()
     val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    val pushContext = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(accessToken) {
+        registerPushToken(pushContext, accessToken)
+    }
     val navDestinations = remember {
         listOf(
             NavDestination("Updates", Icons.Rounded.Update),
