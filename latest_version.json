@@ -1,10 +1,14 @@
 {
-  "versionCode": 200,
-  "versionName": "0.2.0",
+  "versionCode": 300,
+  "versionName": "0.3.0",
   "minimumSupportedVersionCode": 1,
-  "downloadUrl": "https://github.com/zakss024-spec/ChatVerse/releases/download/v0.2.0/ChatVerse-v0.2.0.apk",
-  "sha256": "f024369d2b6da4143bc7619396409fe230549826d382f295963da2eb8ddec43b",
+  "downloadUrl": "https://github.com/zakss024-spec/ChatVerse/releases/download/v0.3.0/ChatVerse-v0.3.0.apk",
+  "sha256": "83ade2323c7426b41d15413f10d33465e6b6dce73dae92d352719109713ea182",
   "releaseNotes": [
-    "ChatVerse 0.2.0 tersedia. Perbarui untuk fitur dan perbaikan terbaru."
+    "Layar loading dan sambutan baru yang lebih bersih, tanpa animasi hujan huruf",
+    "Bilah navigasi Liquid Glass berbentuk kapsul yang lebih kecil, mirip iOS",
+    "Gelembung pilihan tab membesar saat digeser dan menonjol keluar dari bilah",
+    "Latar Liquid Glass dibuat polos supaya efek kaca terlihat dari isi aplikasi",
+    "Teks kecil \"MESSAGING\" di header dihapus"
   ]
 }
