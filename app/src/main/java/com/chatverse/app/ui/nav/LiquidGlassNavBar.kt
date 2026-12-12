@@ -108,11 +108,11 @@ fun LiquidGlassNavBar(
                 .glassSurface(
                     shape = capsule,
                     backdrop = backdrop,
-                    blurRadius = 22.dp,
-                    tint = Color(0xFF1B252B).copy(alpha = 0.16f),
-                    saturation = 1.6f,
+                    blurRadius = 9.dp,
+                    tint = Color(0xFF1B252B).copy(alpha = 0.05f),
+                    saturation = 1.7f,
                     highlight = 1f,
-                    lens = 0.30f
+                    lens = 0.5f
                 )
         )
 
@@ -156,11 +156,11 @@ fun LiquidGlassNavBar(
                     .glassSurface(
                         shape = capsule,
                         backdrop = backdrop,
-                        blurRadius = 6.dp,
-                        tint = Color.White.copy(alpha = if (lifted) 0.20f else 0.13f),
-                        saturation = 1.5f,
-                        highlight = 1.5f,
-                        lens = 0.65f
+                        blurRadius = 1.dp,
+                        tint = Color.White.copy(alpha = if (lifted) 0.12f else 0.06f),
+                        saturation = 1.6f,
+                        highlight = 1.6f,
+                        lens = 0.8f
                     )
             )
 

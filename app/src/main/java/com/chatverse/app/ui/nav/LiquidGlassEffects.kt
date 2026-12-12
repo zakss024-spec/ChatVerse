@@ -118,10 +118,11 @@ half4 main(float2 coord) {
     );
     float2 v = coord - cp;
     float t = clamp(length(v) / r, 0.0, 1.0);
-    float bend = strength * t * t * t;
+    float e = smoothstep(0.28, 1.0, t);
+    float bend = min(strength * e * e, 0.78);
     half4 g = content.eval(cp + v * (1.0 - bend));
-    half4 rr = content.eval(cp + v * (1.0 - bend * 1.14));
-    half4 b = content.eval(cp + v * (1.0 - bend * 0.86));
+    half4 rr = content.eval(cp + v * (1.0 - bend * 1.15));
+    half4 b = content.eval(cp + v * (1.0 - bend * 0.85));
     return half4(rr.r, g.g, b.b, g.a);
 }
 """
@@ -162,8 +163,22 @@ fun Modifier.glassSurface(
     val supportsRenderBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
     SideEffect {
+        // Slight brightness lift so the glass reads as luminous, not as a dark smoked panel.
+        val lift = 1.1f
         blurLayer.colorFilter = ColorFilter.colorMatrix(
-            ColorMatrix().apply { setToSaturation(saturation) }
+            ColorMatrix().apply {
+                setToSaturation(saturation)
+                timesAssign(
+                    ColorMatrix(
+                        floatArrayOf(
+                            lift, 0f, 0f, 0f, 0f,
+                            0f, lift, 0f, 0f, 0f,
+                            0f, 0f, lift, 0f, 0f,
+                            0f, 0f, 0f, 1f, 0f
+                        )
+                    )
+                )
+            }
         )
     }
 
@@ -248,16 +263,18 @@ private fun drawGlassSurface(
 
         drawRect(
             Brush.verticalGradient(
-                0f to Color.White.copy(alpha = 0.18f * highlight),
-                0.46f to Color.Transparent
+                0f to Color.White.copy(alpha = 0.09f * highlight),
+                0.42f to Color.Transparent
             )
         )
         drawRect(
             Brush.verticalGradient(
-                0.56f to Color.Transparent,
-                1f to Color.Black.copy(alpha = 0.15f)
+                0.6f to Color.Transparent,
+                1f to Color.Black.copy(alpha = 0.07f)
             )
         )
+        // Soft inner rim: the clip keeps only the half of the stroke that lies inside the shape.
+        drawPath(clip, Color.White.copy(alpha = (0.10f * highlight).coerceAtMost(0.3f)), style = Stroke(width = 6.dp.toPx()))
     }
 
     drawPath(

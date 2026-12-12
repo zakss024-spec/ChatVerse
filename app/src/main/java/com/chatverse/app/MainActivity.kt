@@ -462,15 +462,6 @@ private fun AuthGate() {
         if (pendingUpdate != null && !updateDismissed) {
             ChatVerseUpdateDialog(
                 update = pendingUpdate,
-                onUpdateNow = {
-                    if (pendingUpdate.hasVerifiedReleaseUrl) {
-                        runCatching {
-                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(pendingUpdate.downloadUrl)))
-                        }.onFailure {
-                            message = "Tidak dapat membuka halaman rilis. Coba browser secara manual."
-                        }
-                    }
-                },
                 onLater = {
                     if (!pendingUpdate.isMandatory) {
                         context.getSharedPreferences("chatverse_update_state", Context.MODE_PRIVATE)
@@ -1031,10 +1022,10 @@ private fun Header(onProfileClick: () -> Unit, modifier: Modifier = Modifier, gl
                         .clip(headerShape)
                         .glassSurface(
                             shape = headerShape,
-                            blurRadius = 20.dp,
-                            tint = Color(0xFF1B252B).copy(alpha = 0.16f),
-                            saturation = 1.6f,
-                            lens = 0.22f
+                            blurRadius = 10.dp,
+                            tint = Color(0xFF1B252B).copy(alpha = 0.05f),
+                            saturation = 1.7f,
+                            lens = 0.4f
                         )
                 } else {
                     Modifier.background(Color(0xFF111B21))
