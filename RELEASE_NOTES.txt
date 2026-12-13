@@ -1,9 +1,10 @@
 # Catatan rilis yang tampil di bagian "What's New" pada dialog update dan di halaman rilis GitHub.
 # Tulis satu poin per baris (maksimal 8 poin, 180 karakter per poin). Baris kosong dan baris berawalan # diabaikan.
 # Ubah isi file ini SEBELUM membuat tag versi baru. Kalau tidak ada poin, dipakai kalimat umum.
-
-Status dibuat ulang: layar penuh dengan bilah progres, ketuk kiri atau kanan untuk pindah, tahan untuk jeda, dan cerita teks berlatar warna.
-Status: balas dan reaksi dari bawah layar, daftar pelihat dengan nama, hapus status sendiri, dan cincin abu-abu untuk status yang sudah dilihat.
-Daftar status menampilkan waktu ("2 jam lalu"), mengurutkan yang belum dilihat lebih dulu, dan tombol + di fotomu membuka pembuat status.
-Perbaikan tab bar Liquid Glass: ikon di dalam lensa kini tepat di atas tab aslinya saat digeser, tidak lagi bergeser atau kosong.
-Menggeser tab bar Liquid Glass kini ikut menggeser halamannya: halaman tujuan terlihat bergerak bersama bubble sebelum jari dilepas.
+Status baru: Foto Live (klip 3 detik yang berputar) dan musik status, pilih dari 8 lagu bawaan atau file di HP kamu.
+Livestreaming: mulai live dari tab Updates, penonton bisa komentar dan kirim like.
+Video call: pilih efek blur atau background warna dan foto sendiri lewat tombol Efek.
+Semua tombol dirombak jadi Liquid Glass dengan animasi tekan yang lebih hidup.
+Warna baru hangat-mineral tanpa gradasi neon, logo dan ikon aplikasi dibuat flat.
+Halaman login punya suara dan animasi: logo memantul, kartu masuk berurutan, getar saat gagal.
+Penampil status layar penuh, navbar Liquid Glass yang menggeser halaman, dan perbaikan lensa.
