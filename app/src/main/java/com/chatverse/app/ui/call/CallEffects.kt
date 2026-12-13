@@ -50,6 +50,7 @@ fun builtinBackdrops(): List<CallEffect.Backdrop> {
  * Wraps LiveKit's virtual background processor. The camera is published through a CameraX
  * capturer so ML Kit can segment the person from the background in real time.
  */
+@androidx.annotation.OptIn(androidx.camera.camera2.interop.ExperimentalCamera2Interop::class)
 class CallEffects(private val context: Context, private val owner: LifecycleOwner?) {
     private var processor: VirtualBackgroundVideoProcessor? = null
     private var providerRegistered = false
