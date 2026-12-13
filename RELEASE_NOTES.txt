@@ -7,6 +7,6 @@ Chat baru: jam di dalam bubble, pemisah hari (Hari ini, Kemarin), centang biru d
 Cari pesan di dalam chat lewat ikon kaca pembesar, menu lampiran (foto/video atau PDF), dan getaran halus saat menahan pesan atau mengirim.
 Daftar chat: badge pesan belum dibaca, sematkan chat dengan menahan lama, dan filter Semua atau Belum dibaca yang berfungsi.
 Communities tampil sebagai daftar gaya iOS dengan tombol Gabung. Pengaturan punya baris Notifikasi dan nomor versi.
-Liquid Glass lebih bening dan realistis: blur lebih tipis, isi di belakang kaca terlihat jelas, tepi membiaskan cahaya dengan sedikit pelangi, dan ada kilau di pinggir.
+Tab bar Liquid Glass ala iOS 26: kapsul kaca gelap, lensa bening yang membesarkan ikon terpilih, tepi membiaskan cahaya, plus badge pesan belum dibaca di tab Chats.
 Pembaruan sekarang diunduh di dalam aplikasi dengan bilah progres dan diperiksa keasliannya (SHA-256) sebelum dipasang, jadi tidak lagi gagal dengan pesan paket tidak valid.
 Semua daftar tidak lagi tertutup tab bar Liquid Glass.

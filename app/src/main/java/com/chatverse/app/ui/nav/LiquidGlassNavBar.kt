@@ -18,6 +18,10 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -56,7 +60,7 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
-data class NavDestination(val label: String, val icon: ImageVector)
+data class NavDestination(val label: String, val icon: ImageVector, val badge: Int = 0)
 
 /**
  * Floating capsule tab bar modelled on the iOS 26 tab bar: a compact glass capsule with a lighter
@@ -108,11 +112,11 @@ fun LiquidGlassNavBar(
                 .glassSurface(
                     shape = capsule,
                     backdrop = backdrop,
-                    blurRadius = 9.dp,
-                    tint = Color(0xFF1B252B).copy(alpha = 0.05f),
-                    saturation = 1.7f,
-                    highlight = 1f,
-                    lens = 0.5f
+                    blurRadius = 16.dp,
+                    tint = Color(0xFF17191B).copy(alpha = 0.40f),
+                    saturation = 1.45f,
+                    highlight = 0.8f,
+                    lens = 0.35f
                 )
         )
 
@@ -157,10 +161,10 @@ fun LiquidGlassNavBar(
                         shape = capsule,
                         backdrop = backdrop,
                         blurRadius = 1.dp,
-                        tint = Color.White.copy(alpha = if (lifted) 0.12f else 0.06f),
-                        saturation = 1.6f,
-                        highlight = 1.6f,
-                        lens = 0.8f
+                        tint = Color.White.copy(alpha = if (lifted) 0.10f else 0.05f),
+                        saturation = 1.5f,
+                        highlight = 1.7f,
+                        lens = 1.0f
                     )
             )
 
@@ -220,8 +224,58 @@ fun LiquidGlassNavBar(
                             .coerceIn(0f, 1f),
                         accent = accent,
                         onClick = { latestOnSelect(itemIndex) },
-                        modifier = Modifier.weight(1f).fillMaxHeight()
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                        hideWhenActive = true
                     )
+                }
+            }
+
+            // The lens: the same tabs again, in the accent colour and magnified, shown only inside
+            // the bubble. This is what makes the selected icon look enlarged by a piece of glass.
+            val totalWidthPx = itemWidthPx * count
+            Box(
+                modifier = Modifier
+                    .graphicsLayer {
+                        val stretch = (kotlin.math.abs(indicator.velocity) / (itemWidthPx.coerceAtLeast(1f) * 9f))
+                            .coerceIn(0f, 0.22f)
+                        translationX = indicator.value
+                        scaleX = bubbleScaleX + stretch
+                        scaleY = bubbleScaleY - stretch * 0.5f
+                        clip = true
+                        shape = capsule
+                    }
+                    .width(itemWidth)
+                    .fillMaxHeight()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .requiredWidth(with(androidx.compose.ui.platform.LocalDensity.current) { totalWidthPx.toDp() })
+                        .fillMaxHeight()
+                        .offset { androidx.compose.ui.unit.IntOffset(-indicator.value.roundToInt(), 0) }
+                        .graphicsLayer {
+                            val mag = if (lifted) 1.28f else 1.16f
+                            scaleX = mag
+                            scaleY = mag
+                            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(
+                                ((indicator.value + itemWidthPx / 2f) / totalWidthPx.coerceAtLeast(1f)),
+                                0.5f
+                            )
+                        },
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    destinations.forEachIndexed { itemIndex, destination ->
+                        NavBarItem(
+                            destination = destination,
+                            selected = false,
+                            activeProgress = 1f,
+                            accent = accent,
+                            onClick = {},
+                            modifier = Modifier.weight(1f).fillMaxHeight(),
+                            interactive = false,
+                            showBadge = false
+                        )
+                    }
                 }
             }
         }
@@ -235,7 +289,10 @@ private fun NavBarItem(
     activeProgress: Float,
     accent: Color,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    hideWhenActive: Boolean = false,
+    interactive: Boolean = true,
+    showBadge: Boolean = true
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
@@ -249,8 +306,8 @@ private fun NavBarItem(
     )
     val tint by animateColorAsState(
         targetValue = lerp(
-            Color.White.copy(alpha = 0.62f),
-            lerp(accent, Color.White, 0.38f),
+            Color.White.copy(alpha = 0.78f),
+            lerp(accent, Color.White, 0.18f),
             activeProgress
         ),
         animationSpec = spring(dampingRatio = 0.86f, stiffness = 520f),
@@ -259,23 +316,50 @@ private fun NavBarItem(
 
     Column(
         modifier = modifier
-            .graphicsLayer(scaleX = scale, scaleY = scale)
-            .selectable(
-                selected = selected,
-                interactionSource = interactionSource,
-                indication = null,
-                role = Role.Tab,
-                onClick = onClick
+            .graphicsLayer(
+                scaleX = scale,
+                scaleY = scale,
+                alpha = if (hideWhenActive) (1f - activeProgress).coerceIn(0f, 1f) else 1f
+            )
+            .then(
+                if (interactive) Modifier.selectable(
+                    selected = selected,
+                    interactionSource = interactionSource,
+                    indication = null,
+                    role = Role.Tab,
+                    onClick = onClick
+                ) else Modifier
             ),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Icon(
-            imageVector = destination.icon,
-            contentDescription = destination.label,
-            tint = tint,
-            modifier = Modifier.size(22.dp)
-        )
+        Box(contentAlignment = Alignment.TopEnd) {
+            Icon(
+                imageVector = destination.icon,
+                contentDescription = destination.label,
+                tint = tint,
+                modifier = Modifier.size(24.dp)
+            )
+            if (showBadge && destination.badge > 0) {
+                Box(
+                    modifier = Modifier
+                        .offset(x = 9.dp, y = (-5).dp)
+                        .defaultMinSize(minWidth = 16.dp, minHeight = 16.dp)
+                        .clip(RoundedCornerShape(percent = 50))
+                        .background(Color(0xFF25D366))
+                        .padding(horizontal = 4.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = if (destination.badge > 99) "99+" else destination.badge.toString(),
+                        color = Color.White,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1
+                    )
+                }
+            }
+        }
         Spacer(Modifier.height(1.dp))
         Text(
             text = destination.label,

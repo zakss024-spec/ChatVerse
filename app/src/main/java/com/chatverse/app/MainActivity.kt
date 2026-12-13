@@ -891,6 +891,11 @@ private fun ChatVerseApp(accessToken: String, onLogout: () -> Unit) {
     }
 }
 
+/** Tab-bar badge counts shared between screens and the floating tab bar. */
+private object NavBadges {
+    var chats by androidx.compose.runtime.mutableIntStateOf(0)
+}
+
 @Composable
 private fun ChatVerseAppContent(accessToken: String, onLogout: () -> Unit) {
     var selectedTab by remember { mutableIntStateOf(3) }
@@ -903,12 +908,13 @@ private fun ChatVerseAppContent(accessToken: String, onLogout: () -> Unit) {
     LaunchedEffect(accessToken) {
         registerPushToken(pushContext, accessToken)
     }
-    val navDestinations = remember {
+    val chatBadge = NavBadges.chats
+    val navDestinations = remember(chatBadge) {
         listOf(
             NavDestination("Updates", Icons.Rounded.Update),
             NavDestination("Calls", Icons.Rounded.Call),
             NavDestination("Communities", Icons.Rounded.Groups),
-            NavDestination("Chats", Icons.Rounded.ChatBubbleOutline),
+            NavDestination("Chats", Icons.Rounded.ChatBubbleOutline, badge = chatBadge),
             NavDestination("Settings", Icons.Rounded.Settings)
         )
     }
@@ -1022,10 +1028,10 @@ private fun Header(onProfileClick: () -> Unit, modifier: Modifier = Modifier, gl
                         .clip(headerShape)
                         .glassSurface(
                             shape = headerShape,
-                            blurRadius = 10.dp,
-                            tint = Color(0xFF1B252B).copy(alpha = 0.05f),
-                            saturation = 1.7f,
-                            lens = 0.4f
+                            blurRadius = 16.dp,
+                            tint = Color(0xFF17191B).copy(alpha = 0.40f),
+                            saturation = 1.45f,
+                            lens = 0.3f
                         )
                 } else {
                     Modifier.background(Color(0xFF111B21))
@@ -1167,6 +1173,7 @@ private fun ChatsHubScreen(
                                         }
                                     }
                                     unread = counts
+                                    NavBadges.chats = counts.values.sum()
                                 }
                             }
                         }
