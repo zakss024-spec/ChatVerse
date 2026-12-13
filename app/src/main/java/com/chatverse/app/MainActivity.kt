@@ -537,19 +537,33 @@ private fun AuthGate() {
         return
     }
 
+    var errorTick by remember { mutableStateOf(0) }
+    LaunchedEffect(Unit) {
+        LoginSounds.warmUp(context)
+        kotlinx.coroutines.delay(350)
+        LoginSounds.play(context, R.raw.login_welcome, 0.6f)
+    }
+    LaunchedEffect(message) {
+        if (message.isNotBlank()) {
+            errorTick++
+            LoginSounds.play(context, R.raw.login_error, 0.7f)
+        }
+    }
+    val shake = rememberShake(errorTick)
     Box(Modifier.fillMaxSize().background(Color(0xFF12100F))) {
+        DriftingRings(color = Mint)
         Column(
             modifier = Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState())
                 .padding(start = 24.dp, end = 24.dp, top = 26.dp, bottom = 92.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            BrandMark(76.dp)
+            Box(rememberLogoMotion()) { BrandMark(76.dp) }
             Spacer(Modifier.height(18.dp))
-            Text("ChatVerse", color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.8).sp)
+            Text("ChatVerse", modifier = rememberEntrance(150), color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.8).sp)
             Spacer(Modifier.height(30.dp))
             Column(
-                modifier = Modifier.fillMaxWidth().animateContentSize().clip(RoundedCornerShape(30.dp))
+                modifier = Modifier.then(rememberEntrance(300)).then(shake).fillMaxWidth().animateContentSize().clip(RoundedCornerShape(30.dp))
                     .background(Color(0x14FFFFFF))
                     .border(
                         0.8.dp,
@@ -661,6 +675,7 @@ private fun AuthGate() {
                                                     restoredSession = StoredSession(token, refreshToken)
                                                     accessToken = token
                                                     showWelcomeIntro = true
+                                                    LoginSounds.play(context, R.raw.login_success)
                                                     ChatVerseAnalytics.capture(if (isRegister) "account_registered" else "account_login_succeeded")
                                                 } catch (_: Exception) {
                                                     message = "Sesi tidak dapat disimpan dengan aman. Coba lagi."
@@ -692,7 +707,7 @@ private fun AuthGate() {
                     Text(if (busy) "Menghubungkan..." else if (isRegister) "Buat akun" else "Masuk",
                         fontWeight = FontWeight.Bold, fontSize = 15.sp)
                 }
-                TextButton(onClick = { isRegister = !isRegister; message = ""; confirmPassword = "" },
+                TextButton(onClick = { LoginSounds.play(context, R.raw.ui_tap, 0.5f); isRegister = !isRegister; message = ""; confirmPassword = "" },
                     modifier = Modifier.align(Alignment.CenterHorizontally)) {
                     Text(if (isRegister) "Sudah punya akun? Masuk" else "Belum punya akun? Daftar",
                         color = Cyan, fontSize = 13.sp)
