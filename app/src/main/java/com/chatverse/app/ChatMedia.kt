@@ -12,6 +12,7 @@ import android.util.LruCache
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -154,6 +155,7 @@ fun ChatAttachment(
     onOpen: () -> Unit
 ) {
     when {
+        mime.startsWith("image/") && isStickerPath(path) -> ChatSticker(accessToken, path)
         mime.startsWith("image/") -> ChatImage(accessToken, path)
         mime.startsWith("audio/") -> VoiceNotePlayer(accessToken, path, name)
         else -> {
@@ -178,6 +180,54 @@ fun ChatAttachment(
                     Text(name, color = Color.White.copy(alpha = 0.6f), fontSize = 11.sp, maxLines = 1)
                 }
             }
+        }
+    }
+}
+
+/** Stickers are uploaded as images whose file name contains `_sticker_`. */
+fun isStickerPath(path: String): Boolean = path.substringAfterLast('/').contains("_sticker_")
+
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun ChatSticker(accessToken: String, path: String) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var bitmap by remember(path) { mutableStateOf(ChatMediaCache.bitmaps.get(path)) }
+    var menu by remember { mutableStateOf(false) }
+    LaunchedEffect(path) {
+        if (bitmap == null) bitmap = loadChatBitmap(accessToken, path)
+    }
+    val current = bitmap
+    Box(
+        Modifier.size(150.dp).clip(RoundedCornerShape(12.dp)).combinedClickable(
+            enabled = current != null,
+            onClick = {},
+            onLongClick = { menu = true }
+        ),
+        contentAlignment = Alignment.Center
+    ) {
+        if (current != null) {
+            Image(
+                bitmap = current.asImageBitmap(),
+                contentDescription = "Sticker",
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Fit
+            )
+        } else {
+            CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp, color = Color.White)
+        }
+        androidx.compose.material3.DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+            androidx.compose.material3.DropdownMenuItem(
+                text = { Text("Simpan ke koleksi sticker") },
+                onClick = {
+                    menu = false
+                    val saved = current?.let { StickerStore.saveBitmap(context, it) }
+                    android.widget.Toast.makeText(
+                        context,
+                        if (saved != null) "Sticker disimpan." else "Gagal menyimpan sticker.",
+                        android.widget.Toast.LENGTH_SHORT
+                    ).show()
+                }
+            )
         }
     }
 }

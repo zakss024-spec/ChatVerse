@@ -3,10 +3,10 @@
 # Ubah isi file ini SEBELUM membuat tag versi baru. Kalau tidak ada poin, dipakai kalimat umum.
 
 Chat bergaya WhatsApp: jam, pemisah hari, centang biru, kutipan balasan, cari di dalam chat, dan getar halus saat menekan lama.
-Daftar chat punya badge belum dibaca, sematkan chat, dan filter Semua atau Belum dibaca. Tab bar tidak lagi menutupi kolom ketik.
-Foto di chat sekarang tampil langsung, bukan teks URL. Ketuk foto untuk membukanya layar penuh.
-Voice note: ketuk ikon mikrofon untuk merekam, kirim, dan putar dengan gelombang suara di dalam chat.
+Daftar chat punya badge belum dibaca, sematkan chat, dan filter. Tab bar tidak lagi menutupi kolom ketik atau daftar.
+Foto di chat tampil langsung (bukan teks URL) dan voice note bisa direkam, dikirim, dan diputar dengan gelombang suara.
+Sticker baru: 24 sticker bawaan, buat sticker sendiri dari fotomu, dan simpan sticker teman ke koleksi dengan menekan lama.
+Chat grup didesain ulang: header grup, nama pengirim berwarna, jam, pemisah hari, foto, voice note, dan sticker.
 Tab bar Liquid Glass ala iOS 26: kapsul kaca gelap, lensa bening yang membesarkan ikon terpilih, plus badge pesan di tab Chats.
 Update di dalam aplikasi kini diunduh dengan bilah progres dan dicek SHA-256 sebelum dipasang, jadi tidak lagi gagal tidak valid.
-Logo baru. Tampilan Updates, Komunitas, dan Pengaturan dirapikan: tombol aksi cepat, baris yang bisa dibuka, dan tombol Keluar.
-Chat Global dihapus. Daftar tidak lagi tertutup tab bar.
+Logo baru. Updates, Komunitas, dan Pengaturan dirapikan, dan chat Global dihapus.
