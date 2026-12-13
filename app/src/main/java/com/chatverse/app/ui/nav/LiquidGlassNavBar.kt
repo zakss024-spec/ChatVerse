@@ -48,6 +48,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -249,17 +250,27 @@ fun LiquidGlassNavBar(
             ) {
                 Row(
                     modifier = Modifier
-                        .requiredWidth(with(androidx.compose.ui.platform.LocalDensity.current) { totalWidthPx.toDp() })
-                        .fillMaxHeight()
-                        .offset { androidx.compose.ui.unit.IntOffset(-indicator.value.roundToInt(), 0) }
+                        // Place the full-width copy of the tabs at the bar's own origin. Using an
+                        // explicit placement (instead of required sizes, which centre an oversized
+                        // child) keeps every lens icon exactly over its real tab.
+                        .layout { measurable, constraints ->
+                            val placeable = measurable.measure(
+                                androidx.compose.ui.unit.Constraints.fixed(
+                                    totalWidthPx.roundToInt().coerceAtLeast(1),
+                                    constraints.maxHeight
+                                )
+                            )
+                            layout(constraints.maxWidth, placeable.height) {
+                                placeable.place(-indicator.value.roundToInt(), 0)
+                            }
+                        }
                         .graphicsLayer {
                             val mag = if (lifted) 1.16f else 1.08f
                             scaleX = mag
                             scaleY = mag
-                            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(
-                                ((indicator.value + itemWidthPx / 2f) / totalWidthPx.coerceAtLeast(1f)),
-                                0.5f
-                            )
+                            // The layer is as wide as the bubble, and the lens item always sits
+                            // at its centre, so magnify around the centre.
+                            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0.5f)
                         },
                     horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically
