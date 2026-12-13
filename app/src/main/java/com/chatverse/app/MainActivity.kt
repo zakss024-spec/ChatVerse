@@ -159,6 +159,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -952,12 +953,18 @@ private object NavBadges {
 @Composable
 private fun ChatVerseAppContent(accessToken: String, onLogout: () -> Unit) {
     var selectedTab by remember { mutableIntStateOf(3) }
+    val navPosition = remember { androidx.compose.runtime.mutableFloatStateOf(3f) }
     var pendingChatUsername by remember { mutableStateOf<String?>(null) }
     val glassBackdrop = rememberGlassBackdrop()
     val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     val pushContext = androidx.compose.ui.platform.LocalContext.current
     // True while a conversation is open: like WhatsApp, the tab bar and top bar get out of the way.
     var chatOpen by remember { mutableStateOf(false) }
+    val navbarShown = !imeVisible && !chatOpen
+    LaunchedEffect(selectedTab, navbarShown) {
+        // The tab bar drives the page position; while it is hidden just follow the selection.
+        if (!navbarShown) navPosition.floatValue = selectedTab.toFloat()
+    }
     LaunchedEffect(accessToken) {
         registerPushToken(pushContext, accessToken)
     }
@@ -1000,12 +1007,7 @@ private fun ChatVerseAppContent(accessToken: String, onLogout: () -> Unit) {
                         .padding(start = 16.dp, end = 16.dp, top = if (chatOpen) 8.dp else if (LiquidGlassState.enabled) 76.dp else 12.dp, bottom = if (chatOpen) 6.dp else if (imeVisible || LiquidGlassState.enabled) 0.dp else 92.dp)
                 ) {
                 if (!LiquidGlassState.enabled && !chatOpen) Header(onProfileClick = { selectedTab = 4 })
-                AnimatedContent(
-                    targetState = selectedTab,
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
-                    transitionSpec = { tabTransition() },
-                    label = "mainTabSlide"
-                ) { tab ->
+                val renderTab: @Composable (Int) -> Unit = { tab ->
                     when (tab) {
                         3 -> ChatsHubScreen(
                             accessToken = accessToken,
@@ -1025,6 +1027,34 @@ private fun ChatVerseAppContent(accessToken: String, onLogout: () -> Unit) {
                             }
                         )
                     }
+                }
+                if (LiquidGlassState.enabled) {
+                    // Live pager: pages follow the glass bubble frame by frame, so dragging the
+                    // tab bar slides the pages along with it. Only pages within one screen of the
+                    // bubble are composed.
+                    val visiblePages by remember {
+                        derivedStateOf {
+                            (0 until 5).filter { it == selectedTab || kotlin.math.abs(it - navPosition.floatValue) < 1f }
+                        }
+                    }
+                    Box(Modifier.weight(1f).fillMaxWidth()) {
+                        visiblePages.forEach { page ->
+                            androidx.compose.runtime.key(page) {
+                                Box(
+                                    Modifier.fillMaxSize().graphicsLayer {
+                                        translationX = (page - navPosition.floatValue) * size.width
+                                    }
+                                ) { renderTab(page) }
+                            }
+                        }
+                    }
+                } else {
+                    AnimatedContent(
+                        targetState = selectedTab,
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        transitionSpec = { tabTransition() },
+                        label = "mainTabSlide"
+                    ) { tab -> renderTab(tab) }
                 }
             }
             }
@@ -1054,7 +1084,8 @@ private fun ChatVerseAppContent(accessToken: String, onLogout: () -> Unit) {
                         onSelect = { selectedTab = it },
                         accent = AccentThemeState.accent,
                         backdrop = glassBackdrop,
-                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp)
+                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp),
+                        onPosition = { navPosition.floatValue = it }
                     )
                 } else {
                     BottomNavigationBar(

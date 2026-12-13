@@ -6,3 +6,4 @@ Status dibuat ulang: layar penuh dengan bilah progres, ketuk kiri atau kanan unt
 Status: balas dan reaksi dari bawah layar, daftar pelihat dengan nama, hapus status sendiri, dan cincin abu-abu untuk status yang sudah dilihat.
 Daftar status menampilkan waktu ("2 jam lalu"), mengurutkan yang belum dilihat lebih dulu, dan tombol + di fotomu membuka pembuat status.
 Perbaikan tab bar Liquid Glass: ikon di dalam lensa kini tepat di atas tab aslinya saat digeser, tidak lagi bergeser atau kosong.
+Menggeser tab bar Liquid Glass kini ikut menggeser halamannya: halaman tujuan terlihat bergerak bersama bubble sebelum jari dilepas.

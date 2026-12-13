@@ -75,7 +75,9 @@ fun LiquidGlassNavBar(
     onSelect: (Int) -> Unit,
     accent: Color,
     backdrop: GlassBackdrop? = null,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** Reports the bubble position in tab units (0f = first tab) on every frame it moves. */
+    onPosition: (Float) -> Unit = {}
 ) {
     if (destinations.isEmpty()) return
 
@@ -96,7 +98,12 @@ fun LiquidGlassNavBar(
     ) {
         val itemWidth = (maxWidth - inset * 2) / count
         val itemWidthPx = with(androidx.compose.ui.platform.LocalDensity.current) { itemWidth.toPx() }
-        val indicator = remember { Animatable(0f) }
+        val indicator = remember { Animatable(index * itemWidthPx) }
+        val latestOnPosition by rememberUpdatedState(onPosition)
+        LaunchedEffect(itemWidthPx) {
+            androidx.compose.runtime.snapshotFlow { indicator.value / itemWidthPx.coerceAtLeast(1f) }
+                .collect { latestOnPosition(it) }
+        }
 
         // The glass itself. It is a sibling of the content (not its parent) so that the
         // bubble above is not clipped by the capsule.
