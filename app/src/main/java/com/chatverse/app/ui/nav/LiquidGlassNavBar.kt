@@ -48,6 +48,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -74,7 +75,9 @@ fun LiquidGlassNavBar(
     onSelect: (Int) -> Unit,
     accent: Color,
     backdrop: GlassBackdrop? = null,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** Reports the bubble position in tab units (0f = first tab) on every frame it moves. */
+    onPosition: (Float) -> Unit = {}
 ) {
     if (destinations.isEmpty()) return
 
@@ -95,7 +98,12 @@ fun LiquidGlassNavBar(
     ) {
         val itemWidth = (maxWidth - inset * 2) / count
         val itemWidthPx = with(androidx.compose.ui.platform.LocalDensity.current) { itemWidth.toPx() }
-        val indicator = remember { Animatable(0f) }
+        val indicator = remember { Animatable(index * itemWidthPx) }
+        val latestOnPosition by rememberUpdatedState(onPosition)
+        LaunchedEffect(itemWidthPx) {
+            androidx.compose.runtime.snapshotFlow { indicator.value / itemWidthPx.coerceAtLeast(1f) }
+                .collect { latestOnPosition(it) }
+        }
 
         // The glass itself. It is a sibling of the content (not its parent) so that the
         // bubble above is not clipped by the capsule.
@@ -249,17 +257,27 @@ fun LiquidGlassNavBar(
             ) {
                 Row(
                     modifier = Modifier
-                        .requiredWidth(with(androidx.compose.ui.platform.LocalDensity.current) { totalWidthPx.toDp() })
-                        .fillMaxHeight()
-                        .offset { androidx.compose.ui.unit.IntOffset(-indicator.value.roundToInt(), 0) }
+                        // Place the full-width copy of the tabs at the bar's own origin. Using an
+                        // explicit placement (instead of required sizes, which centre an oversized
+                        // child) keeps every lens icon exactly over its real tab.
+                        .layout { measurable, constraints ->
+                            val placeable = measurable.measure(
+                                androidx.compose.ui.unit.Constraints.fixed(
+                                    totalWidthPx.roundToInt().coerceAtLeast(1),
+                                    constraints.maxHeight
+                                )
+                            )
+                            layout(constraints.maxWidth, placeable.height) {
+                                placeable.place(-indicator.value.roundToInt(), 0)
+                            }
+                        }
                         .graphicsLayer {
                             val mag = if (lifted) 1.16f else 1.08f
                             scaleX = mag
                             scaleY = mag
-                            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(
-                                ((indicator.value + itemWidthPx / 2f) / totalWidthPx.coerceAtLeast(1f)),
-                                0.5f
-                            )
+                            // The layer is as wide as the bubble, and the lens item always sits
+                            // at its centre, so magnify around the centre.
+                            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0.5f)
                         },
                     horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically
