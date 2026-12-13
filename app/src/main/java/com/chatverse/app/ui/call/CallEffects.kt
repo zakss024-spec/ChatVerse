@@ -10,7 +10,7 @@ import io.livekit.android.room.Room
 import io.livekit.android.room.track.LocalVideoTrack
 import io.livekit.android.room.track.video.CameraCapturerUtils
 import io.livekit.android.track.processing.video.VirtualBackgroundVideoProcessor
-import io.livekit.android.camerax.CameraXHelper
+import livekit.org.webrtc.CameraXHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.asExecutor
 import livekit.org.webrtc.EglBase
@@ -63,9 +63,9 @@ class CallEffects(private val context: Context, private val owner: LifecycleOwne
         val analysis = ImageAnalysis.Builder().build().apply {
             setAnalyzer(Dispatchers.IO.asExecutor(), p.imageAnalyzer)
         }
-        val result = CameraXHelper.createCameraProvider(lifecycle, arrayOf(analysis))
-        if (!result.first) { p.dispose(); return null }
-        CameraCapturerUtils.registerCameraProvider(result.second)
+        val provider = CameraXHelper.createCameraProvider(lifecycle, arrayOf(analysis))
+        if (!provider.isSupported(context.applicationContext as android.app.Application)) { p.dispose(); return null }
+        CameraCapturerUtils.registerCameraProvider(provider)
         providerRegistered = true
         processor = p
         return p
