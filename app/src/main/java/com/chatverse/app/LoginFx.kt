@@ -16,6 +16,12 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.background
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -43,7 +49,7 @@ object LoginSounds {
                     .build()
             ).build()
         p.setOnLoadCompleteListener { _, sampleId, status -> if (status == 0) loaded.add(sampleId) }
-        listOf(R.raw.login_welcome, R.raw.login_success, R.raw.login_error, R.raw.ui_tap).forEach {
+        listOf(R.raw.login_success, R.raw.login_error, R.raw.ui_tap).forEach {
             ids[it] = p.load(context.applicationContext, it, 1)
         }
         pool = p
@@ -132,5 +138,86 @@ fun DriftingRings(modifier: Modifier = Modifier, color: Color) {
         ring(w * 0.2f, h * 0.78f, 150.dp.toPx(), 0.66f, 0.10f)
         drawCircle(color.copy(alpha = 0.10f), 7.dp.toPx(), Offset(w * 0.78f + kotlin.math.sin(twoPi * (t + 0.2f)) * 14.dp.toPx(), h * 0.12f))
         drawCircle(color.copy(alpha = 0.10f), 5.dp.toPx(), Offset(w * 0.08f, h * 0.5f + kotlin.math.cos(twoPi * (t + 0.5f)) * 20.dp.toPx()))
+    }
+}
+
+
+/** Login background music (loops, fades in, fades out when the screen leaves). */
+@Composable
+fun LoginMusicEffect(context: Context) {
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        val player = runCatching { android.media.MediaPlayer.create(context.applicationContext, R.raw.login_music) }.getOrNull()
+        val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main)
+        var job: kotlinx.coroutines.Job? = null
+        if (player != null) {
+            player.isLooping = true
+            player.setVolume(0f, 0f)
+            runCatching { player.start() }
+            job = scope.launch {
+                for (i in 1..20) { delay(75); val v = 0.7f * i / 20f; runCatching { player.setVolume(v, v) } }
+            }
+        }
+        onDispose {
+            job?.cancel()
+            if (player != null) {
+                scope.launch {
+                    for (i in 9 downTo 0) { delay(60); val v = 0.7f * i / 9f; runCatching { player.setVolume(v, v) } }
+                    runCatching { player.stop() }
+                    runCatching { player.release() }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * "ChatVerse" where a few letters dangle from thin strings and swing in 3D like a mobile.
+ * The other letters stay on the baseline, so the word is still easy to read.
+ */
+@Composable
+fun HangingTitle(accent: Color, modifier: Modifier = Modifier) {
+    val text = "ChatVerse"
+    // letter index -> string length (dp); letters not listed sit on the baseline
+    val hanging = mapOf(0 to 8, 3 to 26, 4 to 14, 7 to 22)
+    val infinite = rememberInfiniteTransition(label = "hang")
+    val phase by infinite.animateFloat(
+        0f, 1f, infiniteRepeatable(tween(4200, easing = LinearEasing), RepeatMode.Restart), label = "phase"
+    )
+    androidx.compose.foundation.layout.Row(modifier, verticalAlignment = androidx.compose.ui.Alignment.Top) {
+        text.forEachIndexed { i, ch ->
+            val string = hanging[i]
+            val drop = remember { Animatable(-240f) }
+            LaunchedEffect(Unit) {
+                kotlinx.coroutines.delay(250L + i * 90L)
+                drop.animateTo(0f, spring(dampingRatio = 0.38f, stiffness = Spring.StiffnessLow))
+            }
+            if (string != null) {
+                val offset = i * 0.37f
+                val angle = 9f * kotlin.math.sin((phase + offset) * 2f * Math.PI.toFloat())
+                val tilt = 14f * kotlin.math.cos((phase + offset) * 2f * Math.PI.toFloat())
+                androidx.compose.foundation.layout.Column(
+                    Modifier.graphicsLayer {
+                        translationY = drop.value.dp.toPx()
+                        transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0f)
+                        rotationZ = angle
+                        rotationX = tilt
+                        cameraDistance = 14f * density
+                    },
+                    horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally
+                ) {
+                    Box(Modifier.size(width = 1.dp, height = string.dp).background(Color.White.copy(alpha = 0.4f)))
+                    androidx.compose.material3.Text(
+                        ch.toString(), color = accent, fontSize = 36.sp,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold
+                    )
+                }
+            } else {
+                androidx.compose.material3.Text(
+                    ch.toString(), color = Color.White, fontSize = 36.sp,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold,
+                    modifier = Modifier.padding(top = 30.dp).graphicsLayer { translationY = drop.value.dp.toPx() * 0.4f; alpha = (1f + drop.value / 240f).coerceIn(0f, 1f) }
+                )
+            }
+        }
     }
 }

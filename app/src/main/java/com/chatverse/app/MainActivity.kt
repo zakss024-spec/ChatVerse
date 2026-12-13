@@ -540,9 +540,8 @@ private fun AuthGate() {
     var errorTick by remember { mutableStateOf(0) }
     LaunchedEffect(Unit) {
         LoginSounds.warmUp(context)
-        kotlinx.coroutines.delay(350)
-        LoginSounds.play(context, R.raw.login_welcome, 0.6f)
     }
+    LoginMusicEffect(context)
     LaunchedEffect(message) {
         if (message.isNotBlank()) {
             errorTick++
@@ -560,7 +559,7 @@ private fun AuthGate() {
         ) {
             Box(rememberLogoMotion()) { BrandMark(76.dp) }
             Spacer(Modifier.height(18.dp))
-            Text("ChatVerse", modifier = rememberEntrance(150), color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.8).sp)
+            HangingTitle(accent = Mint)
             Spacer(Modifier.height(30.dp))
             Column(
                 modifier = Modifier.then(rememberEntrance(300)).then(shake).fillMaxWidth().animateContentSize().clip(RoundedCornerShape(30.dp))
