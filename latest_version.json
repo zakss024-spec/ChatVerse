@@ -1,9 +1,9 @@
 {
-  "versionCode": 400,
-  "versionName": "0.4.0",
+  "versionCode": 500,
+  "versionName": "0.5.0",
   "minimumSupportedVersionCode": 1,
-  "downloadUrl": "https://github.com/zakss024-spec/ChatVerse/releases/download/v0.4.0/ChatVerse-v0.4.0.apk",
-  "sha256": "00a4cced4bd094001102efe3305dc15439b63075ff7e440104cf98d4666a03f9",
+  "downloadUrl": "https://github.com/zakss024-spec/ChatVerse/releases/download/v0.5.0/ChatVerse-v0.5.0.apk",
+  "sha256": "e1d20e6a3418660ada99161008dc0f76c0b2306aee366a1cd9cd10f631f3f8f2",
   "releaseNotes": [
     "Tab bar Liquid Glass lebih hidup: bubble melar mengikuti geseran, membesar saat disentuh, dan memantul di ujung. Tepi kaca membiaskan isi di belakangnya (Android 13+).",
     "Header Liquid Glass melayang di atas daftar, jadi chat yang digulir terlihat kabur dan terbias di bawahnya.",
