@@ -1,17 +1,11 @@
 {
-  "versionCode": 600,
-  "versionName": "0.6.0",
+  "versionCode": 601,
+  "versionName": "0.6.1",
   "minimumSupportedVersionCode": 1,
-  "downloadUrl": "https://github.com/zakss024-spec/ChatVerse/releases/download/v0.6.0/ChatVerse-v0.6.0.apk",
-  "sha256": "031dd32c9fd15e74a682818d856bf1ee497d5b0747d3a89c1e454e8e07e6d6ed",
+  "downloadUrl": "https://github.com/zakss024-spec/ChatVerse/releases/download/v0.6.1/ChatVerse-v0.6.1.apk",
+  "sha256": "ecdb7f0db94a4d1e1cfba08b4160192b178d2c3c7b22ba338d26b86ba2c21f7b",
   "releaseNotes": [
-    "Chat bergaya WhatsApp: jam, pemisah hari, centang biru, kutipan balasan, cari di dalam chat, dan getar halus saat menekan lama.",
-    "Daftar chat punya badge belum dibaca, sematkan chat, dan filter. Tab bar tidak lagi menutupi kolom ketik atau daftar.",
-    "Foto di chat tampil langsung (bukan teks URL) dan voice note bisa direkam, dikirim, dan diputar dengan gelombang suara.",
-    "Sticker baru: 24 sticker bawaan, buat sticker sendiri dari fotomu, dan simpan sticker teman ke koleksi dengan menekan lama.",
-    "Chat grup didesain ulang: header grup, nama pengirim berwarna, jam, pemisah hari, foto, voice note, dan sticker.",
-    "Tab bar Liquid Glass ala iOS 26: kapsul kaca gelap, lensa bening yang membesarkan ikon terpilih, plus badge pesan di tab Chats.",
-    "Update di dalam aplikasi kini diunduh dengan bilah progres dan dicek SHA-256 sebelum dipasang, jadi tidak lagi gagal tidak valid.",
-    "Logo baru. Updates, Komunitas, dan Pengaturan dirapikan, dan chat Global dihapus."
+    "Tab bar Liquid Glass dirapikan: lensa tidak lagi terlalu besar saat digeser, pembesaran ikon lebih halus, dan tepi kaca lebih tipis.",
+    "Ikon tab bar kini berganti: garis untuk tab biasa, solid untuk tab terpilih di dalam lensa."
   ]
 }
