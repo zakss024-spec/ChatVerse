@@ -66,6 +66,10 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.focus.FocusDirection
@@ -3044,25 +3048,19 @@ private fun AnimatedSendButton(enabled: Boolean, sending: Boolean, onClick: () -
     }
 }
 
-private data class StoryItem(val id:String,val userId:String,val type:String,val text:String,val caption:String,val audience:String,val mediaPath:String,val expiresAt:String)
+private data class StoryItem(val id:String,val userId:String,val type:String,val text:String,val caption:String,val audience:String,val mediaPath:String,val expiresAt:String,val createdAt:String="")
 
 @Composable
 private fun UpdatesScreen(accessToken:String) {
     var myId by remember { mutableStateOf("") }
     var stories by remember { mutableStateOf(listOf<StoryItem>()) }
-    var selected by remember { mutableStateOf<StoryItem?>(null) }
-    var storyMediaUrl by remember { mutableStateOf<String?>(null) }
-    var storyMediaBitmap by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
-    var storyMediaLoading by remember { mutableStateOf(false) }
+    var viewerAuthor by remember { mutableStateOf<String?>(null) }
+    var viewerStart by remember { mutableStateOf(0) }
     var draft by remember { mutableStateOf("") }
     var caption by remember { mutableStateOf("") }
     var audience by remember { mutableStateOf("everyone") }
     var composeText by remember { mutableStateOf(false) }
     var friendsOpen by remember { mutableStateOf(false) }
-    var reply by remember { mutableStateOf("") }
-    var replies by remember { mutableStateOf(listOf<Pair<String,String>>()) }
-    var reactions by remember { mutableStateOf(listOf<String>()) }
-    var viewers by remember { mutableStateOf(listOf<String>()) }
     var closeFriends by remember { mutableStateOf(listOf<Pair<String,String>>()) }
     var friendQuery by remember { mutableStateOf("") }
     var friendResults by remember { mutableStateOf(listOf<Triple<String,String,String>>()) }
@@ -3071,16 +3069,23 @@ private fun UpdatesScreen(accessToken:String) {
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val context = androidx.compose.ui.platform.LocalContext.current
+    val uiPrefs = remember { context.getSharedPreferences("chatverse_ui", android.content.Context.MODE_PRIVATE) }
+    var seenIds by remember { mutableStateOf(uiPrefs.getStringSet("seen_stories", emptySet()).orEmpty().toSet()) }
+    fun markSeen(id: String) {
+        if (id in seenIds) return
+        seenIds = seenIds + id
+        uiPrefs.edit().putStringSet("seen_stories", seenIds.toList().takeLast(400).toSet()).apply()
+    }
     suspend fun reload() {
         try {
             val u=supabaseCall("/auth/v1/user",accessToken)
             if(u.first !in 200..299){status="Sesi perlu diperbarui.";return}
             myId=JSONObject(u.second).optString("id")
             val now=java.time.Instant.now().toString()
-            val r=supabaseCall("/rest/v1/stories?expires_at=gt.${URLEncoder.encode(now,"UTF-8")}&select=id,user_id,story_type,text_content,caption,audience,media_path,expires_at&order=created_at.desc&limit=100",accessToken)
+            val r=supabaseCall("/rest/v1/stories?expires_at=gt.${URLEncoder.encode(now,"UTF-8")}&select=id,user_id,story_type,text_content,caption,audience,media_path,expires_at,created_at&order=created_at.desc&limit=100",accessToken)
             if(r.first !in 200..299){status="Stories gagal dimuat (${r.first}).";return}
             val a=org.json.JSONArray(r.second)
-            stories=(0 until a.length()).map { i -> val x=a.getJSONObject(i); StoryItem(x.optString("id"),x.optString("user_id"),x.optString("story_type"),x.optString("text_content"),x.optString("caption"),x.optString("audience"),x.optString("media_path"),x.optString("expires_at")) }
+            stories=(0 until a.length()).map { i -> val x=a.getJSONObject(i); StoryItem(x.optString("id"),x.optString("user_id"),x.optString("story_type"),x.optString("text_content"),x.optString("caption"),x.optString("audience"),x.optString("media_path").let{if(it=="null")"" else it},x.optString("expires_at"),x.optString("created_at")) }
             val authorIds=(stories.map{it.userId}+myId).filter{it.isNotBlank()}.distinct()
             if(authorIds.isNotEmpty()){
                 val pr=supabaseCall("/rest/v1/profiles?id=in.(${authorIds.joinToString(",")})&select=id,username,display_name,avatar_url",accessToken)
@@ -3183,131 +3188,23 @@ private fun UpdatesScreen(accessToken:String) {
     }
 
     LaunchedEffect(accessToken){reload()}
-    LaunchedEffect(selected?.id) {
-        val story=selected?:return@LaunchedEffect
-        try {
-            if(story.userId!=myId) supabaseCall("/rest/v1/story_views",accessToken,"POST",JSONObject().put("story_id",story.id).put("viewer_id",myId))
-            val rr=supabaseCall("/rest/v1/story_reactions?story_id=eq.${story.id}&select=emoji",accessToken)
-            if(rr.first in 200..299){val a=org.json.JSONArray(rr.second);reactions=(0 until a.length()).map{a.getJSONObject(it).optString("emoji")}}
-            val rp=supabaseCall("/rest/v1/story_replies?story_id=eq.${story.id}&select=sender_id,content&order=created_at.asc&limit=40",accessToken)
-            if(rp.first in 200..299){val a=org.json.JSONArray(rp.second);replies=(0 until a.length()).map{a.getJSONObject(it).optString("sender_id") to a.getJSONObject(it).optString("content")}}
-            if(story.userId==myId){val v=supabaseCall("/rest/v1/story_views?story_id=eq.${story.id}&select=viewer_id&order=viewed_at.desc",accessToken);if(v.first in 200..299){val a=org.json.JSONArray(v.second);viewers=(0 until a.length()).map{a.getJSONObject(it).optString("viewer_id")}}}else viewers=emptyList()
-        }catch(_:Exception){status="Detail Story belum tersinkron."}
-    }
-    LaunchedEffect(selected?.id) {
-        storyMediaUrl = null
-        storyMediaBitmap = null
-        val story = selected ?: return@LaunchedEffect
-        if (story.mediaPath.isBlank()) return@LaunchedEffect
-        storyMediaLoading = true
-        try {
-            val signed = supabaseCall(
-                "/storage/v1/object/sign/story-media/${story.mediaPath.split("/").joinToString("/") { URLEncoder.encode(it, "UTF-8").replace("+", "%20") }}",
-                accessToken, "POST", JSONObject().put("expiresIn", 300)
+    val viewing = viewerAuthor
+    if (viewing != null) {
+        val authorStories = stories.filter { it.userId == viewing }.sortedBy { it.createdAt }
+        if (authorStories.isEmpty()) {
+            LaunchedEffect(Unit) { viewerAuthor = null }
+        } else {
+            StoryViewer(
+                accessToken = accessToken,
+                myId = myId,
+                stories = authorStories,
+                startIndex = viewerStart.coerceIn(0, authorStories.lastIndex),
+                profile = storyProfiles[viewing],
+                onClose = { viewerAuthor = null },
+                onSeen = { markSeen(it) },
+                onDeleted = { id -> stories = stories.filterNot { it.id == id } }
             )
-            if (signed.first in 200..299) {
-                val path = JSONObject(signed.second).optString("signedURL")
-                    .ifBlank { JSONObject(signed.second).optString("signedUrl") }
-                val full = if (path.startsWith("http")) path else BuildConfig.SUPABASE_URL + path
-                storyMediaUrl = full
-                if (story.type == "image") {
-                    storyMediaBitmap = withContext(Dispatchers.IO) {
-                        val request = Request.Builder().url(full).get().build()
-                        httpClient.newCall(request).execute().use { response ->
-                            if (!response.isSuccessful) null
-                            else response.body?.byteStream()?.use { android.graphics.BitmapFactory.decodeStream(it) }
-                        }
-                    }
-                }
-            } else {
-                val detail = runCatching {
-                    val error = JSONObject(signed.second)
-                    error.optString("message").ifBlank {
-                        error.optString("error").ifBlank { error.optString("statusCode") }
-                    }
-                }.getOrDefault("")
-                status = "Media Story gagal dimuat (${signed.first})" +
-                    if (detail.isNotBlank()) ": ${detail.take(120)}" else "."
-                android.util.Log.w("ChatVerseStory", "Signed media request failed: HTTP ${signed.first}; $detail")
-            }
-        } catch (_: Exception) {
-            status = "Media Story tidak dapat dimuat. Periksa koneksi."
-        } finally {
-            storyMediaLoading = false
         }
-    }
-    if(selected!=null){
-        val story=selected!!
-        BackHandler{selected=null;replies=emptyList();reactions=emptyList();viewers=emptyList()}
-        Column(Modifier.fillMaxSize(),verticalArrangement=Arrangement.spacedBy(8.dp)){
-            BackBar("Updates"){selected=null;replies=emptyList();reactions=emptyList();viewers=emptyList()}
-            Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(20.dp),modifier=Modifier.fillMaxWidth()){
-                Column(Modifier.padding(18.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
-                    Text(if(story.userId==myId)"Story kamu" else "Story",color=Mint,fontSize=11.sp)
-                    Text(story.text.ifBlank{story.caption.ifBlank{if(story.type=="video")"Story video" else if(story.type=="image")"Story foto" else "Story"}},color=Color.White,fontSize=22.sp,fontWeight=FontWeight.SemiBold)
-                    if(story.text.isNotBlank()&&story.caption.isNotBlank())Text(story.caption,color=Muted)
-                    Text(if(story.audience=="close_friends")"Close Friends" else "Semua pengguna",color=Muted,fontSize=10.sp)
-                    if (story.mediaPath.isNotBlank()) {
-                        Box(
-                            Modifier.fillMaxWidth().height(390.dp).clip(RoundedCornerShape(16.dp))
-                                .background(Color.Black),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            when {
-                                storyMediaLoading -> Text("Memuat media Story...", color = Color.White)
-                                story.type == "image" && storyMediaBitmap != null -> {
-                                    androidx.compose.foundation.Image(
-                                        bitmap = storyMediaBitmap!!.asImageBitmap(),
-                                        contentDescription = "Foto Story",
-                                        modifier = Modifier.fillMaxSize(),
-                                        contentScale = androidx.compose.ui.layout.ContentScale.Fit
-                                    )
-                                }
-                                story.type == "video" && storyMediaUrl != null -> {
-                                    androidx.compose.ui.viewinterop.AndroidView(
-                                        factory = { viewContext ->
-                                            android.widget.VideoView(viewContext).apply {
-                                                setVideoURI(Uri.parse(storyMediaUrl))
-                                                setOnPreparedListener { player ->
-                                                    player.isLooping = true
-                                                    start()
-                                                }
-                                            }
-                                        },
-                                        modifier = Modifier.fillMaxSize(),
-                                        update = { video ->
-                                            if (video.tag != story.id) {
-                                                video.tag = story.id
-                                                video.setVideoURI(Uri.parse(storyMediaUrl))
-                                                video.setOnPreparedListener { player ->
-                                                    player.isLooping = true
-                                                    video.start()
-                                                }
-                                            }
-                                        }
-                                    )
-                                }
-                                story.type == "image" -> Text("Foto belum dapat ditampilkan.", color = Color.White)
-                                story.type == "video" -> Text("Video belum dapat diputar.", color = Color.White)
-                                else -> Text(story.text, color = Color.White, fontSize = 22.sp)
-                            }
-                        }
-                    }
-                    Text("Kedaluwarsa: ${story.expiresAt}",color=Muted,fontSize=10.sp)
-                }
-            }
-            Row(horizontalArrangement=Arrangement.spacedBy(2.dp)){listOf("❤️","😂","😮","😢","👏","🔥").forEach{e->TextButton(enabled=story.userId!=myId&&!busy,onClick={scope.launch{busy=true;try{val r=supabaseCall("/rest/v1/story_reactions",accessToken,"POST",JSONObject().put("story_id",story.id).put("user_id",myId).put("emoji",e));if(r.first in 200..299)reactions=reactions+e else status=if(r.first==409)"Kamu sudah bereaksi." else "Reaksi gagal (${r.first})."}finally{busy=false}}}){Text(e)}}}
-            Text("Reaksi: ${reactions.joinToString(" ")}",color=Muted,fontSize=11.sp)
-            if(story.userId==myId){Text("Dilihat oleh ${viewers.size} akun",color=Mint);viewers.take(12).forEach{Text("• ${it.take(8)}…",color=Muted,fontSize=10.sp)}}
-            if(story.userId!=myId){
-                OutlinedTextField(value=reply,onValueChange={reply=it.take(1000)},label={Text("Balas Story")},modifier=Modifier.fillMaxWidth())
-                Button(enabled=reply.isNotBlank()&&!busy,modifier=Modifier.fillMaxWidth(),onClick={scope.launch{busy=true;try{val r=supabaseCall("/rest/v1/story_replies",accessToken,"POST",JSONObject().put("story_id",story.id).put("sender_id",myId).put("content",reply.trim()));if(r.first in 200..299){replies=replies+(myId to reply.trim());reply=""}else status="Balasan gagal (${r.first})."}finally{busy=false}}}){Text("Kirim balasan")}
-            }
-            Text("Balasan",color=Color.White,fontWeight=FontWeight.SemiBold)
-            LazyColumn(Modifier.weight(1f)){items(replies){item->Text((if(item.first==myId)"Kamu: " else "Anggota: ")+item.second,color=Color.White,fontSize=12.sp)}}
-            Text(status,color=Mint,fontSize=11.sp)
-        }
-        return
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = if (LiquidGlassState.enabled) 110.dp else 16.dp),verticalArrangement=Arrangement.spacedBy(9.dp)){
         Text(
@@ -3318,14 +3215,14 @@ private fun UpdatesScreen(accessToken:String) {
         val myStories = stories.filter { it.userId == myId }
         val myProfile = storyProfiles[myId]
         Row(
-            Modifier.fillMaxWidth().clickable(enabled = myStories.isNotEmpty()) { selected = myStories.first() }.padding(horizontal = 4.dp, vertical = 8.dp),
+            Modifier.fillMaxWidth().clickable(enabled = myStories.isNotEmpty()) { viewerStart = 0; viewerAuthor = myId }.padding(horizontal = 4.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box {
                 AvatarCircle(myProfile?.second.orEmpty(), myProfile?.first.orEmpty(), 56.dp,
                     modifier = if (myStories.isNotEmpty()) Modifier.border(2.dp, Mint, CircleShape).padding(3.dp) else Modifier)
                 Box(
-                    Modifier.align(Alignment.BottomEnd).size(20.dp).clip(CircleShape).background(Mint),
+                    Modifier.align(Alignment.BottomEnd).size(20.dp).clip(CircleShape).background(Mint).clickable { composeText = true },
                     contentAlignment = Alignment.Center
                 ) { Text("+", color = Color(0xFF06130C), fontSize = 15.sp, fontWeight = FontWeight.Bold) }
             }
@@ -3333,29 +3230,37 @@ private fun UpdatesScreen(accessToken:String) {
             Column(Modifier.weight(1f)) {
                 Text("Status saya", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
                 Text(
-                    if (myStories.isEmpty()) "Buat cerita di bawah. Hilang setelah 24 jam." else "${myStories.size} cerita aktif. Ketuk untuk melihat.",
+                    if (myStories.isEmpty()) "Ketuk + untuk membuat cerita. Hilang setelah 24 jam." else "${myStories.size} cerita \u2022 " + storyAgo(myStories.maxOf { it.createdAt }),
                     color = Color(0xFF8E8E93), fontSize = 14.sp
                 )
             }
         }
         Box(Modifier.fillMaxWidth().padding(start = 74.dp).height(0.5.dp).background(Color.White.copy(alpha = 0.12f)))
-        val others = stories.filter { it.userId != myId }.groupBy { it.userId }
+        val others = stories.filter { it.userId != myId }.groupBy { it.userId }.entries.sortedWith(
+            compareByDescending<Map.Entry<String, List<StoryItem>>> { e -> e.value.any { it.id !in seenIds } }
+                .thenByDescending { e -> e.value.maxOf { it.createdAt } }
+        )
         if (others.isNotEmpty()) {
             Text("TERBARU", color = Color(0xFF8E8E93), fontSize = 12.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.6.sp, modifier = Modifier.padding(start = 6.dp, top = 8.dp))
         }
         others.forEach { (authorId, authorStories) ->
             val profile = storyProfiles[authorId]
+            val unseen = authorStories.any { it.id !in seenIds }
             Row(
-                Modifier.fillMaxWidth().clickable { selected = authorStories.first() }.padding(horizontal = 4.dp, vertical = 8.dp),
+                Modifier.fillMaxWidth().clickable {
+                    val ordered = authorStories.sortedBy { it.createdAt }
+                    viewerStart = ordered.indexOfFirst { it.id !in seenIds }.let { if (it < 0) 0 else it }
+                    viewerAuthor = authorId
+                }.padding(horizontal = 4.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 AvatarCircle(profile?.second.orEmpty(), profile?.first.orEmpty().ifBlank { "?" }, 56.dp,
-                    modifier = Modifier.border(2.dp, Mint, CircleShape).padding(3.dp))
+                    modifier = Modifier.border(2.dp, if (unseen) Mint else Color(0xFF55565A), CircleShape).padding(3.dp))
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
                     Text(profile?.first.orEmpty().ifBlank { "Pengguna" }, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, maxLines = 1)
                     Text(
-                        if (authorStories.size > 1) "${authorStories.size} cerita" else if (authorStories.first().type == "video") "Video" else if (authorStories.first().type == "image") "Foto" else "Teks",
+                        (if (authorStories.size > 1) "${authorStories.size} cerita" else if (authorStories.first().type == "video") "Video" else if (authorStories.first().type == "image") "Foto" else "Teks") + " \u2022 " + storyAgo(authorStories.maxOf { it.createdAt }),
                         color = Color(0xFF8E8E93), fontSize = 14.sp
                     )
                 }
@@ -4698,6 +4603,387 @@ private fun DaySeparator(label: String) {
             label, color = Color(0xFFD1D1D6), fontSize = 12.sp, fontWeight = FontWeight.Medium,
             modifier = Modifier.clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.10f))
                 .padding(horizontal = 12.dp, vertical = 4.dp)
+        )
+    }
+}
+
+private fun storyAgo(iso: String): String {
+    val moment = parseMoment(iso) ?: return ""
+    val minutes = java.time.Duration.between(moment.toInstant(), java.time.Instant.now()).toMinutes()
+    return when {
+        minutes < 1 -> "Baru saja"
+        minutes < 60 -> "$minutes mnt lalu"
+        minutes < 24 * 60 -> "${minutes / 60} jam lalu"
+        else -> "Kemarin"
+    }
+}
+
+private val storyGradients = listOf(
+    listOf(Color(0xFF1FE0B0), Color(0xFF3E7BFA)),
+    listOf(Color(0xFF7A4DFF), Color(0xFFE040A0)),
+    listOf(Color(0xFFFF8A3D), Color(0xFFE63E6D)),
+    listOf(Color(0xFF16A085), Color(0xFF2C3E50)),
+    listOf(Color(0xFF3E4AFA), Color(0xFF8E2DE2))
+)
+
+/** Full-screen story player: progress bars, tap to skip, hold to pause, reactions, replies and viewers. */
+@Composable
+private fun StoryViewer(
+    accessToken: String,
+    myId: String,
+    stories: List<StoryItem>,
+    startIndex: Int,
+    profile: Pair<String, String>?,
+    onClose: () -> Unit,
+    onSeen: (String) -> Unit,
+    onDeleted: (String) -> Unit
+) {
+    var index by remember { mutableStateOf(startIndex) }
+    var paused by remember { mutableStateOf(false) }
+    var inputFocused by remember { mutableStateOf(false) }
+    var mediaBitmap by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
+    var mediaUrl by remember { mutableStateOf<String?>(null) }
+    var mediaState by remember { mutableStateOf("loading") }
+    var reply by remember { mutableStateOf("") }
+    var notice by remember { mutableStateOf("") }
+    var viewers by remember { mutableStateOf(listOf<String>()) }
+    var viewersOpen by remember { mutableStateOf(false) }
+    var deleteConfirm by remember { mutableStateOf(false) }
+    var menuOpen by remember { mutableStateOf(false) }
+    var reactedWith by remember { mutableStateOf(mapOf<String, String>()) }
+    var videoView by remember { mutableStateOf<android.widget.VideoView?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    val story = stories.getOrNull(index)
+    val scope = rememberCoroutineScope()
+    val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
+    val progress = remember(index) { androidx.compose.animation.core.Animatable(0f) }
+    val mine = story?.userId == myId
+    val isPaused = paused || inputFocused || viewersOpen || deleteConfirm || menuOpen
+
+    fun next() {
+        if (index < stories.lastIndex) index++ else onClose()
+    }
+    fun prev() {
+        if (index > 0) index--
+    }
+
+    LaunchedEffect(story == null) { if (story == null) onClose() }
+    LaunchedEffect(notice) {
+        if (notice.isNotBlank()) {
+            delay(2200)
+            notice = ""
+        }
+    }
+    LaunchedEffect(story?.id) {
+        val current = story ?: return@LaunchedEffect
+        mediaBitmap = null
+        mediaUrl = null
+        viewers = emptyList()
+        videoView = null
+        mediaState = if (current.mediaPath.isBlank()) "ready" else "loading"
+        if (current.mediaPath.isNotBlank()) {
+            val url = signMediaUrl(accessToken, "story-media", current.mediaPath)
+            if (url == null) {
+                mediaState = "failed"
+            } else {
+                mediaUrl = url
+                if (current.type == "image") {
+                    val bitmap = loadBitmapFromUrl(url)
+                    if (bitmap == null) mediaState = "failed" else { mediaBitmap = bitmap; mediaState = "ready" }
+                } else mediaState = "ready"
+            }
+        }
+        onSeen(current.id)
+        try {
+            if (!mine) {
+                supabaseCall("/rest/v1/story_views", accessToken, "POST", JSONObject().put("story_id", current.id).put("viewer_id", myId))
+            } else {
+                val rows = supabaseCall("/rest/v1/story_views?story_id=eq.${current.id}&select=viewer_id&order=viewed_at.desc", accessToken)
+                if (rows.first in 200..299) {
+                    val array = org.json.JSONArray(rows.second)
+                    val ids = (0 until array.length()).map { array.getJSONObject(it).optString("viewer_id") }.filter { it.isNotBlank() }
+                    if (ids.isNotEmpty()) {
+                        val profiles = supabaseCall("/rest/v1/profiles?id=in.(${ids.joinToString(",")})&select=id,username,display_name", accessToken)
+                        val names = mutableMapOf<String, String>()
+                        if (profiles.first in 200..299) {
+                            val pa = org.json.JSONArray(profiles.second)
+                            for (i in 0 until pa.length()) {
+                                val x = pa.getJSONObject(i)
+                                names[x.optString("id")] = x.optString("display_name").ifBlank { x.optString("username") }
+                            }
+                        }
+                        viewers = ids.map { names[it] ?: ("User " + it.take(6)) }
+                    }
+                }
+            }
+        } catch (_: Exception) {
+        }
+    }
+    LaunchedEffect(story?.id, mediaState, isPaused) {
+        val current = story ?: return@LaunchedEffect
+        if (mediaState != "ready" || isPaused || current.type == "video") return@LaunchedEffect
+        val remaining = ((1f - progress.value) * 6000f).toInt().coerceAtLeast(1)
+        progress.animateTo(1f, androidx.compose.animation.core.tween(remaining, easing = androidx.compose.animation.core.LinearEasing))
+        next()
+    }
+    LaunchedEffect(story?.id, mediaState, isPaused, videoView) {
+        val current = story ?: return@LaunchedEffect
+        if (current.type != "video" || mediaState != "ready") return@LaunchedEffect
+        val video = videoView ?: return@LaunchedEffect
+        if (isPaused) {
+            runCatching { video.pause() }
+            return@LaunchedEffect
+        }
+        runCatching { video.start() }
+        while (true) {
+            val total = video.duration
+            if (total > 0) progress.snapTo((video.currentPosition.toFloat() / total).coerceIn(0f, 1f))
+            delay(50)
+        }
+    }
+
+    androidx.compose.ui.window.Dialog(
+        onDismissRequest = onClose,
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+    ) {
+        Box(Modifier.fillMaxSize().background(Color.Black).imePadding()) {
+            if (story != null) {
+                val gradient = storyGradients[kotlin.math.abs(story.id.hashCode()) % storyGradients.size]
+                when {
+                    story.mediaPath.isBlank() -> Box(
+                        Modifier.fillMaxSize().background(Brush.linearGradient(gradient)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            story.text.ifBlank { story.caption },
+                            color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 32.dp)
+                        )
+                    }
+                    mediaState == "loading" -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        androidx.compose.material3.CircularProgressIndicator(color = Color.White)
+                    }
+                    mediaState == "failed" -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text("Media status tidak dapat dimuat.", color = Color.White)
+                    }
+                    story.type == "image" && mediaBitmap != null -> androidx.compose.foundation.Image(
+                        bitmap = mediaBitmap!!.asImageBitmap(),
+                        contentDescription = "Foto status",
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = androidx.compose.ui.layout.ContentScale.Fit
+                    )
+                    story.type == "video" && mediaUrl != null -> androidx.compose.ui.viewinterop.AndroidView(
+                        modifier = Modifier.fillMaxSize(),
+                        factory = { ctx ->
+                            android.widget.VideoView(ctx).apply {
+                                setVideoURI(Uri.parse(mediaUrl))
+                                setOnPreparedListener { it.isLooping = false }
+                                setOnCompletionListener { next() }
+                                videoView = this
+                            }
+                        }
+                    )
+                }
+
+                // Tap left third = previous, otherwise next; hold anywhere = pause.
+                Box(
+                    Modifier.fillMaxSize().pointerInput(story.id) {
+                        detectTapGestures(
+                            onPress = {
+                                paused = true
+                                tryAwaitRelease()
+                                paused = false
+                            },
+                            onTap = { offset ->
+                                focusManager.clearFocus()
+                                if (offset.x < size.width * 0.33f) prev() else next()
+                            }
+                        )
+                    }
+                )
+
+                Box(
+                    Modifier.fillMaxWidth().height(150.dp).align(Alignment.TopCenter)
+                        .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.55f), Color.Transparent)))
+                )
+                Column(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 10.dp, vertical = 8.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
+                        stories.forEachIndexed { i, _ ->
+                            Box(Modifier.weight(1f).height(3.dp).clip(RoundedCornerShape(2.dp)).background(Color.White.copy(alpha = 0.32f))) {
+                                val fraction = when {
+                                    i < index -> 1f
+                                    i == index -> progress.value
+                                    else -> 0f
+                                }
+                                Box(Modifier.fillMaxWidth(fraction).fillMaxHeight().background(Color.White))
+                            }
+                        }
+                    }
+                    Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        AvatarCircle(profile?.second.orEmpty(), profile?.first.orEmpty().ifBlank { "?" }, 38.dp)
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(if (mine) "Status saya" else profile?.first.orEmpty().ifBlank { "Pengguna" }, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 1)
+                            Text(
+                                storyAgo(story.createdAt) + if (story.audience == "close_friends") " • Teman dekat" else "",
+                                color = Color.White.copy(alpha = 0.75f), fontSize = 12.sp
+                            )
+                        }
+                        if (mine) {
+                            Box {
+                                IconButton(onClick = { menuOpen = true }) {
+                                    Icon(Icons.Rounded.MoreVert, contentDescription = "Menu status", tint = Color.White)
+                                }
+                                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                                    DropdownMenuItem(text = { Text("Hapus status", color = Color(0xFFFF6B63)) }, onClick = {
+                                        menuOpen = false
+                                        deleteConfirm = true
+                                    })
+                                }
+                            }
+                        }
+                        IconButton(onClick = onClose) {
+                            Icon(Icons.Rounded.Close, contentDescription = "Tutup", tint = Color.White)
+                        }
+                    }
+                }
+
+                Column(
+                    Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                        .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.6f))))
+                        .navigationBarsPadding().padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    val captionText = if (story.mediaPath.isNotBlank()) story.caption else if (story.text.isNotBlank()) story.caption else ""
+                    if (captionText.isNotBlank()) {
+                        Text(captionText, color = Color.White, fontSize = 16.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                    }
+                    if (notice.isNotBlank()) {
+                        Text(notice, color = Color.White, fontSize = 13.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                    }
+                    if (mine) {
+                        Box(
+                            Modifier.align(Alignment.CenterHorizontally).clip(RoundedCornerShape(50))
+                                .background(Color.White.copy(alpha = 0.16f))
+                                .clickable { viewersOpen = true }.padding(horizontal = 18.dp, vertical = 9.dp)
+                        ) { Text("👁  ${viewers.size} dilihat", color = Color.White, fontSize = 14.sp) }
+                    } else {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                            listOf("❤️", "😂", "😮", "😢", "👏", "🔥").forEach { emoji ->
+                                val chosen = reactedWith[story.id] == emoji
+                                Box(
+                                    Modifier.size(if (chosen) 46.dp else 40.dp).clip(CircleShape)
+                                        .background(Color.White.copy(alpha = if (chosen) 0.30f else 0.14f))
+                                        .clickable(enabled = !busy) {
+                                            scope.launch {
+                                                busy = true
+                                                try {
+                                                    val r = supabaseCall("/rest/v1/story_reactions", accessToken, "POST",
+                                                        JSONObject().put("story_id", story.id).put("user_id", myId).put("emoji", emoji))
+                                                    if (r.first in 200..299 || r.first == 409) {
+                                                        reactedWith = reactedWith + (story.id to emoji)
+                                                        notice = if (r.first == 409) "Kamu sudah bereaksi." else "Reaksi terkirim."
+                                                    } else notice = "Reaksi gagal (${r.first})."
+                                                } catch (_: Exception) {
+                                                    notice = "Reaksi gagal. Periksa koneksi."
+                                                } finally { busy = false }
+                                            }
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) { Text(emoji, fontSize = 20.sp) }
+                            }
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            androidx.compose.foundation.text.BasicTextField(
+                                value = reply,
+                                onValueChange = { reply = it.take(1000) },
+                                modifier = Modifier.weight(1f).clip(RoundedCornerShape(24.dp))
+                                    .background(Color.White.copy(alpha = 0.16f))
+                                    .padding(horizontal = 16.dp, vertical = 11.dp)
+                                    .onFocusChanged { inputFocused = it.isFocused },
+                                maxLines = 3,
+                                textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 16.sp),
+                                cursorBrush = androidx.compose.ui.graphics.SolidColor(Mint),
+                                decorationBox = { inner ->
+                                    Box(contentAlignment = Alignment.CenterStart) {
+                                        if (reply.isEmpty()) Text("Balas status...", color = Color.White.copy(alpha = 0.7f), fontSize = 16.sp)
+                                        inner()
+                                    }
+                                }
+                            )
+                            if (reply.isNotBlank()) {
+                                Spacer(Modifier.width(8.dp))
+                                IconButton(
+                                    modifier = Modifier.size(40.dp).clip(CircleShape).background(Mint),
+                                    enabled = !busy,
+                                    onClick = {
+                                        scope.launch {
+                                            busy = true
+                                            try {
+                                                val r = supabaseCall("/rest/v1/story_replies", accessToken, "POST",
+                                                    JSONObject().put("story_id", story.id).put("sender_id", myId).put("content", reply.trim()))
+                                                if (r.first in 200..299) {
+                                                    reply = ""
+                                                    focusManager.clearFocus()
+                                                    notice = "Balasan terkirim."
+                                                } else notice = "Balasan gagal (${r.first})."
+                                            } catch (_: Exception) {
+                                                notice = "Balasan gagal. Periksa koneksi."
+                                            } finally { busy = false }
+                                        }
+                                    }
+                                ) { Icon(Icons.Rounded.ArrowUpward, contentDescription = "Kirim balasan", tint = Color(0xFF06130C), modifier = Modifier.size(20.dp)) }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (viewersOpen) {
+        AlertDialog(
+            onDismissRequest = { viewersOpen = false },
+            title = { Text("Dilihat oleh ${viewers.size} akun") },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (viewers.isEmpty()) Text("Belum ada yang melihat.", color = Muted)
+                    viewers.forEach { Text(it, color = Color.White) }
+                }
+            },
+            confirmButton = { TextButton(onClick = { viewersOpen = false }) { Text("Tutup") } }
+        )
+    }
+    if (deleteConfirm && story != null) {
+        AlertDialog(
+            onDismissRequest = { deleteConfirm = false },
+            title = { Text("Hapus status ini?") },
+            text = { Text("Status akan dihapus untuk semua orang dan tidak bisa dikembalikan.") },
+            confirmButton = {
+                TextButton(enabled = !busy, onClick = {
+                    scope.launch {
+                        busy = true
+                        try {
+                            val r = supabaseCall("/rest/v1/stories?id=eq.${story.id}", accessToken, "DELETE")
+                            if (r.first in 200..299) {
+                                if (story.mediaPath.isNotBlank()) {
+                                    runCatching { supabaseCall("/storage/v1/object/story-media/${story.mediaPath}", accessToken, "DELETE") }
+                                }
+                                deleteConfirm = false
+                                if (index >= stories.lastIndex) index = (stories.lastIndex - 1).coerceAtLeast(0)
+                                onDeleted(story.id)
+                            } else {
+                                deleteConfirm = false
+                                notice = "Gagal menghapus status (${r.first})."
+                            }
+                        } catch (_: Exception) {
+                            deleteConfirm = false
+                            notice = "Gagal menghapus status."
+                        } finally { busy = false }
+                    }
+                }) { Text("Hapus", color = Color(0xFFFF6B63)) }
+            },
+            dismissButton = { TextButton(onClick = { deleteConfirm = false }) { Text("Batal") } }
         )
     }
 }

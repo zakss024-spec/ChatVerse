@@ -71,12 +71,16 @@ private fun encodeStoragePath(path: String): String =
     path.split("/").joinToString("/") { URLEncoder.encode(it, "UTF-8").replace("+", "%20") }
 
 /** Asks Supabase for a one-hour signed URL for a private chat-media object. */
-suspend fun signChatMediaUrl(accessToken: String, path: String): String? = withContext(Dispatchers.IO) {
+suspend fun signChatMediaUrl(accessToken: String, path: String): String? =
+    signMediaUrl(accessToken, "chat-media", path)
+
+/** Signed one-hour URL for a private object in any storage bucket. */
+suspend fun signMediaUrl(accessToken: String, bucket: String, path: String): String? = withContext(Dispatchers.IO) {
     runCatching {
         val body = JSONObject().put("expiresIn", 3600).toString()
             .toRequestBody("application/json; charset=utf-8".toMediaType())
         val request = Request.Builder()
-            .url(BuildConfig.SUPABASE_URL + "/storage/v1/object/sign/chat-media/" + encodeStoragePath(path))
+            .url(BuildConfig.SUPABASE_URL + "/storage/v1/object/sign/" + bucket + "/" + encodeStoragePath(path))
             .addHeader("apikey", BuildConfig.SUPABASE_PUBLISHABLE_KEY)
             .addHeader("Authorization", "Bearer $accessToken")
             .post(body)
@@ -104,6 +108,13 @@ private object ChatMediaCache {
 private suspend fun loadChatBitmap(accessToken: String, path: String): Bitmap? {
     ChatMediaCache.bitmaps.get(path)?.let { return it }
     val url = signChatMediaUrl(accessToken, path) ?: return null
+    val bitmap = loadBitmapFromUrl(url)
+    if (bitmap != null) ChatMediaCache.bitmaps.put(path, bitmap)
+    return bitmap
+}
+
+/** Downloads and decodes an image (sampled down to at most ~1400px per side). */
+suspend fun loadBitmapFromUrl(url: String): Bitmap? {
     return withContext(Dispatchers.IO) {
         runCatching {
             val bytes = mediaHttp.newCall(Request.Builder().url(url).build()).execute().use { response ->
@@ -116,7 +127,6 @@ private suspend fun loadChatBitmap(accessToken: String, path: String): Bitmap? {
             val bitmap = BitmapFactory.decodeByteArray(
                 bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample }
             )
-            if (bitmap != null) ChatMediaCache.bitmaps.put(path, bitmap)
             bitmap
         }.getOrNull()
     }
