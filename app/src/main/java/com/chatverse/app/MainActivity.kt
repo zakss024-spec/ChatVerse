@@ -550,32 +550,25 @@ private fun AuthGate() {
     }
     val shake = rememberShake(errorTick)
     Box(Modifier.fillMaxSize().background(Color(0xFF12100F))) {
-        DriftingRings(color = Mint)
         Column(
             modifier = Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState())
                 .padding(start = 24.dp, end = 24.dp, top = 26.dp, bottom = 92.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
+            horizontalAlignment = Alignment.Start,
             verticalArrangement = Arrangement.Center
         ) {
-            Box(rememberLogoMotion()) { BrandMark(76.dp) }
-            Spacer(Modifier.height(18.dp))
-            HangingTitle(accent = Mint)
-            Spacer(Modifier.height(30.dp))
+            Column(Modifier.then(rememberFade(0))) {
+                BrandMark(44.dp)
+                Spacer(Modifier.height(22.dp))
+                Text("ChatVerse", color = Color.White, fontSize = 46.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1.6).sp)
+                Text("Chat tanpa nomor telepon.", color = Muted, fontSize = 15.sp)
+            }
+            Spacer(Modifier.height(40.dp))
             Column(
-                modifier = Modifier.then(rememberEntrance(300)).then(shake).fillMaxWidth().animateContentSize().clip(RoundedCornerShape(30.dp))
-                    .background(Color(0x14FFFFFF))
-                    .border(
-                        0.8.dp,
-                        Color(0x33FFFFFF),
-                        RoundedCornerShape(30.dp)
-                    )
-                    .padding(22.dp),
-                verticalArrangement = Arrangement.spacedBy(13.dp)
+                modifier = Modifier.then(rememberFade(180)).then(shake).fillMaxWidth().animateContentSize(),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                Text(if (isRegister) "Buat akun baru" else "Selamat datang kembali",
-                    color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-                Text(if (isRegister) "Cukup username dan password, tanpa nomor telepon." else "Masuk dengan username dan password kamu.",
-                    color = Muted, fontSize = 13.sp)
+                Text(if (isRegister) "Buat akun" else "Masuk",
+                    color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
                 OutlinedTextField(
                     value = username,
                     onValueChange = { value -> username = AuthValidation.normalizeUsername(value) },
@@ -584,7 +577,7 @@ private fun AuthGate() {
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Next),
                     keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }),
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(10.dp),
                     colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
                         focusedTextColor = Color.White, unfocusedTextColor = Color.White,
                         focusedBorderColor = Mint, unfocusedBorderColor = Color.White.copy(alpha = 0.18f),
@@ -608,7 +601,7 @@ private fun AuthGate() {
                             Text(if (showPassword) "Sembunyi" else "Lihat", color = Mint, fontSize = 12.sp)
                         }
                     },
-                    modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(10.dp),
                     colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
                         focusedTextColor = Color.White, unfocusedTextColor = Color.White,
                         focusedBorderColor = Mint, unfocusedBorderColor = Color.White.copy(alpha = 0.18f),
@@ -624,7 +617,7 @@ private fun AuthGate() {
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(10.dp),
                     colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
                         focusedTextColor = Color.White, unfocusedTextColor = Color.White,
                         focusedBorderColor = Mint, unfocusedBorderColor = Color.White.copy(alpha = 0.18f),
@@ -696,7 +689,7 @@ private fun AuthGate() {
                     },
                     enabled = !busy,
                     modifier = Modifier.fillMaxWidth().height(54.dp),
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Mint, contentColor = AccentThemeState.onAccent)
                 ) {
                     if (busy) {
@@ -3187,9 +3180,9 @@ private fun UpdatesScreen(accessToken:String) {
         scope.launch {
             busy = true
             try {
-                val mime = context.contentResolver.getType(uri).orEmpty()
+                val mime = context.contentResolver.getType(uri).orEmpty().let { if (type == "live" && it.startsWith("video/")) "video/mp4" else it }
                 val allowed = if (type == "image") listOf("image/jpeg","image/png","image/webp") else listOf("video/mp4")
-                if (mime !in allowed) {
+                if (mime !in allowed && !(type == "live" && mime.startsWith("video/"))) {
                     status = if (type == "image") "Format foto harus JPG, PNG, atau WEBP." else "Video harus MP4."
                 } else {
                     // Read with a hard cap so oversized videos cannot consume unbounded memory.
