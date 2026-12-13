@@ -1,11 +1,16 @@
 {
-  "versionCode": 601,
-  "versionName": "0.6.1",
+  "versionCode": 700,
+  "versionName": "0.7.0",
   "minimumSupportedVersionCode": 1,
-  "downloadUrl": "https://github.com/zakss024-spec/ChatVerse/releases/download/v0.6.1/ChatVerse-v0.6.1.apk",
-  "sha256": "ecdb7f0db94a4d1e1cfba08b4160192b178d2c3c7b22ba338d26b86ba2c21f7b",
+  "downloadUrl": "https://github.com/zakss024-spec/ChatVerse/releases/download/v0.7.0/ChatVerse-v0.7.0.apk",
+  "sha256": "aca634fc302e5b39d8139f1acd2579d3d116f19673ea0d56aaa65ab3865056bd",
   "releaseNotes": [
-    "Tab bar Liquid Glass dirapikan: lensa tidak lagi terlalu besar saat digeser, pembesaran ikon lebih halus, dan tepi kaca lebih tipis.",
-    "Ikon tab bar kini berganti: garis untuk tab biasa, solid untuk tab terpilih di dalam lensa."
+    "Status baru: Foto Live (klip 3 detik yang berputar) dan musik status, pilih dari 8 lagu bawaan atau file di HP kamu.",
+    "Livestreaming: mulai live dari tab Updates, penonton bisa komentar dan kirim like.",
+    "Video call: pilih efek blur atau background warna dan foto sendiri lewat tombol Efek.",
+    "Semua tombol dirombak jadi Liquid Glass dengan animasi tekan yang lebih hidup.",
+    "Warna baru hangat-mineral tanpa gradasi neon, logo dan ikon aplikasi dibuat flat.",
+    "Halaman login punya suara dan animasi: logo memantul, kartu masuk berurutan, getar saat gagal.",
+    "Penampil status layar penuh, navbar Liquid Glass yang menggeser halaman, dan perbaikan lensa."
   ]
 }
