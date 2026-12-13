@@ -3083,7 +3083,7 @@ private fun AnimatedSendButton(enabled: Boolean, sending: Boolean, onClick: () -
     }
 }
 
-private data class StoryItem(val id:String,val userId:String,val type:String,val text:String,val caption:String,val audience:String,val mediaPath:String,val expiresAt:String,val createdAt:String="")
+private data class StoryItem(val id:String,val userId:String,val type:String,val text:String,val caption:String,val audience:String,val mediaPath:String,val expiresAt:String,val createdAt:String="",val musicPath:String="",val musicTitle:String="")
 
 @Composable
 private fun UpdatesScreen(accessToken:String) {
@@ -3095,6 +3095,8 @@ private fun UpdatesScreen(accessToken:String) {
     var caption by remember { mutableStateOf("") }
     var audience by remember { mutableStateOf("everyone") }
     var composeText by remember { mutableStateOf(false) }
+    var draftMusic by remember { mutableStateOf<StoryMusic?>(null) }
+    var musicPickerOpen by remember { mutableStateOf(false) }
     var friendsOpen by remember { mutableStateOf(false) }
     var closeFriends by remember { mutableStateOf(listOf<Pair<String,String>>()) }
     var friendQuery by remember { mutableStateOf("") }
@@ -3117,10 +3119,10 @@ private fun UpdatesScreen(accessToken:String) {
             if(u.first !in 200..299){status="Sesi perlu diperbarui.";return}
             myId=JSONObject(u.second).optString("id")
             val now=java.time.Instant.now().toString()
-            val r=supabaseCall("/rest/v1/stories?expires_at=gt.${URLEncoder.encode(now,"UTF-8")}&select=id,user_id,story_type,text_content,caption,audience,media_path,expires_at,created_at&order=created_at.desc&limit=100",accessToken)
+            val r=supabaseCall("/rest/v1/stories?expires_at=gt.${URLEncoder.encode(now,"UTF-8")}&select=id,user_id,story_type,text_content,caption,audience,media_path,expires_at,created_at,music_path,music_title&order=created_at.desc&limit=100",accessToken)
             if(r.first !in 200..299){status="Stories gagal dimuat (${r.first}).";return}
             val a=org.json.JSONArray(r.second)
-            stories=(0 until a.length()).map { i -> val x=a.getJSONObject(i); StoryItem(x.optString("id"),x.optString("user_id"),x.optString("story_type"),x.optString("text_content"),x.optString("caption"),x.optString("audience"),x.optString("media_path").let{if(it=="null")"" else it},x.optString("expires_at"),x.optString("created_at")) }
+            stories=(0 until a.length()).map { i -> val x=a.getJSONObject(i); StoryItem(x.optString("id"),x.optString("user_id"),x.optString("story_type"),x.optString("text_content"),x.optString("caption"),x.optString("audience"),x.optString("media_path").let{if(it=="null")"" else it},x.optString("expires_at"),x.optString("created_at"),x.optString("music_path").let{if(it=="null")"" else it},x.optString("music_title").let{if(it=="null")"" else it}) }
             val authorIds=(stories.map{it.userId}+myId).filter{it.isNotBlank()}.distinct()
             if(authorIds.isNotEmpty()){
                 val pr=supabaseCall("/rest/v1/profiles?id=in.(${authorIds.joinToString(",")})&select=id,username,display_name,avatar_url",accessToken)
@@ -3149,6 +3151,29 @@ private fun UpdatesScreen(accessToken:String) {
         }catch(_:Exception){status="Koneksi bermasalah."}
     }
 
+    // Uploads the chosen music (if any) and returns (music_path, music_title) for the stories row.
+    suspend fun prepareMusic(storyId: String): Pair<String, String>? {
+        val m = draftMusic ?: return null
+        m.builtinKey()?.let { return it to m.title }
+        val uri = m.uri ?: return null
+        val mime = context.contentResolver.getType(uri).orEmpty().let { if (it.startsWith("audio/")) it else "audio/mpeg" }
+        val ext = when (mime) { "audio/mp4", "audio/x-m4a" -> "m4a"; "audio/aac" -> "aac"; "audio/ogg" -> "ogg"; "audio/wav", "audio/x-wav" -> "wav"; else -> "mp3" }
+        val bytes = withContext(Dispatchers.IO) {
+            context.contentResolver.openInputStream(uri)?.use { it.readBytes().takeIf { b -> b.size <= 8 * 1024 * 1024 } }
+        } ?: return null
+        val path = "$myId/$storyId/music.$ext"
+        val ok = withContext(Dispatchers.IO) {
+            val request = Request.Builder()
+                .url(BuildConfig.SUPABASE_URL + "/storage/v1/object/story-media/" + path)
+                .addHeader("apikey", BuildConfig.SUPABASE_PUBLISHABLE_KEY)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .addHeader("Content-Type", mime)
+                .post(bytes.toRequestBody(mime.toMediaType()))
+                .build()
+            runCatching { httpClient.newCall(request).execute().use { it.isSuccessful } }.getOrDefault(false)
+        }
+        return if (ok) path to m.title else null
+    }
     val uploadStoryMedia: (Uri, String) -> Unit = { uri, type ->
         scope.launch {
             busy = true
@@ -3184,9 +3209,12 @@ private fun UpdatesScreen(accessToken:String) {
                         val storyId = java.util.UUID.randomUUID().toString()
                         val extension = when (mime) { "image/jpeg" -> "jpg"; "image/png" -> "png"; "image/webp" -> "webp"; else -> "mp4" }
                         val path = "$myId/$storyId/media.$extension"
-                        val record = supabaseCall("/rest/v1/stories", accessToken, "POST",
-                            JSONObject().put("id",storyId).put("user_id",myId).put("story_type",type)
-                                .put("text_content","").put("caption",caption.trim()).put("audience",audience).put("media_path",path))
+                        val music = prepareMusic(storyId)
+                        if (draftMusic != null && music == null) status = "Musik tidak bisa diunggah (maks. 8 MB), status dikirim tanpa musik."
+                        val row = JSONObject().put("id",storyId).put("user_id",myId).put("story_type",type)
+                            .put("text_content","").put("caption",caption.trim()).put("audience",audience).put("media_path",path)
+                        if (music != null) row.put("music_path",music.first).put("music_title",music.second)
+                        val record = supabaseCall("/rest/v1/stories", accessToken, "POST", row)
                         if (record.first !in 200..299) {
                             status = "Data Story gagal dibuat (${record.first})."
                         } else {
@@ -3202,6 +3230,7 @@ private fun UpdatesScreen(accessToken:String) {
                             }
                             if (uploaded) {
                                 caption = ""
+                                draftMusic = null
                                 reload()
                                 status = "Story media berhasil diunggah dan berlaku 24 jam."
                             } else {
@@ -3220,6 +3249,13 @@ private fun UpdatesScreen(accessToken:String) {
     }
     val videoPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) uploadStoryMedia(uri,"video")
+    }
+    val liveCapture = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val uri = result.data?.data
+        if (result.resultCode == android.app.Activity.RESULT_OK && uri != null) uploadStoryMedia(uri, "live")
+    }
+    if (musicPickerOpen) {
+        MusicPickerDialog(selected = draftMusic, onPick = { draftMusic = it; musicPickerOpen = false }, onDismiss = { musicPickerOpen = false })
     }
 
     LaunchedEffect(accessToken){reload()}
@@ -3295,7 +3331,7 @@ private fun UpdatesScreen(accessToken:String) {
                 Column(Modifier.weight(1f)) {
                     Text(profile?.first.orEmpty().ifBlank { "Pengguna" }, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, maxLines = 1)
                     Text(
-                        (if (authorStories.size > 1) "${authorStories.size} cerita" else if (authorStories.first().type == "video") "Video" else if (authorStories.first().type == "image") "Foto" else "Teks") + " \u2022 " + storyAgo(authorStories.maxOf { it.createdAt }),
+                        (if (authorStories.size > 1) "${authorStories.size} cerita" else if (authorStories.first().type == "video") "Video" else if (authorStories.first().type == "live") "Foto Live" else if (authorStories.first().type == "image") "Foto" else "Teks") + " \u2022 " + storyAgo(authorStories.maxOf { it.createdAt }),
                         color = Color(0xFF8E8E93), fontSize = 14.sp
                     )
                 }
@@ -3312,12 +3348,26 @@ private fun UpdatesScreen(accessToken:String) {
             StatusActionTile("Foto", Icons.Rounded.Image, false, Modifier.weight(1f)) { if (!busy) imagePicker.launch("image/*") }
             StatusActionTile("Video", Icons.Rounded.Videocam, false, Modifier.weight(1f)) { if (!busy) videoPicker.launch("video/mp4") }
         }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            StatusActionTile("Foto Live", Icons.Rounded.Videocam, false, Modifier.weight(1f)) {
+                if (!busy) {
+                    val intent = android.content.Intent(android.provider.MediaStore.ACTION_VIDEO_CAPTURE)
+                        .putExtra(android.provider.MediaStore.EXTRA_DURATION_LIMIT, 3)
+                        .putExtra(android.provider.MediaStore.EXTRA_VIDEO_QUALITY, 0)
+                    runCatching { liveCapture.launch(intent) }.onFailure { status = "Kamera tidak tersedia." }
+                }
+            }
+            StatusActionTile(draftMusic?.let { "♪ " + it.title.take(10) } ?: "Musik", Icons.Rounded.MusicNote, draftMusic != null, Modifier.weight(1f)) { musicPickerOpen = true }
+        }
+        if (draftMusic != null) {
+            Text("Musik \"${draftMusic!!.title}\" akan dipasang di status berikutnya.", color = Mint, fontSize = 11.sp, modifier = Modifier.padding(start = 6.dp))
+        }
         Text("Foto dan video maks. 20 MB. Status hilang setelah 24 jam.",color=Muted,fontSize=11.sp,modifier=Modifier.padding(start=6.dp))
         if (composeText) {
         OutlinedTextField(value=draft,onValueChange={draft=it.take(2000)},label={Text("Tulis Story (maks. 2000)")},modifier=Modifier.fillMaxWidth(),minLines=2)
         OutlinedTextField(value=caption,onValueChange={caption=it.take(500)},label={Text("Caption opsional")},modifier=Modifier.fillMaxWidth())
         TextButton(onClick={audience=if(audience=="everyone")"close_friends" else "everyone"}){Text(if(audience=="everyone")"Audiens: Semua pengguna" else "Audiens: Close Friends",color=Cyan)}
-        Button(enabled=draft.isNotBlank()&&!busy,modifier=Modifier.fillMaxWidth(),onClick={scope.launch{busy=true;try{val r=supabaseCall("/rest/v1/stories",accessToken,"POST",JSONObject().put("user_id",myId).put("story_type","text").put("text_content",draft.trim()).put("caption",caption.trim()).put("audience",audience));if(r.first in 200..299){ChatVerseAnalytics.capture("story_published");draft="";caption="";reload();status="Story diterbitkan; berlaku 24 jam."}else status="Gagal membuat Story (${r.first})."}finally{busy=false}}}){Text(if(busy)"Menerbitkan..." else "Terbitkan Story")}
+        Button(enabled=draft.isNotBlank()&&!busy,modifier=Modifier.fillMaxWidth(),onClick={scope.launch{busy=true;try{val sid=java.util.UUID.randomUUID().toString();val music=prepareMusic(sid);val row=JSONObject().put("id",sid).put("user_id",myId).put("story_type","text").put("text_content",draft.trim()).put("caption",caption.trim()).put("audience",audience);if(music!=null)row.put("music_path",music.first).put("music_title",music.second);val r=supabaseCall("/rest/v1/stories",accessToken,"POST",row);if(r.first in 200..299){ChatVerseAnalytics.capture("story_published");draft="";caption="";draftMusic=null;reload();status="Story diterbitkan; berlaku 24 jam."}else status="Gagal membuat Story (${r.first})."}finally{busy=false}}}){Text(if(busy)"Menerbitkan..." else "Terbitkan Story")}
         }
         Row(
             Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.07f))
@@ -4807,6 +4857,23 @@ private fun StoryViewer(
                         modifier = Modifier.fillMaxSize(),
                         contentScale = androidx.compose.ui.layout.ContentScale.Fit
                     )
+                    story.type == "live" && mediaUrl != null -> Box(Modifier.fillMaxSize()) {
+                        androidx.compose.ui.viewinterop.AndroidView(
+                            modifier = Modifier.fillMaxSize(),
+                            factory = { ctx ->
+                                android.widget.VideoView(ctx).apply {
+                                    setVideoURI(Uri.parse(mediaUrl))
+                                    setOnPreparedListener { it.isLooping = true; it.setVolume(0f, 0f) }
+                                    start()
+                                }
+                            }
+                        )
+                        Text(
+                            "◉ LIVE", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                            modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = 54.dp, end = 14.dp)
+                                .clip(RoundedCornerShape(50)).background(Color.Black.copy(alpha = 0.45f)).padding(horizontal = 9.dp, vertical = 4.dp)
+                        )
+                    }
                     story.type == "video" && mediaUrl != null -> androidx.compose.ui.viewinterop.AndroidView(
                         modifier = Modifier.fillMaxSize(),
                         factory = { ctx ->
@@ -4817,6 +4884,15 @@ private fun StoryViewer(
                                 videoView = this
                             }
                         }
+                    )
+                }
+
+                if (story.musicPath.isNotBlank() && story.type != "video") {
+                    StoryMusicPlayer(story.musicPath, accessToken, isPaused, story.id)
+                    Text(
+                        "♪ " + story.musicTitle.ifBlank { "Musik" }, color = Color.White, fontSize = 12.sp, maxLines = 1,
+                        modifier = Modifier.align(Alignment.BottomStart).navigationBarsPadding().padding(start = 14.dp, bottom = 92.dp)
+                            .clip(RoundedCornerShape(50)).background(Color.Black.copy(alpha = 0.45f)).padding(horizontal = 11.dp, vertical = 5.dp)
                     )
                 }
 
