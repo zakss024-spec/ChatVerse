@@ -106,6 +106,11 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Update
+import androidx.compose.material.icons.outlined.Call
+import androidx.compose.material.icons.outlined.Groups
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.rounded.ChatBubble
 import androidx.compose.material.icons.rounded.EmojiEmotions
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Palette
@@ -955,11 +960,11 @@ private fun ChatVerseAppContent(accessToken: String, onLogout: () -> Unit) {
     val chatBadge = NavBadges.chats
     val navDestinations = remember(chatBadge) {
         listOf(
-            NavDestination("Updates", Icons.Rounded.Update),
-            NavDestination("Calls", Icons.Rounded.Call),
-            NavDestination("Communities", Icons.Rounded.Groups),
-            NavDestination("Chats", Icons.Rounded.ChatBubbleOutline, badge = chatBadge),
-            NavDestination("Settings", Icons.Rounded.Settings)
+            NavDestination("Updates", Icons.Outlined.Update, selectedIcon = Icons.Rounded.Update),
+            NavDestination("Calls", Icons.Outlined.Call, selectedIcon = Icons.Rounded.Call),
+            NavDestination("Communities", Icons.Outlined.Groups, selectedIcon = Icons.Rounded.Groups),
+            NavDestination("Chats", Icons.Rounded.ChatBubbleOutline, badge = chatBadge, selectedIcon = Icons.Rounded.ChatBubble),
+            NavDestination("Settings", Icons.Outlined.Settings, selectedIcon = Icons.Rounded.Settings)
         )
     }
 

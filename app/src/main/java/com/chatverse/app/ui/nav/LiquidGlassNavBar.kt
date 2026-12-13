@@ -60,7 +60,7 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
-data class NavDestination(val label: String, val icon: ImageVector, val badge: Int = 0)
+data class NavDestination(val label: String, val icon: ImageVector, val badge: Int = 0, val selectedIcon: ImageVector? = null)
 
 /**
  * Floating capsule tab bar modelled on the iOS 26 tab bar: a compact glass capsule with a lighter
@@ -133,12 +133,12 @@ fun LiquidGlassNavBar(
             val lifted = dragging || touching
             val travelling = kotlin.math.abs(indicator.value - index * itemWidthPx) > itemWidthPx * 0.03f
             val bubbleScaleX by animateFloatAsState(
-                targetValue = if (lifted) 1.16f else if (travelling) 1.07f else 1f,
+                targetValue = if (lifted) 1.08f else if (travelling) 1.03f else 1f,
                 animationSpec = spring(dampingRatio = 0.5f, stiffness = 300f),
                 label = "liquidBubbleScaleX"
             )
             val bubbleScaleY by animateFloatAsState(
-                targetValue = if (lifted) 1.26f else if (travelling) 1.12f else 1f,
+                targetValue = if (lifted) 1.12f else if (travelling) 1.05f else 1f,
                 animationSpec = spring(dampingRatio = 0.5f, stiffness = 300f),
                 label = "liquidBubbleScaleY"
             )
@@ -163,8 +163,8 @@ fun LiquidGlassNavBar(
                         blurRadius = 1.dp,
                         tint = Color.White.copy(alpha = if (lifted) 0.10f else 0.05f),
                         saturation = 1.5f,
-                        highlight = 1.7f,
-                        lens = 1.0f
+                        highlight = 1.0f,
+                        lens = 0.8f
                     )
             )
 
@@ -253,7 +253,7 @@ fun LiquidGlassNavBar(
                         .fillMaxHeight()
                         .offset { androidx.compose.ui.unit.IntOffset(-indicator.value.roundToInt(), 0) }
                         .graphicsLayer {
-                            val mag = if (lifted) 1.28f else 1.16f
+                            val mag = if (lifted) 1.16f else 1.08f
                             scaleX = mag
                             scaleY = mag
                             transformOrigin = androidx.compose.ui.graphics.TransformOrigin(
@@ -335,7 +335,7 @@ private fun NavBarItem(
     ) {
         Box(contentAlignment = Alignment.TopEnd) {
             Icon(
-                imageVector = destination.icon,
+                imageVector = if (!interactive) destination.selectedIcon ?: destination.icon else destination.icon,
                 contentDescription = destination.label,
                 tint = tint,
                 modifier = Modifier.size(24.dp)

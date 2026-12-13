@@ -1,12 +1,2 @@
-# Catatan rilis yang tampil di bagian "What's New" pada dialog update dan di halaman rilis GitHub.
-# Tulis satu poin per baris (maksimal 8 poin, 180 karakter per poin). Baris kosong dan baris berawalan # diabaikan.
-# Ubah isi file ini SEBELUM membuat tag versi baru. Kalau tidak ada poin, dipakai kalimat umum.
-
-Chat bergaya WhatsApp: jam, pemisah hari, centang biru, kutipan balasan, cari di dalam chat, dan getar halus saat menekan lama.
-Daftar chat punya badge belum dibaca, sematkan chat, dan filter. Tab bar tidak lagi menutupi kolom ketik atau daftar.
-Foto di chat tampil langsung (bukan teks URL) dan voice note bisa direkam, dikirim, dan diputar dengan gelombang suara.
-Sticker baru: 24 sticker bawaan, buat sticker sendiri dari fotomu, dan simpan sticker teman ke koleksi dengan menekan lama.
-Chat grup didesain ulang: header grup, nama pengirim berwarna, jam, pemisah hari, foto, voice note, dan sticker.
-Tab bar Liquid Glass ala iOS 26: kapsul kaca gelap, lensa bening yang membesarkan ikon terpilih, plus badge pesan di tab Chats.
-Update di dalam aplikasi kini diunduh dengan bilah progres dan dicek SHA-256 sebelum dipasang, jadi tidak lagi gagal tidak valid.
-Logo baru. Updates, Komunitas, dan Pengaturan dirapikan, dan chat Global dihapus.
+Tab bar Liquid Glass dirapikan: lensa tidak lagi terlalu besar saat digeser, pembesaran ikon lebih halus, dan tepi kaca lebih tipis.
+Ikon tab bar kini berganti: garis untuk tab biasa, solid untuk tab terpilih di dalam lensa.
