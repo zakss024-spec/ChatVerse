@@ -3097,6 +3097,16 @@ private fun UpdatesScreen(accessToken:String) {
     var composeText by remember { mutableStateOf(false) }
     var draftMusic by remember { mutableStateOf<StoryMusic?>(null) }
     var musicPickerOpen by remember { mutableStateOf(false) }
+    var liveList by remember { mutableStateOf(listOf<com.chatverse.app.ui.live.LiveStream>()) }
+    var liveRoom by remember { mutableStateOf<Triple<String, String, Boolean>?>(null) }
+    var liveTitleOpen by remember { mutableStateOf(false) }
+    var liveTitle by remember { mutableStateOf("") }
+    LaunchedEffect(accessToken, liveRoom) {
+        while (true) {
+            liveList = com.chatverse.app.ui.live.LiveApi.listActive(accessToken)
+            kotlinx.coroutines.delay(15000)
+        }
+    }
     var friendsOpen by remember { mutableStateOf(false) }
     var closeFriends by remember { mutableStateOf(listOf<Pair<String,String>>()) }
     var friendQuery by remember { mutableStateOf("") }
@@ -3254,6 +3264,31 @@ private fun UpdatesScreen(accessToken:String) {
         val uri = result.data?.data
         if (result.resultCode == android.app.Activity.RESULT_OK && uri != null) uploadStoryMedia(uri, "live")
     }
+    liveRoom?.let { (id, host, _) ->
+        com.chatverse.app.ui.live.LiveRoomDialog(accessToken, id, host, onClose = { liveRoom = null })
+    }
+    if (liveTitleOpen) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { liveTitleOpen = false },
+            containerColor = Color(0xFF1E1B19),
+            title = { Text("Mulai Live", color = Color.White) },
+            text = {
+                OutlinedTextField(value = liveTitle, onValueChange = { liveTitle = it.take(80) },
+                    label = { Text("Judul live (opsional)") }, singleLine = true)
+            },
+            confirmButton = {
+                Button(onClick = {
+                    liveTitleOpen = false
+                    scope.launch {
+                        val id = com.chatverse.app.ui.live.LiveApi.create(accessToken, liveTitle.trim())
+                        if (id == null) status = "Live gagal dimulai. Coba lagi."
+                        else { liveTitle = ""; liveRoom = Triple(id, "Kamu", true) }
+                    }
+                }) { Text("Mulai") }
+            },
+            dismissButton = { TextButton(onClick = { liveTitleOpen = false }) { Text("Batal", color = Muted) } }
+        )
+    }
     if (musicPickerOpen) {
         MusicPickerDialog(selected = draftMusic, onPick = { draftMusic = it; musicPickerOpen = false }, onDismiss = { musicPickerOpen = false })
     }
@@ -3342,6 +3377,27 @@ private fun UpdatesScreen(accessToken:String) {
             Text("Belum ada cerita aktif.", color = Color(0xFF8E8E93), fontSize = 14.sp, modifier = Modifier.padding(start = 6.dp, top = 12.dp))
         }
         Text(status, color = Color(0xFF8E8E93), fontSize = 12.sp, modifier = Modifier.padding(start = 6.dp))
+        Text("LIVE",color=Color(0xFF8E8E93),fontSize=12.sp,fontWeight=FontWeight.Medium,letterSpacing=0.6.sp,modifier=Modifier.padding(start=6.dp,top=10.dp))
+        if (liveList.isEmpty()) {
+            Text("Belum ada yang live sekarang.", color = Color(0xFF8E8E93), fontSize = 14.sp, modifier = Modifier.padding(start = 6.dp))
+        }
+        liveList.forEach { stream ->
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.06f))
+                    .clickable { liveRoom = Triple(stream.id, stream.hostName, stream.hostId == myId) }.padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("LIVE", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.clip(RoundedCornerShape(50)).background(Color(0xFFD64545)).padding(horizontal = 8.dp, vertical = 3.dp))
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(stream.hostName, color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    if (stream.title.isNotBlank()) Text(stream.title, color = Muted, fontSize = 13.sp, maxLines = 1)
+                }
+                Text(if (stream.hostId == myId) "Lanjut" else "Tonton", color = Mint, fontWeight = FontWeight.SemiBold)
+            }
+        }
+        Button(onClick = { liveTitleOpen = true }, modifier = Modifier.fillMaxWidth()) { Text("Mulai Live") }
         Text("TAMBAH STATUS",color=Color(0xFF8E8E93),fontSize=12.sp,fontWeight=FontWeight.Medium,letterSpacing=0.6.sp,modifier=Modifier.padding(start=6.dp,top=14.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             StatusActionTile("Teks", Icons.Rounded.Edit, composeText, Modifier.weight(1f)) { composeText = !composeText }

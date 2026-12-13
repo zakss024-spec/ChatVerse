@@ -205,7 +205,7 @@ private fun IncomingCallScreen(call: ActiveCall, onAccept: () -> Unit, onDecline
 }
 
 @Composable
-private fun LiveVideo(room: Room, track: VideoTrack?, modifier: Modifier, mirror: Boolean = false) {
+internal fun LiveVideo(room: Room, track: VideoTrack?, modifier: Modifier, mirror: Boolean = false) {
     var view by remember { mutableStateOf<TextureViewRenderer?>(null) }
     AndroidView(
         factory = { ctx ->
