@@ -38,7 +38,7 @@ internal object LiveApi {
     }
 
     suspend fun listActive(token: String): List<LiveStream> = runCatching {
-        val r = call("/rest/v1/live_streams?ended_at=is.null&select=id,host_id,title&order=started_at.desc&limit=30", token)
+        val r = call("/rest/v1/live_streams?ended_at=is.null&started_at=gt.${java.net.URLEncoder.encode(java.time.Instant.now().minusSeconds(6 * 3600).toString(), "UTF-8")}&select=id,host_id,title&order=started_at.desc&limit=30", token)
         if (r.first !in 200..299) return@runCatching emptyList()
         val rows = JSONArray(r.second)
         val hosts = (0 until rows.length()).map { rows.getJSONObject(it).optString("host_id") }.distinct()
