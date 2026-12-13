@@ -2,11 +2,11 @@
 # Tulis satu poin per baris (maksimal 8 poin, 180 karakter per poin). Baris kosong dan baris berawalan # diabaikan.
 # Ubah isi file ini SEBELUM membuat tag versi baru. Kalau tidak ada poin, dipakai kalimat umum.
 
-Tab bar Liquid Glass lebih hidup: bubble melar mengikuti geseran, membesar saat disentuh, dan memantul di ujung. Tepi kaca membiaskan isi di belakangnya (Android 13+).
-Header Liquid Glass melayang di atas daftar, jadi chat yang digulir terlihat kabur dan terbias di bawahnya.
-Daftar chat gaya iOS WhatsApp: kolom cari berbentuk pil, jam pesan terakhir di kanan, avatar baru, judul besar di semua tab.
-Layar chat baru: tombol kembali, header dengan telepon dan video, kolom pesan membulat, tombol kirim panah.
-Notifikasi push: pesan dan panggilan masuk muncul walau aplikasi ditutup. Izinkan notifikasi saat diminta.
-Reaksi emoji: tahan sebuah pesan untuk memilih reaksi.
-Foto profil: ganti dari Pengaturan, tampil di daftar chat, header chat, Calls, dan Updates.
-Calls menampilkan nama lawan bicara dan bisa ditekan untuk menelepon balik. Pengaturan dan Updates dirapikan, login dibersihkan dari hujan huruf.
+Chat bergaya WhatsApp: jam, pemisah hari, centang biru, kutipan balasan, cari di dalam chat, dan getar halus saat menekan lama.
+Daftar chat punya badge belum dibaca, sematkan chat, dan filter. Tab bar tidak lagi menutupi kolom ketik atau daftar.
+Foto di chat tampil langsung (bukan teks URL) dan voice note bisa direkam, dikirim, dan diputar dengan gelombang suara.
+Sticker baru: 24 sticker bawaan, buat sticker sendiri dari fotomu, dan simpan sticker teman ke koleksi dengan menekan lama.
+Chat grup didesain ulang: header grup, nama pengirim berwarna, jam, pemisah hari, foto, voice note, dan sticker.
+Tab bar Liquid Glass ala iOS 26: kapsul kaca gelap, lensa bening yang membesarkan ikon terpilih, plus badge pesan di tab Chats.
+Update di dalam aplikasi kini diunduh dengan bilah progres dan dicek SHA-256 sebelum dipasang, jadi tidak lagi gagal tidak valid.
+Logo baru. Updates, Komunitas, dan Pengaturan dirapikan, dan chat Global dihapus.

@@ -24,6 +24,17 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.FileProvider
+import kotlinx.coroutines.launch
+import java.io.File
+import java.security.MessageDigest
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -112,15 +123,146 @@ internal suspend fun checkChatVerseUpdate(): ChatVerseUpdateInfo? = withContext(
     }.getOrNull()
 }
 
+internal sealed interface UpdateInstallState {
+    data object Idle : UpdateInstallState
+    data class Downloading(val percent: Int) : UpdateInstallState
+    data object Verifying : UpdateInstallState
+    data object NeedsPermission : UpdateInstallState
+    data class Failed(val message: String) : UpdateInstallState
+}
+
+private val downloadHttpClient = OkHttpClient.Builder()
+    .connectTimeout(15, TimeUnit.SECONDS)
+    .readTimeout(30, TimeUnit.SECONDS)
+    .build()
+
+private fun sha256Of(file: File): String {
+    val digest = MessageDigest.getInstance("SHA-256")
+    file.inputStream().use { input ->
+        val buffer = ByteArray(64 * 1024)
+        while (true) {
+            val count = input.read(buffer)
+            if (count < 0) break
+            digest.update(buffer, 0, count)
+        }
+    }
+    return digest.digest().joinToString("") { "%02x".format(it) }
+}
+
+/**
+ * Downloads the APK inside the app, checks it against the published SHA-256 and returns the file,
+ * so a truncated or altered download is reported clearly instead of as Android's generic
+ * "package appears to be invalid".
+ */
+private suspend fun downloadUpdateApk(
+    context: Context,
+    update: ChatVerseUpdateInfo,
+    onProgress: (Int) -> Unit
+): Result<File> = withContext(Dispatchers.IO) {
+    runCatching {
+        val directory = File(context.cacheDir, "updates").apply { mkdirs() }
+        directory.listFiles()?.forEach { it.delete() }
+        val partial = File(directory, "ChatVerse-update.part")
+        val target = File(directory, "ChatVerse-${update.versionName}.apk")
+        val request = Request.Builder().url(update.downloadUrl).build()
+        downloadHttpClient.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) error("Server menjawab HTTP ${response.code}.")
+            val body = response.body ?: error("Respons unduhan kosong.")
+            val total = body.contentLength()
+            var written = 0L
+            partial.outputStream().use { output ->
+                body.byteStream().use { input ->
+                    val buffer = ByteArray(64 * 1024)
+                    var lastPercent = -1
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        output.write(buffer, 0, count)
+                        written += count
+                        if (total > 0) {
+                            val percent = (written * 100 / total).toInt().coerceIn(0, 100)
+                            if (percent != lastPercent) {
+                                lastPercent = percent
+                                onProgress(percent)
+                            }
+                        }
+                    }
+                }
+            }
+            if (total > 0 && written != total) error("Unduhan terputus ($written dari $total byte).")
+        }
+        val expected = update.sha256.trim().lowercase()
+        if (expected.length == 64) {
+            val actual = sha256Of(partial)
+            if (actual != expected) {
+                partial.delete()
+                error("File unduhan tidak cocok dengan rilis resmi. Coba lagi.")
+            }
+        }
+        if (!partial.renameTo(target)) error("Tidak dapat menyimpan file unduhan.")
+        target
+    }
+}
+
+private fun launchInstaller(context: Context, apk: File): Boolean = runCatching {
+    val uri = FileProvider.getUriForFile(context, context.packageName + ".updatefiles", apk)
+    val intent = Intent(Intent.ACTION_VIEW)
+        .setDataAndType(uri, "application/vnd.android.package-archive")
+        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+    context.startActivity(intent)
+    true
+}.getOrDefault(false)
+
 @Composable
 internal fun ChatVerseUpdateDialog(
     update: ChatVerseUpdateInfo,
-    onUpdateNow: () -> Unit,
     onLater: () -> Unit
 ) {
     val mandatory = update.isMandatory
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var state by remember { mutableStateOf<UpdateInstallState>(UpdateInstallState.Idle) }
+    var downloaded by remember { mutableStateOf<File?>(null) }
+    val busy = state is UpdateInstallState.Downloading || state is UpdateInstallState.Verifying
+
+    fun install(file: File) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !context.packageManager.canRequestPackageInstalls()) {
+            state = UpdateInstallState.NeedsPermission
+            runCatching {
+                context.startActivity(
+                    Intent(
+                        android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        android.net.Uri.parse("package:" + context.packageName)
+                    ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+            }
+        } else if (!launchInstaller(context, file)) {
+            state = UpdateInstallState.Failed("Pemasang aplikasi tidak dapat dibuka.")
+        }
+    }
+
+    fun start() {
+        val ready = downloaded
+        if (ready != null && ready.exists()) {
+            install(ready)
+            return
+        }
+        state = UpdateInstallState.Downloading(0)
+        scope.launch {
+            val result = downloadUpdateApk(context, update) { percent ->
+                state = UpdateInstallState.Downloading(percent)
+            }
+            result.onSuccess { file ->
+                downloaded = file
+                install(file)
+            }.onFailure { error ->
+                state = UpdateInstallState.Failed(error.message ?: "Unduhan gagal.")
+            }
+        }
+    }
+
     AlertDialog(
-        onDismissRequest = { if (!mandatory) onLater() },
+        onDismissRequest = { if (!mandatory && !busy) onLater() },
         shape = RoundedCornerShape(28.dp),
         containerColor = Color(0xFF101B1A),
         titleContentColor = Color.White,
@@ -141,6 +283,23 @@ internal fun ChatVerseUpdateDialog(
                         Text("• $note", fontSize = 13.sp)
                     }
                 }
+                when (val current = state) {
+                    is UpdateInstallState.Downloading -> {
+                        LinearProgressIndicator(
+                            progress = { current.percent / 100f },
+                            modifier = Modifier.fillMaxWidth(),
+                            color = Color(0xFF00C98B)
+                        )
+                        Text("Mengunduh ${current.percent}%", fontSize = 12.sp)
+                    }
+                    UpdateInstallState.Verifying -> Text("Memeriksa file...", fontSize = 12.sp)
+                    UpdateInstallState.NeedsPermission -> Text(
+                        "Izinkan ChatVerse memasang aplikasi di layar yang terbuka, lalu kembali dan ketuk Pasang.",
+                        color = Color(0xFFFFC38A), fontSize = 12.sp
+                    )
+                    is UpdateInstallState.Failed -> Text(current.message, color = Color(0xFFFF8A80), fontSize = 12.sp)
+                    UpdateInstallState.Idle -> Unit
+                }
                 if (!update.hasVerifiedReleaseUrl) {
                     Spacer(Modifier.height(2.dp))
                     Text(
@@ -153,8 +312,8 @@ internal fun ChatVerseUpdateDialog(
         },
         confirmButton = {
             Button(
-                onClick = onUpdateNow,
-                enabled = update.hasVerifiedReleaseUrl,
+                onClick = { start() },
+                enabled = update.hasVerifiedReleaseUrl && !busy,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = Color(0xFF00C98B),
                     contentColor = Color(0xFF032018),
@@ -163,12 +322,19 @@ internal fun ChatVerseUpdateDialog(
                 ),
                 shape = RoundedCornerShape(14.dp)
             ) {
-                Text("Update Now")
+                Text(
+                    when (state) {
+                        is UpdateInstallState.Failed -> "Coba lagi"
+                        UpdateInstallState.NeedsPermission -> "Pasang"
+                        is UpdateInstallState.Downloading, UpdateInstallState.Verifying -> "Mengunduh..."
+                        UpdateInstallState.Idle -> if (downloaded != null) "Pasang" else "Update Now"
+                    }
+                )
             }
         },
         dismissButton = {
             if (!mandatory) {
-                TextButton(onClick = onLater) {
+                TextButton(onClick = onLater, enabled = !busy) {
                     Text("Later", color = Color(0xFF68F5C2))
                 }
             }
