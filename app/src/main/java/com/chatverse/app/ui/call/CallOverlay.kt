@@ -50,6 +50,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -131,7 +132,7 @@ fun CallOverlay(accessToken: String) {
 private fun CallBackdrop(content: @Composable () -> Unit) {
     Box(
         Modifier.fillMaxSize()
-            .background(Brush.verticalGradient(listOf(Color(0xFF0B141A), Color(0xFF12262B), Color(0xFF0B141A))))
+            .background(SolidColor(Color(0xFF14110F)))
             .clickable(enabled = true, onClick = {}),
         content = { content() }
     )
@@ -153,7 +154,7 @@ private fun PulsingAvatar(name: String, pulsing: Boolean) {
         )
         Box(
             Modifier.size(112.dp).clip(CircleShape)
-                .background(Brush.linearGradient(listOf(Color(0xFF2F6F5B), Color(0xFF1B3A33))))
+                .background(SolidColor(Color(0xFF8A4A33)))
                 .border(1.dp, Color.White.copy(alpha = 0.25f), CircleShape),
             contentAlignment = Alignment.Center
         ) {

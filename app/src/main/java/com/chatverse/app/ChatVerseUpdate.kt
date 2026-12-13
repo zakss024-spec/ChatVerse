@@ -40,10 +40,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -288,7 +285,7 @@ internal fun ChatVerseUpdateDialog(
                         LinearProgressIndicator(
                             progress = { current.percent / 100f },
                             modifier = Modifier.fillMaxWidth(),
-                            color = Color(0xFF00C98B)
+                            color = Color(0xFFE0794F)
                         )
                         Text("Mengunduh ${current.percent}%", fontSize = 12.sp)
                     }
@@ -315,10 +312,10 @@ internal fun ChatVerseUpdateDialog(
                 onClick = { start() },
                 enabled = update.hasVerifiedReleaseUrl && !busy,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFF00C98B),
-                    contentColor = Color(0xFF032018),
-                    disabledContainerColor = Color(0xFF31443D),
-                    disabledContentColor = Color(0xFF91A49B)
+                    containerColor = Color(0xFFE0794F),
+                    contentColor = Color(0xFF1A0E08),
+                    disabledContainerColor = Color(0xFF3A332E),
+                    disabledContentColor = Color(0xFF9B958C)
                 ),
                 shape = RoundedCornerShape(14.dp)
             ) {

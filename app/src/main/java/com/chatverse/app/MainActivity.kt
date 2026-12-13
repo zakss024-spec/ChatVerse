@@ -143,15 +143,11 @@ import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.activity.compose.BackHandler
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
@@ -541,7 +537,7 @@ private fun AuthGate() {
         return
     }
 
-    Box(Modifier.fillMaxSize().background(Color(0xFF0A0C0D))) {
+    Box(Modifier.fillMaxSize().background(Color(0xFF12100F))) {
         Column(
             modifier = Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState())
                 .padding(start = 24.dp, end = 24.dp, top = 26.dp, bottom = 92.dp),
@@ -554,10 +550,10 @@ private fun AuthGate() {
             Spacer(Modifier.height(30.dp))
             Column(
                 modifier = Modifier.fillMaxWidth().animateContentSize().clip(RoundedCornerShape(30.dp))
-                    .background(Brush.linearGradient(listOf(Color(0x26FFFFFF), Color(0x0FFFFFFF), Color(0x1AFFFFFF))))
+                    .background(Color(0x14FFFFFF))
                     .border(
                         0.8.dp,
-                        Brush.linearGradient(listOf(Color(0x80FFFFFF), Color(0x22FFFFFF), Color(0x55FFFFFF))),
+                        Color(0x33FFFFFF),
                         RoundedCornerShape(30.dp)
                     )
                     .padding(22.dp),
@@ -729,33 +725,15 @@ private fun DeveloperTikTokLinks(modifier: Modifier = Modifier) {
                     .height(72.dp)
                     .shadow(13.dp, glassShape, clip = false, ambientColor = Mint.copy(alpha = 0.16f), spotColor = Color.Black.copy(alpha = 0.48f))
                     .clip(glassShape)
-                    .background(
-                        Brush.linearGradient(
-                            colors = listOf(
-                                Color(0xD936514A),
-                                Color(0xC51B302A),
-                                Color(0xD00D1715)
-                            )
-                        )
-                    )
-                    .border(
-                        1.dp,
-                        Brush.linearGradient(
-                            colors = listOf(
-                                Color.White.copy(alpha = 0.42f),
-                                Mint.copy(alpha = 0.42f),
-                                Color.White.copy(alpha = 0.08f)
-                            )
-                        ),
-                        glassShape
-                    )
+                    .background(Color(0xCC2A2522))
+                    .border(1.dp, Color.White.copy(alpha = 0.16f), glassShape)
                     .clickable { openTikTokProfile(context, username) },
                 contentAlignment = Alignment.Center
             ) {
                 Box(Modifier.fillMaxSize()) {
                     Box(
                         Modifier.fillMaxWidth().height(1.dp).align(Alignment.TopCenter)
-                            .background(Brush.horizontalGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.62f), Mint.copy(alpha = 0.45f), Color.Transparent)))
+                            .background(Color.White.copy(alpha = 0.22f))
                     )
                     Column(
                         modifier = Modifier.align(Alignment.Center).padding(horizontal = 3.dp),
@@ -764,11 +742,7 @@ private fun DeveloperTikTokLinks(modifier: Modifier = Modifier) {
                     ) {
                         Box(
                             Modifier.size(24.dp).clip(CircleShape)
-                                .background(
-                                    Brush.linearGradient(
-                                        listOf(Color.White.copy(alpha = 0.22f), Mint.copy(alpha = 0.18f), Color.Black.copy(alpha = 0.12f))
-                                    )
-                                )
+                                .background(Color.White.copy(alpha = 0.12f))
                                 .border(0.8.dp, Color.White.copy(alpha = 0.28f), CircleShape),
                             contentAlignment = Alignment.Center
                         ) {
@@ -780,7 +754,7 @@ private fun DeveloperTikTokLinks(modifier: Modifier = Modifier) {
                             )
                         }
                         Text(name, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.8.sp, maxLines = 1)
-                        Text("@$username", color = Color(0xFFD0E4DC), fontSize = 8.sp, maxLines = 1)
+                        Text("@$username", color = Color(0xFFD9D2C8), fontSize = 8.sp, maxLines = 1)
                     }
                     Text(
                         "TIKTOK",
@@ -811,25 +785,25 @@ private fun openTikTokProfile(context: Context, username: String) {
     }
 }
 
-private val Night = Color(0xFF000000)
-private val Panel: Color
-    get() = if (LiquidGlassState.enabled) Color(0xE62B2B2B) else Color(0xFF101214)
-private object AppearanceState {
-    var background by mutableStateOf(Color(0xFF000000))
+internal val Night = Color(0xFF000000)
+internal val Panel: Color
+    get() = if (LiquidGlassState.enabled) Color(0xE6262220) else Color(0xFF1B1917)
+internal object AppearanceState {
+    var background by mutableStateOf(Color(0xFF12100F))
 }
-private object LiquidGlassState {
+internal object LiquidGlassState {
     var enabled by mutableStateOf(false)
 }
 private fun applyLiquidGlassPalette(context: Context, enabled: Boolean) {
     LiquidGlassState.enabled = enabled
     if (enabled) {
         // Secret appearance: near-black canvas, charcoal surfaces, lavender active controls.
-        AppearanceState.background = Color(0xFF101010)
-        AccentThemeState.accent = Color(0xFFD9B8F5)
+        AppearanceState.background = Color(0xFF14110F)
+        AccentThemeState.accent = Color(0xFFE0794F)
     } else {
         // Original standard ChatVerse palette remains unchanged.
-        AppearanceState.background = Color(0xFF000000)
-        AccentThemeState.accent = Color(0xFF68E5C1)
+        AppearanceState.background = Color(0xFF12100F)
+        AccentThemeState.accent = Color(0xFFE0794F)
     }
     context.getSharedPreferences("chatverse_theme", Context.MODE_PRIVATE)
         .edit()
@@ -854,17 +828,17 @@ private fun applyBackgroundColor(context: Context, color: Color) {
     context.getSharedPreferences("chatverse_theme", Context.MODE_PRIVATE)
         .edit().putString("background_hex", accentColorHex(color)).apply()
 }
-private object AccentThemeState {
-    var accent by mutableStateOf(Color(0xFF68E5C1))
+internal object AccentThemeState {
+    var accent by mutableStateOf(Color(0xFFE0794F))
     val onAccent: Color
         get() {
             val luminance = accent.red * 0.2126f + accent.green * 0.7152f + accent.blue * 0.0722f
             return if (luminance > 0.52f) Night else Color.White
         }
 }
-private val Mint: Color get() = AccentThemeState.accent
-private val Cyan = Color(0xFF69CBE8)
-private val Muted = Color(0xFF8FA5AA)
+internal val Mint: Color get() = AccentThemeState.accent
+internal val Cyan = Color(0xFFD8B26A)
+internal val Muted = Color(0xFF9B958C)
 
 private fun parseAccentColor(value: String): Color? {
     val normalized = value.trim().let { if (it.startsWith("#")) it else "#$it" }
@@ -897,22 +871,37 @@ class MainActivity : ComponentActivity() {
         val themePrefs = getSharedPreferences("chatverse_theme", Context.MODE_PRIVATE)
         LiquidGlassState.enabled = themePrefs.getBoolean("liquid_glass_enabled", false)
         if (LiquidGlassState.enabled) {
-            AppearanceState.background = Color(0xFF101010)
-            AccentThemeState.accent = Color(0xFFD9B8F5)
+            AppearanceState.background = Color(0xFF14110F)
+            AccentThemeState.accent = Color(0xFFE0794F)
         } else {
             themePrefs.getString("accent_hex", null)?.let { parseAccentColor(it)?.let { color -> AccentThemeState.accent = color } }
         }
         if (LiquidGlassState.enabled) {
-            AppearanceState.background = Color(0xFF101010)
-            AccentThemeState.accent = Color(0xFFD9B8F5)
+            AppearanceState.background = Color(0xFF14110F)
+            AccentThemeState.accent = Color(0xFFE0794F)
         } else if (!themePrefs.getBoolean("black_glass_default_v1", false)) {
-            AppearanceState.background = Color(0xFF000000)
+            AppearanceState.background = Color(0xFF12100F)
             themePrefs.edit()
-                .putString("background_hex", "#000000")
+                .putString("background_hex", "#12100F")
                 .putBoolean("black_glass_default_v1", true)
                 .apply()
         } else {
             themePrefs.getString("background_hex", null)?.let { parseAccentColor(it)?.let { color -> AppearanceState.background = color } }
+        }
+        if (!themePrefs.getBoolean("warm_mineral_v070", false)) {
+            // v0.7.0 palette: move people still on the old mint/lavender defaults to the new look,
+            // but keep any colour they picked themselves.
+            val oldDefaults = setOf("#68E5C1", "#D9B8F5")
+            val saved = themePrefs.getString("accent_hex", null)?.uppercase()
+            if (saved == null || saved in oldDefaults) {
+                AccentThemeState.accent = Color(0xFFE0794F)
+                AppearanceState.background = Color(0xFF14110F).takeIf { LiquidGlassState.enabled } ?: Color(0xFF12100F)
+                themePrefs.edit()
+                    .putString("accent_hex", accentColorHex(AccentThemeState.accent))
+                    .putString("background_hex", accentColorHex(AppearanceState.background))
+                    .apply()
+            }
+            themePrefs.edit().putBoolean("warm_mineral_v070", true).apply()
         }
         setContent {
             MaterialTheme(
@@ -1133,7 +1122,7 @@ private fun Header(onProfileClick: () -> Unit, modifier: Modifier = Modifier, gl
         }
         Box(
             modifier = Modifier.size(40.dp).clip(CircleShape)
-                .background(if (LiquidGlassState.enabled) Color(0x663C6A55) else Color(0xFF202C33))
+                .background(if (LiquidGlassState.enabled) Color(0x663C6A55) else Color(0xFF262220))
                 .border(1.dp, Color.White.copy(alpha = 0.06f), CircleShape)
                 .clickable(onClick = onProfileClick),
             contentAlignment = Alignment.Center
@@ -1886,7 +1875,7 @@ private fun DirectChatScreen(accessToken: String, conversationId: String, title:
                         .clip(RoundedCornerShape(topStart = 17.dp, topEnd = 17.dp, bottomStart = if (mine) 17.dp else 4.dp, bottomEnd = if (mine) 4.dp else 17.dp))
                         .background(
                             if (item.mediaPath.isNotBlank() && isStickerPath(item.mediaPath)) Color.Transparent
-                            else if (mine) Color(0xFF005C4B) else Color(0xFF202C33)
+                            else if (mine) Color(0xFF4A2E22) else Color(0xFF262220)
                         )
                         .pointerInput(item.id, item.isDeleted) {
                             if (item.isDeleted) return@pointerInput
@@ -2231,7 +2220,7 @@ private fun ChatRow(chat: ChatItem) {
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(20.dp))
-            .background(Brush.linearGradient(listOf(Color(0xCC1B3036), Color(0xAA122329))))
+            .background(Color(0xFF24201D))
             .clickable { }
             .padding(horizontal = 14.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -2240,7 +2229,7 @@ private fun ChatRow(chat: ChatItem) {
             modifier = Modifier
                 .size(50.dp)
                 .clip(CircleShape)
-                .background(Brush.linearGradient(listOf(Color(0xFF28665E), Color(0xFF24506A)))),
+                .background(Color(0xFF8A4A33)),
             contentAlignment = Alignment.Center
         ) {
             Text(chat.initial, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
@@ -2574,7 +2563,7 @@ private fun GroupChatScreen(accessToken: String, conversationId: String, title: 
     ) {
         Box(
             Modifier.size(44.dp).clip(CircleShape)
-                .background(Brush.verticalGradient(listOf(Color(0xFF3A6F62), Color(0xFF244A41)))),
+                .background(Color(0xFF6B4636)),
             contentAlignment = Alignment.Center
         ) {
             Text(groupTitle.firstOrNull()?.uppercase() ?: "G", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
@@ -2876,7 +2865,7 @@ private fun GroupChatScreen(accessToken: String, conversationId: String, title: 
                         modifier = Modifier
                             .widthIn(max = 300.dp)
                             .clip(RoundedCornerShape(topStart = 17.dp, topEnd = 17.dp, bottomStart = if (mine) 17.dp else 4.dp, bottomEnd = if (mine) 4.dp else 17.dp))
-                            .background(if (isSticker) Color.Transparent else if (mine) Color(0xFF005C4B) else Color(0xFF202C33))
+                            .background(if (isSticker) Color.Transparent else if (mine) Color(0xFF4A2E22) else Color(0xFF262220))
                             .padding(horizontal = 12.dp, vertical = 7.dp)
                     ) {
                         if (!mine && !sameAsOlder) {
@@ -3763,7 +3752,7 @@ private fun CommunitiesScreen(accessToken: String) {
             ) {
                 Box(
                     Modifier.size(52.dp).clip(RoundedCornerShape(15.dp))
-                        .background(Brush.verticalGradient(listOf(Color(0xFF3A6F62), Color(0xFF244A41)))),
+                        .background(Color(0xFF6B4636)),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(community.name.firstOrNull()?.uppercase() ?: "?", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.SemiBold)
@@ -4178,7 +4167,7 @@ private fun AccentThemeSection() {
     var customHex by remember { mutableStateOf(accentColorHex(Mint)) }
     var feedback by remember { mutableStateOf("") }
     val presets = listOf(
-        "Emerald" to Color(0xFF68E5C1),
+        "Emerald" to Color(0xFFE0794F),
         "Neon" to Color(0xFF39FF14),
         "Cyan" to Color(0xFF00D5FF),
         "Ocean" to Color(0xFF168BFF),
@@ -4386,7 +4375,7 @@ private fun GlassPanelSurface(content: @Composable () -> Unit) {
 private fun Modifier.glassPanel(shape: RoundedCornerShape): Modifier = this
     .clip(shape)
     .background(
-        if (LiquidGlassState.enabled) Color(0xF02A2A2C) else Color(0xFF1F2C34)
+        if (LiquidGlassState.enabled) Color(0xF02A2A2C) else Color(0xFF262220)
     )
     .border(
         width = 1.dp,
@@ -4521,7 +4510,7 @@ private fun AvatarCircle(url: String, label: String, size: androidx.compose.ui.u
     }
     Box(
         modifier.size(size).clip(CircleShape)
-            .background(Brush.verticalGradient(listOf(Color(0xFF8E9AA3), Color(0xFF5E6B74)))),
+            .background(Color(0xFF5E5852)),
         contentAlignment = Alignment.Center
     ) {
         val photo = bitmap
@@ -4650,11 +4639,11 @@ private fun storyAgo(iso: String): String {
 }
 
 private val storyGradients = listOf(
-    listOf(Color(0xFF1FE0B0), Color(0xFF3E7BFA)),
-    listOf(Color(0xFF7A4DFF), Color(0xFFE040A0)),
-    listOf(Color(0xFFFF8A3D), Color(0xFFE63E6D)),
-    listOf(Color(0xFF16A085), Color(0xFF2C3E50)),
-    listOf(Color(0xFF3E4AFA), Color(0xFF8E2DE2))
+    listOf(Color(0xFFB4532F)),
+    listOf(Color(0xFF4F6B4A)),
+    listOf(Color(0xFF8A6A2F)),
+    listOf(Color(0xFF3F4F5C)),
+    listOf(Color(0xFF6E3F4A))
 )
 
 /** Full-screen story player: progress bars, tap to skip, hold to pause, reactions, replies and viewers. */
@@ -4782,7 +4771,7 @@ private fun StoryViewer(
                 val gradient = storyGradients[kotlin.math.abs(story.id.hashCode()) % storyGradients.size]
                 when {
                     story.mediaPath.isBlank() -> Box(
-                        Modifier.fillMaxSize().background(Brush.linearGradient(gradient)),
+                        Modifier.fillMaxSize().background(androidx.compose.ui.graphics.SolidColor(gradient.first())),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
