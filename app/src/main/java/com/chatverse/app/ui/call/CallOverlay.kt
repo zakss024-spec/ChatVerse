@@ -29,6 +29,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Call
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CallEnd
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.MicOff
@@ -50,6 +51,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -66,7 +68,7 @@ import io.livekit.android.room.track.VideoTrack
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private val CallMint = Color(0xFF25D366)
+private val CallMint = Color(0xFFE0794F)
 private val CallRed = Color(0xFFE5484D)
 private val CallMuted = Color(0xFF8696A0)
 
@@ -131,7 +133,7 @@ fun CallOverlay(accessToken: String) {
 private fun CallBackdrop(content: @Composable () -> Unit) {
     Box(
         Modifier.fillMaxSize()
-            .background(Brush.verticalGradient(listOf(Color(0xFF0B141A), Color(0xFF12262B), Color(0xFF0B141A))))
+            .background(SolidColor(Color(0xFF14110F)))
             .clickable(enabled = true, onClick = {}),
         content = { content() }
     )
@@ -153,7 +155,7 @@ private fun PulsingAvatar(name: String, pulsing: Boolean) {
         )
         Box(
             Modifier.size(112.dp).clip(CircleShape)
-                .background(Brush.linearGradient(listOf(Color(0xFF2F6F5B), Color(0xFF1B3A33))))
+                .background(SolidColor(Color(0xFF8A4A33)))
                 .border(1.dp, Color.White.copy(alpha = 0.25f), CircleShape),
             contentAlignment = Alignment.Center
         ) {
@@ -203,7 +205,7 @@ private fun IncomingCallScreen(call: ActiveCall, onAccept: () -> Unit, onDecline
 }
 
 @Composable
-private fun LiveVideo(room: Room, track: VideoTrack?, modifier: Modifier, mirror: Boolean = false) {
+internal fun LiveVideo(room: Room, track: VideoTrack?, modifier: Modifier, mirror: Boolean = false) {
     var view by remember { mutableStateOf<TextureViewRenderer?>(null) }
     AndroidView(
         factory = { ctx ->
@@ -239,6 +241,31 @@ private fun InCallScreen(accessToken: String, call: ActiveCall, onClose: () -> U
     var remoteVideo by remember { mutableStateOf<VideoTrack?>(null) }
     var localVideo by remember { mutableStateOf<VideoTrack?>(null) }
     var seconds by remember { mutableStateOf(0) }
+    val effects = remember { CallEffects(context, context as? androidx.lifecycle.LifecycleOwner) }
+    val backdrops = remember { builtinBackdrops() }
+    var customBackdrop by remember { mutableStateOf<CallEffect.Backdrop?>(null) }
+    var effectTrayOpen by remember { mutableStateOf(false) }
+    var activeEffect by remember { mutableStateOf<CallEffect>(CallEffect.None) }
+    var effectNotice by remember { mutableStateOf("") }
+    val galleryPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) {
+            val bmp = runCatching {
+                context.contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it) }
+            }.getOrNull()
+            if (bmp != null) customBackdrop = CallEffect.Backdrop("Foto saya", bmp)
+        }
+    }
+    fun chooseEffect(effect: CallEffect) {
+        scope.launch {
+            val t = effects.apply(room, effect)
+            if (t == null && effect !is CallEffect.None) {
+                effectNotice = "Efek tidak tersedia di perangkat ini."
+            } else {
+                activeEffect = effect
+                if (t != null) { localVideo = t; camOn = true }
+            }
+        }
+    }
 
     val needed = remember(call.video) {
         if (call.video) arrayOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.CAMERA)
@@ -266,7 +293,7 @@ private fun InCallScreen(accessToken: String, call: ActiveCall, onClose: () -> U
     }
 
     DisposableEffect(Unit) {
-        onDispose { runCatching { room.disconnect() }; runCatching { room.release() } }
+        onDispose { effects.release(); runCatching { room.disconnect() }; runCatching { room.release() } }
     }
 
     LaunchedEffect(Unit) {
@@ -373,6 +400,33 @@ private fun InCallScreen(accessToken: String, call: ActiveCall, onClose: () -> U
                             .border(1.dp, Color.White.copy(alpha = 0.3f), RoundedCornerShape(16.dp))
                     ) { LiveVideo(room, localVideo, Modifier.fillMaxSize(), mirror = true) }
                 }
+                if (effectTrayOpen && call.video) {
+                    Column(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Color.Black.copy(alpha = 0.45f)).padding(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        if (effectNotice.isNotBlank()) Text(effectNotice, color = Color.White, fontSize = 12.sp)
+                        androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            val all = listOf<CallEffect>(CallEffect.None, CallEffect.Blur) + backdrops + listOfNotNull(customBackdrop)
+                            items(all.size) { i ->
+                                val e = all[i]
+                                val on = activeEffect === e
+                                Box(
+                                    Modifier.clip(RoundedCornerShape(50))
+                                        .background(if (on) CallMint else Color.White.copy(alpha = 0.16f))
+                                        .clickable { chooseEffect(e) }
+                                        .padding(horizontal = 14.dp, vertical = 9.dp)
+                                ) { Text(e.label, color = if (on) Color.Black else Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
+                            }
+                            item {
+                                Box(
+                                    Modifier.clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.16f))
+                                        .clickable { galleryPicker.launch("image/*") }.padding(horizontal = 14.dp, vertical = 9.dp)
+                                ) { Text("+ Foto", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
+                            }
+                        }
+                    }
+                }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                     RoundAction(
                         if (micOn) Icons.Rounded.Mic else Icons.Rounded.MicOff,
@@ -392,10 +446,20 @@ private fun InCallScreen(accessToken: String, call: ActiveCall, onClose: () -> U
                         ) {
                             if (connected) scope.launch {
                                 camOn = !camOn
-                                runCatching { room.localParticipant.setCameraEnabled(camOn) }
-                                localVideo = room.localParticipant.getTrackPublication(Track.Source.CAMERA)?.track as? VideoTrack
+                                if (activeEffect !is CallEffect.None) {
+                                    if (camOn) localVideo = effects.apply(room, activeEffect) else { effects.stopTrack(room); localVideo = null }
+                                } else {
+                                    runCatching { room.localParticipant.setCameraEnabled(camOn) }
+                                    localVideo = room.localParticipant.getTrackPublication(Track.Source.CAMERA)?.track as? VideoTrack
+                                }
                             }
                         }
+                    }
+                    if (call.video) {
+                        RoundAction(
+                            Icons.Rounded.AutoAwesome, "Efek",
+                            if (effectTrayOpen || activeEffect !is CallEffect.None) CallMint.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.18f)
+                        ) { if (connected) effectTrayOpen = !effectTrayOpen }
                     }
                     RoundAction(Icons.Rounded.CallEnd, "Akhiri", CallRed) { hangUp("Panggilan berakhir") }
                 }

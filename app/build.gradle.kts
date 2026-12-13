@@ -89,6 +89,9 @@ dependencies {
     implementation("com.posthog:posthog-android:3.+")
     // Managed WebRTC media engine for voice and video calls.
     implementation("io.livekit:livekit-android:2.30.0")
+    // Background blur / virtual background for video calls and live streams (ML Kit selfie segmentation + CameraX).
+    implementation("io.livekit:livekit-android-camerax:2.30.0")
+    implementation("io.livekit:livekit-android-track-processors:2.30.0")
 
     testImplementation("junit:junit:4.13.2")
 

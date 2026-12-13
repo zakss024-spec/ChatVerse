@@ -143,15 +143,11 @@ import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.activity.compose.BackHandler
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
@@ -541,23 +537,36 @@ private fun AuthGate() {
         return
     }
 
-    Box(Modifier.fillMaxSize().background(Color(0xFF0A0C0D))) {
+    var errorTick by remember { mutableStateOf(0) }
+    LaunchedEffect(Unit) {
+        LoginSounds.warmUp(context)
+    }
+    LoginMusicEffect(context)
+    LaunchedEffect(message) {
+        if (message.isNotBlank()) {
+            errorTick++
+            LoginSounds.play(context, R.raw.login_error, 0.7f)
+        }
+    }
+    val shake = rememberShake(errorTick)
+    Box(Modifier.fillMaxSize().background(Color(0xFF12100F))) {
+        DriftingRings(color = Mint)
         Column(
             modifier = Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState())
                 .padding(start = 24.dp, end = 24.dp, top = 26.dp, bottom = 92.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            BrandMark(76.dp)
+            Box(rememberLogoMotion()) { BrandMark(76.dp) }
             Spacer(Modifier.height(18.dp))
-            Text("ChatVerse", color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.8).sp)
+            HangingTitle(accent = Mint)
             Spacer(Modifier.height(30.dp))
             Column(
-                modifier = Modifier.fillMaxWidth().animateContentSize().clip(RoundedCornerShape(30.dp))
-                    .background(Brush.linearGradient(listOf(Color(0x26FFFFFF), Color(0x0FFFFFFF), Color(0x1AFFFFFF))))
+                modifier = Modifier.then(rememberEntrance(300)).then(shake).fillMaxWidth().animateContentSize().clip(RoundedCornerShape(30.dp))
+                    .background(Color(0x14FFFFFF))
                     .border(
                         0.8.dp,
-                        Brush.linearGradient(listOf(Color(0x80FFFFFF), Color(0x22FFFFFF), Color(0x55FFFFFF))),
+                        Color(0x33FFFFFF),
                         RoundedCornerShape(30.dp)
                     )
                     .padding(22.dp),
@@ -665,6 +674,7 @@ private fun AuthGate() {
                                                     restoredSession = StoredSession(token, refreshToken)
                                                     accessToken = token
                                                     showWelcomeIntro = true
+                                                    LoginSounds.play(context, R.raw.login_success)
                                                     ChatVerseAnalytics.capture(if (isRegister) "account_registered" else "account_login_succeeded")
                                                 } catch (_: Exception) {
                                                     message = "Sesi tidak dapat disimpan dengan aman. Coba lagi."
@@ -696,7 +706,7 @@ private fun AuthGate() {
                     Text(if (busy) "Menghubungkan..." else if (isRegister) "Buat akun" else "Masuk",
                         fontWeight = FontWeight.Bold, fontSize = 15.sp)
                 }
-                TextButton(onClick = { isRegister = !isRegister; message = ""; confirmPassword = "" },
+                TextButton(onClick = { LoginSounds.play(context, R.raw.ui_tap, 0.5f); isRegister = !isRegister; message = ""; confirmPassword = "" },
                     modifier = Modifier.align(Alignment.CenterHorizontally)) {
                     Text(if (isRegister) "Sudah punya akun? Masuk" else "Belum punya akun? Daftar",
                         color = Cyan, fontSize = 13.sp)
@@ -729,33 +739,15 @@ private fun DeveloperTikTokLinks(modifier: Modifier = Modifier) {
                     .height(72.dp)
                     .shadow(13.dp, glassShape, clip = false, ambientColor = Mint.copy(alpha = 0.16f), spotColor = Color.Black.copy(alpha = 0.48f))
                     .clip(glassShape)
-                    .background(
-                        Brush.linearGradient(
-                            colors = listOf(
-                                Color(0xD936514A),
-                                Color(0xC51B302A),
-                                Color(0xD00D1715)
-                            )
-                        )
-                    )
-                    .border(
-                        1.dp,
-                        Brush.linearGradient(
-                            colors = listOf(
-                                Color.White.copy(alpha = 0.42f),
-                                Mint.copy(alpha = 0.42f),
-                                Color.White.copy(alpha = 0.08f)
-                            )
-                        ),
-                        glassShape
-                    )
+                    .background(Color(0xCC2A2522))
+                    .border(1.dp, Color.White.copy(alpha = 0.16f), glassShape)
                     .clickable { openTikTokProfile(context, username) },
                 contentAlignment = Alignment.Center
             ) {
                 Box(Modifier.fillMaxSize()) {
                     Box(
                         Modifier.fillMaxWidth().height(1.dp).align(Alignment.TopCenter)
-                            .background(Brush.horizontalGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.62f), Mint.copy(alpha = 0.45f), Color.Transparent)))
+                            .background(Color.White.copy(alpha = 0.22f))
                     )
                     Column(
                         modifier = Modifier.align(Alignment.Center).padding(horizontal = 3.dp),
@@ -764,11 +756,7 @@ private fun DeveloperTikTokLinks(modifier: Modifier = Modifier) {
                     ) {
                         Box(
                             Modifier.size(24.dp).clip(CircleShape)
-                                .background(
-                                    Brush.linearGradient(
-                                        listOf(Color.White.copy(alpha = 0.22f), Mint.copy(alpha = 0.18f), Color.Black.copy(alpha = 0.12f))
-                                    )
-                                )
+                                .background(Color.White.copy(alpha = 0.12f))
                                 .border(0.8.dp, Color.White.copy(alpha = 0.28f), CircleShape),
                             contentAlignment = Alignment.Center
                         ) {
@@ -780,7 +768,7 @@ private fun DeveloperTikTokLinks(modifier: Modifier = Modifier) {
                             )
                         }
                         Text(name, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.8.sp, maxLines = 1)
-                        Text("@$username", color = Color(0xFFD0E4DC), fontSize = 8.sp, maxLines = 1)
+                        Text("@$username", color = Color(0xFFD9D2C8), fontSize = 8.sp, maxLines = 1)
                     }
                     Text(
                         "TIKTOK",
@@ -811,25 +799,25 @@ private fun openTikTokProfile(context: Context, username: String) {
     }
 }
 
-private val Night = Color(0xFF000000)
-private val Panel: Color
-    get() = if (LiquidGlassState.enabled) Color(0xE62B2B2B) else Color(0xFF101214)
-private object AppearanceState {
-    var background by mutableStateOf(Color(0xFF000000))
+internal val Night = Color(0xFF000000)
+internal val Panel: Color
+    get() = if (LiquidGlassState.enabled) Color(0xE6262220) else Color(0xFF1B1917)
+internal object AppearanceState {
+    var background by mutableStateOf(Color(0xFF12100F))
 }
-private object LiquidGlassState {
+internal object LiquidGlassState {
     var enabled by mutableStateOf(false)
 }
 private fun applyLiquidGlassPalette(context: Context, enabled: Boolean) {
     LiquidGlassState.enabled = enabled
     if (enabled) {
         // Secret appearance: near-black canvas, charcoal surfaces, lavender active controls.
-        AppearanceState.background = Color(0xFF101010)
-        AccentThemeState.accent = Color(0xFFD9B8F5)
+        AppearanceState.background = Color(0xFF14110F)
+        AccentThemeState.accent = Color(0xFFE0794F)
     } else {
         // Original standard ChatVerse palette remains unchanged.
-        AppearanceState.background = Color(0xFF000000)
-        AccentThemeState.accent = Color(0xFF68E5C1)
+        AppearanceState.background = Color(0xFF12100F)
+        AccentThemeState.accent = Color(0xFFE0794F)
     }
     context.getSharedPreferences("chatverse_theme", Context.MODE_PRIVATE)
         .edit()
@@ -854,17 +842,17 @@ private fun applyBackgroundColor(context: Context, color: Color) {
     context.getSharedPreferences("chatverse_theme", Context.MODE_PRIVATE)
         .edit().putString("background_hex", accentColorHex(color)).apply()
 }
-private object AccentThemeState {
-    var accent by mutableStateOf(Color(0xFF68E5C1))
+internal object AccentThemeState {
+    var accent by mutableStateOf(Color(0xFFE0794F))
     val onAccent: Color
         get() {
             val luminance = accent.red * 0.2126f + accent.green * 0.7152f + accent.blue * 0.0722f
             return if (luminance > 0.52f) Night else Color.White
         }
 }
-private val Mint: Color get() = AccentThemeState.accent
-private val Cyan = Color(0xFF69CBE8)
-private val Muted = Color(0xFF8FA5AA)
+internal val Mint: Color get() = AccentThemeState.accent
+internal val Cyan = Color(0xFFD8B26A)
+internal val Muted = Color(0xFF9B958C)
 
 private fun parseAccentColor(value: String): Color? {
     val normalized = value.trim().let { if (it.startsWith("#")) it else "#$it" }
@@ -897,22 +885,37 @@ class MainActivity : ComponentActivity() {
         val themePrefs = getSharedPreferences("chatverse_theme", Context.MODE_PRIVATE)
         LiquidGlassState.enabled = themePrefs.getBoolean("liquid_glass_enabled", false)
         if (LiquidGlassState.enabled) {
-            AppearanceState.background = Color(0xFF101010)
-            AccentThemeState.accent = Color(0xFFD9B8F5)
+            AppearanceState.background = Color(0xFF14110F)
+            AccentThemeState.accent = Color(0xFFE0794F)
         } else {
             themePrefs.getString("accent_hex", null)?.let { parseAccentColor(it)?.let { color -> AccentThemeState.accent = color } }
         }
         if (LiquidGlassState.enabled) {
-            AppearanceState.background = Color(0xFF101010)
-            AccentThemeState.accent = Color(0xFFD9B8F5)
+            AppearanceState.background = Color(0xFF14110F)
+            AccentThemeState.accent = Color(0xFFE0794F)
         } else if (!themePrefs.getBoolean("black_glass_default_v1", false)) {
-            AppearanceState.background = Color(0xFF000000)
+            AppearanceState.background = Color(0xFF12100F)
             themePrefs.edit()
-                .putString("background_hex", "#000000")
+                .putString("background_hex", "#12100F")
                 .putBoolean("black_glass_default_v1", true)
                 .apply()
         } else {
             themePrefs.getString("background_hex", null)?.let { parseAccentColor(it)?.let { color -> AppearanceState.background = color } }
+        }
+        if (!themePrefs.getBoolean("warm_mineral_v070", false)) {
+            // v0.7.0 palette: move people still on the old mint/lavender defaults to the new look,
+            // but keep any colour they picked themselves.
+            val oldDefaults = setOf("#68E5C1", "#D9B8F5")
+            val saved = themePrefs.getString("accent_hex", null)?.uppercase()
+            if (saved == null || saved in oldDefaults) {
+                AccentThemeState.accent = Color(0xFFE0794F)
+                AppearanceState.background = Color(0xFF14110F).takeIf { LiquidGlassState.enabled } ?: Color(0xFF12100F)
+                themePrefs.edit()
+                    .putString("accent_hex", accentColorHex(AccentThemeState.accent))
+                    .putString("background_hex", accentColorHex(AppearanceState.background))
+                    .apply()
+            }
+            themePrefs.edit().putBoolean("warm_mineral_v070", true).apply()
         }
         setContent {
             MaterialTheme(
@@ -1133,7 +1136,7 @@ private fun Header(onProfileClick: () -> Unit, modifier: Modifier = Modifier, gl
         }
         Box(
             modifier = Modifier.size(40.dp).clip(CircleShape)
-                .background(if (LiquidGlassState.enabled) Color(0x663C6A55) else Color(0xFF202C33))
+                .background(if (LiquidGlassState.enabled) Color(0x663C6A55) else Color(0xFF262220))
                 .border(1.dp, Color.White.copy(alpha = 0.06f), CircleShape)
                 .clickable(onClick = onProfileClick),
             contentAlignment = Alignment.Center
@@ -1886,7 +1889,7 @@ private fun DirectChatScreen(accessToken: String, conversationId: String, title:
                         .clip(RoundedCornerShape(topStart = 17.dp, topEnd = 17.dp, bottomStart = if (mine) 17.dp else 4.dp, bottomEnd = if (mine) 4.dp else 17.dp))
                         .background(
                             if (item.mediaPath.isNotBlank() && isStickerPath(item.mediaPath)) Color.Transparent
-                            else if (mine) Color(0xFF005C4B) else Color(0xFF202C33)
+                            else if (mine) Color(0xFF4A2E22) else Color(0xFF262220)
                         )
                         .pointerInput(item.id, item.isDeleted) {
                             if (item.isDeleted) return@pointerInput
@@ -2231,7 +2234,7 @@ private fun ChatRow(chat: ChatItem) {
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(20.dp))
-            .background(Brush.linearGradient(listOf(Color(0xCC1B3036), Color(0xAA122329))))
+            .background(Color(0xFF24201D))
             .clickable { }
             .padding(horizontal = 14.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -2240,7 +2243,7 @@ private fun ChatRow(chat: ChatItem) {
             modifier = Modifier
                 .size(50.dp)
                 .clip(CircleShape)
-                .background(Brush.linearGradient(listOf(Color(0xFF28665E), Color(0xFF24506A)))),
+                .background(Color(0xFF8A4A33)),
             contentAlignment = Alignment.Center
         ) {
             Text(chat.initial, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
@@ -2574,7 +2577,7 @@ private fun GroupChatScreen(accessToken: String, conversationId: String, title: 
     ) {
         Box(
             Modifier.size(44.dp).clip(CircleShape)
-                .background(Brush.verticalGradient(listOf(Color(0xFF3A6F62), Color(0xFF244A41)))),
+                .background(Color(0xFF6B4636)),
             contentAlignment = Alignment.Center
         ) {
             Text(groupTitle.firstOrNull()?.uppercase() ?: "G", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
@@ -2876,7 +2879,7 @@ private fun GroupChatScreen(accessToken: String, conversationId: String, title: 
                         modifier = Modifier
                             .widthIn(max = 300.dp)
                             .clip(RoundedCornerShape(topStart = 17.dp, topEnd = 17.dp, bottomStart = if (mine) 17.dp else 4.dp, bottomEnd = if (mine) 4.dp else 17.dp))
-                            .background(if (isSticker) Color.Transparent else if (mine) Color(0xFF005C4B) else Color(0xFF202C33))
+                            .background(if (isSticker) Color.Transparent else if (mine) Color(0xFF4A2E22) else Color(0xFF262220))
                             .padding(horizontal = 12.dp, vertical = 7.dp)
                     ) {
                         if (!mine && !sameAsOlder) {
@@ -3079,7 +3082,7 @@ private fun AnimatedSendButton(enabled: Boolean, sending: Boolean, onClick: () -
     }
 }
 
-private data class StoryItem(val id:String,val userId:String,val type:String,val text:String,val caption:String,val audience:String,val mediaPath:String,val expiresAt:String,val createdAt:String="")
+private data class StoryItem(val id:String,val userId:String,val type:String,val text:String,val caption:String,val audience:String,val mediaPath:String,val expiresAt:String,val createdAt:String="",val musicPath:String="",val musicTitle:String="")
 
 @Composable
 private fun UpdatesScreen(accessToken:String) {
@@ -3091,6 +3094,18 @@ private fun UpdatesScreen(accessToken:String) {
     var caption by remember { mutableStateOf("") }
     var audience by remember { mutableStateOf("everyone") }
     var composeText by remember { mutableStateOf(false) }
+    var draftMusic by remember { mutableStateOf<StoryMusic?>(null) }
+    var musicPickerOpen by remember { mutableStateOf(false) }
+    var liveList by remember { mutableStateOf(listOf<com.chatverse.app.ui.live.LiveStream>()) }
+    var liveRoom by remember { mutableStateOf<Triple<String, String, Boolean>?>(null) }
+    var liveTitleOpen by remember { mutableStateOf(false) }
+    var liveTitle by remember { mutableStateOf("") }
+    LaunchedEffect(accessToken, liveRoom) {
+        while (true) {
+            liveList = com.chatverse.app.ui.live.LiveApi.listActive(accessToken)
+            kotlinx.coroutines.delay(15000)
+        }
+    }
     var friendsOpen by remember { mutableStateOf(false) }
     var closeFriends by remember { mutableStateOf(listOf<Pair<String,String>>()) }
     var friendQuery by remember { mutableStateOf("") }
@@ -3113,10 +3128,10 @@ private fun UpdatesScreen(accessToken:String) {
             if(u.first !in 200..299){status="Sesi perlu diperbarui.";return}
             myId=JSONObject(u.second).optString("id")
             val now=java.time.Instant.now().toString()
-            val r=supabaseCall("/rest/v1/stories?expires_at=gt.${URLEncoder.encode(now,"UTF-8")}&select=id,user_id,story_type,text_content,caption,audience,media_path,expires_at,created_at&order=created_at.desc&limit=100",accessToken)
+            val r=supabaseCall("/rest/v1/stories?expires_at=gt.${URLEncoder.encode(now,"UTF-8")}&select=id,user_id,story_type,text_content,caption,audience,media_path,expires_at,created_at,music_path,music_title&order=created_at.desc&limit=100",accessToken)
             if(r.first !in 200..299){status="Stories gagal dimuat (${r.first}).";return}
             val a=org.json.JSONArray(r.second)
-            stories=(0 until a.length()).map { i -> val x=a.getJSONObject(i); StoryItem(x.optString("id"),x.optString("user_id"),x.optString("story_type"),x.optString("text_content"),x.optString("caption"),x.optString("audience"),x.optString("media_path").let{if(it=="null")"" else it},x.optString("expires_at"),x.optString("created_at")) }
+            stories=(0 until a.length()).map { i -> val x=a.getJSONObject(i); StoryItem(x.optString("id"),x.optString("user_id"),x.optString("story_type"),x.optString("text_content"),x.optString("caption"),x.optString("audience"),x.optString("media_path").let{if(it=="null")"" else it},x.optString("expires_at"),x.optString("created_at"),x.optString("music_path").let{if(it=="null")"" else it},x.optString("music_title").let{if(it=="null")"" else it}) }
             val authorIds=(stories.map{it.userId}+myId).filter{it.isNotBlank()}.distinct()
             if(authorIds.isNotEmpty()){
                 val pr=supabaseCall("/rest/v1/profiles?id=in.(${authorIds.joinToString(",")})&select=id,username,display_name,avatar_url",accessToken)
@@ -3145,6 +3160,29 @@ private fun UpdatesScreen(accessToken:String) {
         }catch(_:Exception){status="Koneksi bermasalah."}
     }
 
+    // Uploads the chosen music (if any) and returns (music_path, music_title) for the stories row.
+    suspend fun prepareMusic(storyId: String): Pair<String, String>? {
+        val m = draftMusic ?: return null
+        m.builtinKey()?.let { return it to m.title }
+        val uri = m.uri ?: return null
+        val mime = context.contentResolver.getType(uri).orEmpty().let { if (it.startsWith("audio/")) it else "audio/mpeg" }
+        val ext = when (mime) { "audio/mp4", "audio/x-m4a" -> "m4a"; "audio/aac" -> "aac"; "audio/ogg" -> "ogg"; "audio/wav", "audio/x-wav" -> "wav"; else -> "mp3" }
+        val bytes = withContext(Dispatchers.IO) {
+            context.contentResolver.openInputStream(uri)?.use { it.readBytes().takeIf { b -> b.size <= 8 * 1024 * 1024 } }
+        } ?: return null
+        val path = "$myId/$storyId/music.$ext"
+        val ok = withContext(Dispatchers.IO) {
+            val request = Request.Builder()
+                .url(BuildConfig.SUPABASE_URL + "/storage/v1/object/story-media/" + path)
+                .addHeader("apikey", BuildConfig.SUPABASE_PUBLISHABLE_KEY)
+                .addHeader("Authorization", "Bearer $accessToken")
+                .addHeader("Content-Type", mime)
+                .post(bytes.toRequestBody(mime.toMediaType()))
+                .build()
+            runCatching { httpClient.newCall(request).execute().use { it.isSuccessful } }.getOrDefault(false)
+        }
+        return if (ok) path to m.title else null
+    }
     val uploadStoryMedia: (Uri, String) -> Unit = { uri, type ->
         scope.launch {
             busy = true
@@ -3180,9 +3218,12 @@ private fun UpdatesScreen(accessToken:String) {
                         val storyId = java.util.UUID.randomUUID().toString()
                         val extension = when (mime) { "image/jpeg" -> "jpg"; "image/png" -> "png"; "image/webp" -> "webp"; else -> "mp4" }
                         val path = "$myId/$storyId/media.$extension"
-                        val record = supabaseCall("/rest/v1/stories", accessToken, "POST",
-                            JSONObject().put("id",storyId).put("user_id",myId).put("story_type",type)
-                                .put("text_content","").put("caption",caption.trim()).put("audience",audience).put("media_path",path))
+                        val music = prepareMusic(storyId)
+                        if (draftMusic != null && music == null) status = "Musik tidak bisa diunggah (maks. 8 MB), status dikirim tanpa musik."
+                        val row = JSONObject().put("id",storyId).put("user_id",myId).put("story_type",type)
+                            .put("text_content","").put("caption",caption.trim()).put("audience",audience).put("media_path",path)
+                        if (music != null) row.put("music_path",music.first).put("music_title",music.second)
+                        val record = supabaseCall("/rest/v1/stories", accessToken, "POST", row)
                         if (record.first !in 200..299) {
                             status = "Data Story gagal dibuat (${record.first})."
                         } else {
@@ -3198,6 +3239,7 @@ private fun UpdatesScreen(accessToken:String) {
                             }
                             if (uploaded) {
                                 caption = ""
+                                draftMusic = null
                                 reload()
                                 status = "Story media berhasil diunggah dan berlaku 24 jam."
                             } else {
@@ -3216,6 +3258,38 @@ private fun UpdatesScreen(accessToken:String) {
     }
     val videoPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) uploadStoryMedia(uri,"video")
+    }
+    val liveCapture = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val uri = result.data?.data
+        if (result.resultCode == android.app.Activity.RESULT_OK && uri != null) uploadStoryMedia(uri, "live")
+    }
+    liveRoom?.let { (id, host, _) ->
+        com.chatverse.app.ui.live.LiveRoomDialog(accessToken, id, host, onClose = { liveRoom = null })
+    }
+    if (liveTitleOpen) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { liveTitleOpen = false },
+            containerColor = Color(0xFF1E1B19),
+            title = { Text("Mulai Live", color = Color.White) },
+            text = {
+                OutlinedTextField(value = liveTitle, onValueChange = { liveTitle = it.take(80) },
+                    label = { Text("Judul live (opsional)") }, singleLine = true)
+            },
+            confirmButton = {
+                Button(onClick = {
+                    liveTitleOpen = false
+                    scope.launch {
+                        val id = com.chatverse.app.ui.live.LiveApi.create(accessToken, liveTitle.trim())
+                        if (id == null) status = "Live gagal dimulai. Coba lagi."
+                        else { liveTitle = ""; liveRoom = Triple(id, "Kamu", true) }
+                    }
+                }) { Text("Mulai") }
+            },
+            dismissButton = { TextButton(onClick = { liveTitleOpen = false }) { Text("Batal", color = Muted) } }
+        )
+    }
+    if (musicPickerOpen) {
+        MusicPickerDialog(selected = draftMusic, onPick = { draftMusic = it; musicPickerOpen = false }, onDismiss = { musicPickerOpen = false })
     }
 
     LaunchedEffect(accessToken){reload()}
@@ -3291,7 +3365,7 @@ private fun UpdatesScreen(accessToken:String) {
                 Column(Modifier.weight(1f)) {
                     Text(profile?.first.orEmpty().ifBlank { "Pengguna" }, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, maxLines = 1)
                     Text(
-                        (if (authorStories.size > 1) "${authorStories.size} cerita" else if (authorStories.first().type == "video") "Video" else if (authorStories.first().type == "image") "Foto" else "Teks") + " \u2022 " + storyAgo(authorStories.maxOf { it.createdAt }),
+                        (if (authorStories.size > 1) "${authorStories.size} cerita" else if (authorStories.first().type == "video") "Video" else if (authorStories.first().type == "live") "Foto Live" else if (authorStories.first().type == "image") "Foto" else "Teks") + " \u2022 " + storyAgo(authorStories.maxOf { it.createdAt }),
                         color = Color(0xFF8E8E93), fontSize = 14.sp
                     )
                 }
@@ -3302,18 +3376,53 @@ private fun UpdatesScreen(accessToken:String) {
             Text("Belum ada cerita aktif.", color = Color(0xFF8E8E93), fontSize = 14.sp, modifier = Modifier.padding(start = 6.dp, top = 12.dp))
         }
         Text(status, color = Color(0xFF8E8E93), fontSize = 12.sp, modifier = Modifier.padding(start = 6.dp))
+        Text("LIVE",color=Color(0xFF8E8E93),fontSize=12.sp,fontWeight=FontWeight.Medium,letterSpacing=0.6.sp,modifier=Modifier.padding(start=6.dp,top=10.dp))
+        if (liveList.isEmpty()) {
+            Text("Belum ada yang live sekarang.", color = Color(0xFF8E8E93), fontSize = 14.sp, modifier = Modifier.padding(start = 6.dp))
+        }
+        liveList.forEach { stream ->
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.06f))
+                    .clickable { liveRoom = Triple(stream.id, stream.hostName, stream.hostId == myId) }.padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("LIVE", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.clip(RoundedCornerShape(50)).background(Color(0xFFD64545)).padding(horizontal = 8.dp, vertical = 3.dp))
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(stream.hostName, color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    if (stream.title.isNotBlank()) Text(stream.title, color = Muted, fontSize = 13.sp, maxLines = 1)
+                }
+                Text(if (stream.hostId == myId) "Lanjut" else "Tonton", color = Mint, fontWeight = FontWeight.SemiBold)
+            }
+        }
+        Button(onClick = { liveTitleOpen = true }, modifier = Modifier.fillMaxWidth()) { Text("Mulai Live") }
         Text("TAMBAH STATUS",color=Color(0xFF8E8E93),fontSize=12.sp,fontWeight=FontWeight.Medium,letterSpacing=0.6.sp,modifier=Modifier.padding(start=6.dp,top=14.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             StatusActionTile("Teks", Icons.Rounded.Edit, composeText, Modifier.weight(1f)) { composeText = !composeText }
             StatusActionTile("Foto", Icons.Rounded.Image, false, Modifier.weight(1f)) { if (!busy) imagePicker.launch("image/*") }
             StatusActionTile("Video", Icons.Rounded.Videocam, false, Modifier.weight(1f)) { if (!busy) videoPicker.launch("video/mp4") }
         }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            StatusActionTile("Foto Live", Icons.Rounded.Videocam, false, Modifier.weight(1f)) {
+                if (!busy) {
+                    val intent = android.content.Intent(android.provider.MediaStore.ACTION_VIDEO_CAPTURE)
+                        .putExtra(android.provider.MediaStore.EXTRA_DURATION_LIMIT, 3)
+                        .putExtra(android.provider.MediaStore.EXTRA_VIDEO_QUALITY, 0)
+                    runCatching { liveCapture.launch(intent) }.onFailure { status = "Kamera tidak tersedia." }
+                }
+            }
+            StatusActionTile(draftMusic?.let { "♪ " + it.title.take(10) } ?: "Musik", Icons.Rounded.MusicNote, draftMusic != null, Modifier.weight(1f)) { musicPickerOpen = true }
+        }
+        if (draftMusic != null) {
+            Text("Musik \"${draftMusic!!.title}\" akan dipasang di status berikutnya.", color = Mint, fontSize = 11.sp, modifier = Modifier.padding(start = 6.dp))
+        }
         Text("Foto dan video maks. 20 MB. Status hilang setelah 24 jam.",color=Muted,fontSize=11.sp,modifier=Modifier.padding(start=6.dp))
         if (composeText) {
         OutlinedTextField(value=draft,onValueChange={draft=it.take(2000)},label={Text("Tulis Story (maks. 2000)")},modifier=Modifier.fillMaxWidth(),minLines=2)
         OutlinedTextField(value=caption,onValueChange={caption=it.take(500)},label={Text("Caption opsional")},modifier=Modifier.fillMaxWidth())
         TextButton(onClick={audience=if(audience=="everyone")"close_friends" else "everyone"}){Text(if(audience=="everyone")"Audiens: Semua pengguna" else "Audiens: Close Friends",color=Cyan)}
-        Button(enabled=draft.isNotBlank()&&!busy,modifier=Modifier.fillMaxWidth(),onClick={scope.launch{busy=true;try{val r=supabaseCall("/rest/v1/stories",accessToken,"POST",JSONObject().put("user_id",myId).put("story_type","text").put("text_content",draft.trim()).put("caption",caption.trim()).put("audience",audience));if(r.first in 200..299){ChatVerseAnalytics.capture("story_published");draft="";caption="";reload();status="Story diterbitkan; berlaku 24 jam."}else status="Gagal membuat Story (${r.first})."}finally{busy=false}}}){Text(if(busy)"Menerbitkan..." else "Terbitkan Story")}
+        Button(enabled=draft.isNotBlank()&&!busy,modifier=Modifier.fillMaxWidth(),onClick={scope.launch{busy=true;try{val sid=java.util.UUID.randomUUID().toString();val music=prepareMusic(sid);val row=JSONObject().put("id",sid).put("user_id",myId).put("story_type","text").put("text_content",draft.trim()).put("caption",caption.trim()).put("audience",audience);if(music!=null)row.put("music_path",music.first).put("music_title",music.second);val r=supabaseCall("/rest/v1/stories",accessToken,"POST",row);if(r.first in 200..299){ChatVerseAnalytics.capture("story_published");draft="";caption="";draftMusic=null;reload();status="Story diterbitkan; berlaku 24 jam."}else status="Gagal membuat Story (${r.first})."}finally{busy=false}}}){Text(if(busy)"Menerbitkan..." else "Terbitkan Story")}
         }
         Row(
             Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.07f))
@@ -3763,7 +3872,7 @@ private fun CommunitiesScreen(accessToken: String) {
             ) {
                 Box(
                     Modifier.size(52.dp).clip(RoundedCornerShape(15.dp))
-                        .background(Brush.verticalGradient(listOf(Color(0xFF3A6F62), Color(0xFF244A41)))),
+                        .background(Color(0xFF6B4636)),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(community.name.firstOrNull()?.uppercase() ?: "?", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.SemiBold)
@@ -4178,7 +4287,7 @@ private fun AccentThemeSection() {
     var customHex by remember { mutableStateOf(accentColorHex(Mint)) }
     var feedback by remember { mutableStateOf("") }
     val presets = listOf(
-        "Emerald" to Color(0xFF68E5C1),
+        "Emerald" to Color(0xFFE0794F),
         "Neon" to Color(0xFF39FF14),
         "Cyan" to Color(0xFF00D5FF),
         "Ocean" to Color(0xFF168BFF),
@@ -4386,7 +4495,7 @@ private fun GlassPanelSurface(content: @Composable () -> Unit) {
 private fun Modifier.glassPanel(shape: RoundedCornerShape): Modifier = this
     .clip(shape)
     .background(
-        if (LiquidGlassState.enabled) Color(0xF02A2A2C) else Color(0xFF1F2C34)
+        if (LiquidGlassState.enabled) Color(0xF02A2A2C) else Color(0xFF262220)
     )
     .border(
         width = 1.dp,
@@ -4521,7 +4630,7 @@ private fun AvatarCircle(url: String, label: String, size: androidx.compose.ui.u
     }
     Box(
         modifier.size(size).clip(CircleShape)
-            .background(Brush.verticalGradient(listOf(Color(0xFF8E9AA3), Color(0xFF5E6B74)))),
+            .background(Color(0xFF5E5852)),
         contentAlignment = Alignment.Center
     ) {
         val photo = bitmap
@@ -4650,11 +4759,11 @@ private fun storyAgo(iso: String): String {
 }
 
 private val storyGradients = listOf(
-    listOf(Color(0xFF1FE0B0), Color(0xFF3E7BFA)),
-    listOf(Color(0xFF7A4DFF), Color(0xFFE040A0)),
-    listOf(Color(0xFFFF8A3D), Color(0xFFE63E6D)),
-    listOf(Color(0xFF16A085), Color(0xFF2C3E50)),
-    listOf(Color(0xFF3E4AFA), Color(0xFF8E2DE2))
+    listOf(Color(0xFFB4532F)),
+    listOf(Color(0xFF4F6B4A)),
+    listOf(Color(0xFF8A6A2F)),
+    listOf(Color(0xFF3F4F5C)),
+    listOf(Color(0xFF6E3F4A))
 )
 
 /** Full-screen story player: progress bars, tap to skip, hold to pause, reactions, replies and viewers. */
@@ -4782,7 +4891,7 @@ private fun StoryViewer(
                 val gradient = storyGradients[kotlin.math.abs(story.id.hashCode()) % storyGradients.size]
                 when {
                     story.mediaPath.isBlank() -> Box(
-                        Modifier.fillMaxSize().background(Brush.linearGradient(gradient)),
+                        Modifier.fillMaxSize().background(androidx.compose.ui.graphics.SolidColor(gradient.first())),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
@@ -4803,6 +4912,23 @@ private fun StoryViewer(
                         modifier = Modifier.fillMaxSize(),
                         contentScale = androidx.compose.ui.layout.ContentScale.Fit
                     )
+                    story.type == "live" && mediaUrl != null -> Box(Modifier.fillMaxSize()) {
+                        androidx.compose.ui.viewinterop.AndroidView(
+                            modifier = Modifier.fillMaxSize(),
+                            factory = { ctx ->
+                                android.widget.VideoView(ctx).apply {
+                                    setVideoURI(Uri.parse(mediaUrl))
+                                    setOnPreparedListener { it.isLooping = true; it.setVolume(0f, 0f) }
+                                    start()
+                                }
+                            }
+                        )
+                        Text(
+                            "◉ LIVE", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                            modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = 54.dp, end = 14.dp)
+                                .clip(RoundedCornerShape(50)).background(Color.Black.copy(alpha = 0.45f)).padding(horizontal = 9.dp, vertical = 4.dp)
+                        )
+                    }
                     story.type == "video" && mediaUrl != null -> androidx.compose.ui.viewinterop.AndroidView(
                         modifier = Modifier.fillMaxSize(),
                         factory = { ctx ->
@@ -4813,6 +4939,15 @@ private fun StoryViewer(
                                 videoView = this
                             }
                         }
+                    )
+                }
+
+                if (story.musicPath.isNotBlank() && story.type != "video") {
+                    StoryMusicPlayer(story.musicPath, accessToken, isPaused, story.id)
+                    Text(
+                        "♪ " + story.musicTitle.ifBlank { "Musik" }, color = Color.White, fontSize = 12.sp, maxLines = 1,
+                        modifier = Modifier.align(Alignment.BottomStart).navigationBarsPadding().padding(start = 14.dp, bottom = 92.dp)
+                            .clip(RoundedCornerShape(50)).background(Color.Black.copy(alpha = 0.45f)).padding(horizontal = 11.dp, vertical = 5.dp)
                     )
                 }
 
