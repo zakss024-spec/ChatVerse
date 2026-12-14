@@ -2,6 +2,6 @@
 # Tulis satu poin per baris (maksimal 8 poin, 180 karakter per poin). Baris kosong dan baris berawalan # diabaikan.
 # Ubah isi file ini SEBELUM membuat tag versi baru. Kalau tidak ada poin, dipakai kalimat umum.
 Tampilan baru "Neon Night": palet gelap dengan aksen cyan dan magenta di semua layar, plus font baru Space Grotesk dan Inter.
-Halaman login dirombak: tulisan ChatVerse glitch (RGB split, scanline) yang bergetar mengikuti musik, lengkap dengan tombol suara.
+Halaman login dirombak: tulisan ChatVerse glitch (RGB split, scanline) yang bergetar mengikuti musik.
 Perbaikan ikon liquid glass: ikon di navbar tidak lagi dobel atau terpotong, dan tombol tidak lagi tembus pandang di Android lama.
 Panel admin dan kartu pengumuman dihapus.

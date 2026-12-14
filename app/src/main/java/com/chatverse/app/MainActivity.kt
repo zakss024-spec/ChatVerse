@@ -171,8 +171,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selectableGroup
 import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.material.icons.automirrored.rounded.VolumeOff
-import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
@@ -545,9 +543,7 @@ private fun AuthGate() {
     LaunchedEffect(Unit) {
         LoginSounds.warmUp(context)
     }
-    val loginPrefs = remember { context.getSharedPreferences("login_ui", Context.MODE_PRIVATE) }
-    var soundMuted by remember { mutableStateOf(loginPrefs.getBoolean("muted", false)) }
-    LoginMusicEffect(context, soundMuted)
+    LoginMusicEffect(context, muted = false)
     LaunchedEffect(message) {
         if (message.isNotBlank()) {
             errorTick++
@@ -557,19 +553,6 @@ private fun AuthGate() {
     val shake = rememberShake(errorTick)
     Box(Modifier.fillMaxSize().background(Color(0xFF0A0C12))) {
         GlitchWordmark(Modifier.align(Alignment.TopCenter).zIndex(1f).statusBarsPadding().padding(top = 36.dp))
-        IconButton(
-            onClick = {
-                soundMuted = !soundMuted
-                loginPrefs.edit().putBoolean("muted", soundMuted).apply()
-            },
-            modifier = Modifier.align(Alignment.TopEnd).zIndex(2f).statusBarsPadding().padding(8.dp)
-        ) {
-            Icon(
-                if (soundMuted) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp,
-                contentDescription = if (soundMuted) "Nyalakan suara" else "Matikan suara",
-                tint = if (soundMuted) Muted else Mint
-            )
-        }
         Column(
             modifier = Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState())
                 .padding(start = 24.dp, end = 24.dp, top = 220.dp, bottom = 92.dp),
