@@ -1,12 +1,11 @@
 {
-  "versionCode": 702,
-  "versionName": "0.7.2",
+  "versionCode": 800,
+  "versionName": "0.8.0",
   "minimumSupportedVersionCode": 1,
-  "downloadUrl": "https://github.com/zakss024-spec/ChatVerse/releases/download/v0.7.2/ChatVerse-v0.7.2.apk",
-  "sha256": "52a807bb0b2398d5faf6c0e3509a5fe46287c4c1f8d76a60a68cda7802c8c131",
+  "downloadUrl": "https://github.com/zakss024-spec/ChatVerse/releases/download/v0.8.0/ChatVerse-v0.8.0.apk",
+  "sha256": "12d7d5642b7cff670b6eaae878855e4c6fd6ca673b3db052f974a945cd3ea8f1",
   "releaseNotes": [
-    "Halaman login baru: judul ChatVerse berupa huruf-huruf tebal yang menggantung di rel dan berayun dengan fisika sungguhan.",
-    "Geser jari melewati huruf, ketuk salah satu huruf, atau goyangkan HP untuk membuatnya berayun. Kalau diam, huruf berhenti total.",
-    "Tombol Lihat/Sembunyi password dirapikan."
+    "Pengumuman resmi: kartu baru di tab Updates menampilkan kabar terbaru dari tim ChatVerse, lengkap dengan riwayatnya.",
+    "Panel admin khusus tim ChatVerse di Pengaturan: kirim pengumuman, lihat statistik, cari pengguna, atur admin, dan akhiri live."
   ]
 }
