@@ -334,11 +334,7 @@ private fun NavBarItem(
 
     Column(
         modifier = modifier
-            .graphicsLayer(
-                scaleX = scale,
-                scaleY = scale,
-                alpha = if (hideWhenActive) (1f - activeProgress).coerceIn(0f, 1f) else 1f
-            )
+            .graphicsLayer(scaleX = scale, scaleY = scale)
             .then(
                 if (interactive) Modifier.selectable(
                     selected = selected,
@@ -351,12 +347,13 @@ private fun NavBarItem(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
+        val fade = if (hideWhenActive) (1f - activeProgress).coerceIn(0f, 1f) else 1f
         Box(contentAlignment = Alignment.TopEnd) {
             Icon(
                 imageVector = if (!interactive) destination.selectedIcon ?: destination.icon else destination.icon,
                 contentDescription = destination.label,
                 tint = tint,
-                modifier = Modifier.size(24.dp)
+                modifier = Modifier.size(24.dp).graphicsLayer { alpha = fade }
             )
             if (showBadge && destination.badge > 0) {
                 Box(
@@ -364,13 +361,13 @@ private fun NavBarItem(
                         .offset(x = 9.dp, y = (-5).dp)
                         .defaultMinSize(minWidth = 16.dp, minHeight = 16.dp)
                         .clip(RoundedCornerShape(percent = 50))
-                        .background(Color(0xFF25D366))
+                        .background(accent)
                         .padding(horizontal = 4.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = if (destination.badge > 99) "99+" else destination.badge.toString(),
-                        color = Color.White,
+                        color = Color(0xFF1A0E08),
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1
@@ -385,7 +382,8 @@ private fun NavBarItem(
             fontSize = 10.sp,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.graphicsLayer { alpha = fade }
         )
     }
 }

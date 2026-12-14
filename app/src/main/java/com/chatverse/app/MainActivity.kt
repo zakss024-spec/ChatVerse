@@ -1085,6 +1085,7 @@ private fun ChatVerseAppContent(accessToken: String, onLogout: () -> Unit) {
                     )
                 } else {
                     BottomNavigationBar(
+                        destinations = navDestinations,
                         selected = selectedTab,
                         onSelect = { selectedTab = it },
                         modifier = Modifier.padding(bottom = 0.dp)
@@ -4498,59 +4499,67 @@ private fun Modifier.glassPanel(shape: RoundedCornerShape): Modifier = this
 
 @Composable
 private fun BottomNavigationBar(
+    destinations: List<NavDestination>,
     selected: Int,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Row(
-        modifier = modifier.fillMaxWidth().background(Color(0xFF111B21))
+        modifier = modifier.fillMaxWidth().background(Color(0xFF1B1917))
             .border(width = 0.6.dp, color = Color.White.copy(alpha = 0.07f)),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Row(Modifier.fillMaxWidth().semantics { selectableGroup() }.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-            NavigationItem("Updates", Icons.Rounded.Update, 0, selected, onSelect, Modifier.weight(1f))
-            NavigationItem("Calls", Icons.Rounded.Call, 1, selected, onSelect, Modifier.weight(1f))
-            NavigationItem("Communities", Icons.Rounded.Groups, 2, selected, onSelect, Modifier.weight(1f))
-            NavigationItem("Chats", Icons.Rounded.ChatBubbleOutline, 3, selected, onSelect, Modifier.weight(1f))
-            NavigationItem("Settings", Icons.Rounded.Settings, 4, selected, onSelect, Modifier.weight(1f))
+            destinations.forEachIndexed { i, d -> NavigationItem(d, i, selected, onSelect, Modifier.weight(1f)) }
         }
     }
 }
 
 @Composable
 private fun NavigationItem(
-    label: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    destination: NavDestination,
     index: Int,
     selected: Int,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val active = selected == index
-    val secretMode = LiquidGlassState.enabled
-    val activeTint = if (secretMode) Color(0xFFEBD7FF) else Color(0xFF25D366)
-    val inactiveTint = if (secretMode) Color(0xFFE2E2E2) else Color(0xFF8696A0)
-    val tint by animateColorAsState(if (active) activeTint else inactiveTint, tween(220), label = "navTint")
+    val tint by animateColorAsState(if (active) AccentThemeState.accent else Color(0xFF9B958C), tween(220), label = "navTint")
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed) 0.94f else 1f, spring(stiffness = 420f, dampingRatio = 0.78f), label = "navPressScale")
     Column(
-        modifier = modifier.fillMaxWidth().height(if (secretMode) 58.dp else 62.dp)
+        modifier = modifier.fillMaxWidth().height(62.dp)
             .graphicsLayer(scaleX = scale, scaleY = scale)
-            .clip(RoundedCornerShape(if (secretMode) 22.dp else 12.dp))
+            .clip(RoundedCornerShape(12.dp))
             .semantics { this.selected = active }
             .clickable(interactionSource = interactionSource, indication = null, role = Role.Tab) { onSelect(index) },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
         Box(
-            Modifier.clip(RoundedCornerShape(if (secretMode) 22.dp else 18.dp))
-                .background(when { !active || secretMode -> Color.Transparent; else -> Color(0xFF123D2C) })
-                .padding(horizontal = if (secretMode) 12.dp else 15.dp, vertical = 4.dp),
-            contentAlignment = Alignment.Center
-        ) { Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(20.dp)) }
+            Modifier.clip(RoundedCornerShape(18.dp))
+                .background(if (active) AccentThemeState.accent.copy(alpha = 0.18f) else Color.Transparent)
+                .padding(horizontal = 15.dp, vertical = 4.dp),
+            contentAlignment = Alignment.TopEnd
+        ) {
+            Icon(
+                if (active) destination.selectedIcon ?: destination.icon else destination.icon,
+                contentDescription = destination.label, tint = tint, modifier = Modifier.size(22.dp)
+            )
+            if (destination.badge > 0) {
+                Box(
+                    Modifier.offset(x = 6.dp, y = (-3).dp).defaultMinSize(minWidth = 16.dp, minHeight = 16.dp)
+                        .clip(RoundedCornerShape(50)).background(AccentThemeState.accent).padding(horizontal = 4.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(if (destination.badge > 99) "99+" else destination.badge.toString(), color = Color(0xFF1A0E08),
+                        fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                }
+            }
+        }
         Spacer(Modifier.height(3.dp))
-        Text(label, color = tint, fontSize = if (secretMode) 8.sp else 9.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
+        Text(destination.label, color = tint, fontSize = 10.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
     }
 }
 private fun Modifier.androidxShadow(shape: androidx.compose.ui.graphics.Shape): Modifier =
