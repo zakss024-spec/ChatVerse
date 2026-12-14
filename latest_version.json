@@ -1,15 +1,12 @@
 {
-  "versionCode": 701,
-  "versionName": "0.7.1",
+  "versionCode": 702,
+  "versionName": "0.7.2",
   "minimumSupportedVersionCode": 1,
-  "downloadUrl": "https://github.com/zakss024-spec/ChatVerse/releases/download/v0.7.1/ChatVerse-v0.7.1.apk",
-  "sha256": "0ae370fe2bd92807ee557885f6365344e5d66719ffde32fc059647af6a20f5e1",
+  "downloadUrl": "https://github.com/zakss024-spec/ChatVerse/releases/download/v0.7.2/ChatVerse-v0.7.2.apk",
+  "sha256": "52a807bb0b2398d5faf6c0e3509a5fe46287c4c1f8d76a60a68cda7802c8c131",
   "releaseNotes": [
-    "Halaman login dirombak: lebih bersih dan rata kiri, tanpa animasi berlebihan.",
-    "Musik login sekarang diputar utuh dari awal sampai akhir.",
-    "Logo kembali seperti sebelumnya.",
-    "Foto Live di status kini menerima video dari semua kamera.",
-    "Navbar diperbaiki: badge chat tidak lagi hilang di tab aktif, mode biasa ikut warna baru dan punya ikon terisi serta badge.",
-    "Musik login berhenti saat aplikasi ditutup atau pindah ke latar belakang."
+    "Halaman login baru: judul ChatVerse berupa huruf-huruf tebal yang menggantung di rel dan berayun dengan fisika sungguhan.",
+    "Geser jari melewati huruf, ketuk salah satu huruf, atau goyangkan HP untuk membuatnya berayun. Kalau diam, huruf berhenti total.",
+    "Tombol Lihat/Sembunyi password dirapikan."
   ]
 }
