@@ -6,3 +6,4 @@ Musik login sekarang diputar utuh dari awal sampai akhir.
 Logo kembali seperti sebelumnya.
 Foto Live di status kini menerima video dari semua kamera.
 Navbar diperbaiki: badge chat tidak lagi hilang di tab aktif, mode biasa ikut warna baru dan punya ikon terisi serta badge.
+Musik login berhenti saat aplikasi ditutup atau pindah ke latar belakang.

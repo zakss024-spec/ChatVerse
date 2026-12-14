@@ -119,11 +119,24 @@ fun LoginMusicEffect(context: Context) {
                 for (i in 1..20) { delay(75); val v = 0.7f * i / 20f; runCatching { player.setVolume(v, v) } }
             }
         }
+        // Pause as soon as the app is no longer visible (home button, app switcher, screen off).
+        val lifecycle = (context as? androidx.lifecycle.LifecycleOwner)?.lifecycle
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (player == null) return@LifecycleEventObserver
+            when (event) {
+                androidx.lifecycle.Lifecycle.Event.ON_STOP -> runCatching { if (player.isPlaying) player.pause() }
+                androidx.lifecycle.Lifecycle.Event.ON_START -> runCatching { player.start() }
+                else -> Unit
+            }
+        }
+        lifecycle?.addObserver(observer)
         onDispose {
+            lifecycle?.removeObserver(observer)
             job?.cancel()
             if (player != null) {
                 scope.launch {
-                    for (i in 9 downTo 0) { delay(60); val v = 0.7f * i / 9f; runCatching { player.setVolume(v, v) } }
+                    val visible = lifecycle?.currentState?.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED) != false
+                    for (i in (if (visible) 9 else 0) downTo 0) { delay(60); val v = 0.7f * i / 9f; runCatching { player.setVolume(v, v) } }
                     runCatching { player.stop() }
                     runCatching { player.release() }
                 }
