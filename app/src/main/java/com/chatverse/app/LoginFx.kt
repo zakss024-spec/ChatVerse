@@ -93,54 +93,16 @@ fun rememberEntrance(delayMs: Int): Modifier {
     }
 }
 
-/** Logo pops in with a bouncy spring then floats very slightly. */
+/** Plain fade-in with a small delay. No bouncing, no sliding. */
 @Composable
-fun rememberLogoMotion(): Modifier {
-    val scale = remember { Animatable(0.4f) }
-    LaunchedEffect(Unit) { scale.animateTo(1f, spring(dampingRatio = 0.42f, stiffness = Spring.StiffnessLow)) }
-    val infinite = rememberInfiniteTransition(label = "logoFloat")
-    val float by infinite.animateFloat(
-        initialValue = -3f, targetValue = 3f,
-        animationSpec = infiniteRepeatable(tween(2600, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "float"
-    )
-    val tilt by infinite.animateFloat(
-        initialValue = -2f, targetValue = 2f,
-        animationSpec = infiniteRepeatable(tween(3400, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "tilt"
-    )
-    return Modifier.graphicsLayer {
-        scaleX = scale.value; scaleY = scale.value
-        translationY = float.dp.toPx()
-        rotationZ = tilt
+fun rememberFade(delayMs: Int): Modifier {
+    val progress = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        kotlinx.coroutines.delay(delayMs.toLong())
+        progress.animateTo(1f, tween(450, easing = FastOutSlowInEasing))
     }
+    return Modifier.graphicsLayer { alpha = progress.value }
 }
-
-/** Flat, slowly drifting rings behind the login form. No gradients: solid shapes with low alpha. */
-@Composable
-fun DriftingRings(modifier: Modifier = Modifier, color: Color) {
-    val infinite = rememberInfiniteTransition(label = "rings")
-    val t by infinite.animateFloat(
-        0f, 1f,
-        infiniteRepeatable(tween(14000, easing = LinearEasing), RepeatMode.Restart),
-        label = "t"
-    )
-    Canvas(modifier.fillMaxSize()) {
-        val w = size.width; val h = size.height
-        val twoPi = (2 * Math.PI).toFloat()
-        fun ring(cx: Float, cy: Float, r: Float, phase: Float, alpha: Float) {
-            val dx = kotlin.math.sin(twoPi * (t + phase)) * 22.dp.toPx()
-            val dy = kotlin.math.cos(twoPi * (t + phase)) * 18.dp.toPx()
-            drawCircle(color.copy(alpha = alpha), r, Offset(cx + dx, cy + dy), style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx()))
-        }
-        ring(w * 0.12f, h * 0.14f, 120.dp.toPx(), 0f, 0.14f)
-        ring(w * 0.9f, h * 0.3f, 80.dp.toPx(), 0.33f, 0.12f)
-        ring(w * 0.2f, h * 0.78f, 150.dp.toPx(), 0.66f, 0.10f)
-        drawCircle(color.copy(alpha = 0.10f), 7.dp.toPx(), Offset(w * 0.78f + kotlin.math.sin(twoPi * (t + 0.2f)) * 14.dp.toPx(), h * 0.12f))
-        drawCircle(color.copy(alpha = 0.10f), 5.dp.toPx(), Offset(w * 0.08f, h * 0.5f + kotlin.math.cos(twoPi * (t + 0.5f)) * 20.dp.toPx()))
-    }
-}
-
 
 /** Login background music (loops, fades in, fades out when the screen leaves). */
 @Composable
@@ -157,66 +119,27 @@ fun LoginMusicEffect(context: Context) {
                 for (i in 1..20) { delay(75); val v = 0.7f * i / 20f; runCatching { player.setVolume(v, v) } }
             }
         }
+        // Pause as soon as the app is no longer visible (home button, app switcher, screen off).
+        val lifecycle = (context as? androidx.lifecycle.LifecycleOwner)?.lifecycle
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (player == null) return@LifecycleEventObserver
+            when (event) {
+                androidx.lifecycle.Lifecycle.Event.ON_STOP -> runCatching { if (player.isPlaying) player.pause() }
+                androidx.lifecycle.Lifecycle.Event.ON_START -> runCatching { player.start() }
+                else -> Unit
+            }
+        }
+        lifecycle?.addObserver(observer)
         onDispose {
+            lifecycle?.removeObserver(observer)
             job?.cancel()
             if (player != null) {
                 scope.launch {
-                    for (i in 9 downTo 0) { delay(60); val v = 0.7f * i / 9f; runCatching { player.setVolume(v, v) } }
+                    val visible = lifecycle?.currentState?.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED) != false
+                    for (i in (if (visible) 9 else 0) downTo 0) { delay(60); val v = 0.7f * i / 9f; runCatching { player.setVolume(v, v) } }
                     runCatching { player.stop() }
                     runCatching { player.release() }
                 }
-            }
-        }
-    }
-}
-
-/**
- * "ChatVerse" where a few letters dangle from thin strings and swing in 3D like a mobile.
- * The other letters stay on the baseline, so the word is still easy to read.
- */
-@Composable
-fun HangingTitle(accent: Color, modifier: Modifier = Modifier) {
-    val text = "ChatVerse"
-    // letter index -> string length (dp); letters not listed sit on the baseline
-    val hanging = mapOf(0 to 8, 3 to 26, 4 to 14, 7 to 22)
-    val infinite = rememberInfiniteTransition(label = "hang")
-    val phase by infinite.animateFloat(
-        0f, 1f, infiniteRepeatable(tween(4200, easing = LinearEasing), RepeatMode.Restart), label = "phase"
-    )
-    androidx.compose.foundation.layout.Row(modifier, verticalAlignment = androidx.compose.ui.Alignment.Top) {
-        text.forEachIndexed { i, ch ->
-            val string = hanging[i]
-            val drop = remember { Animatable(-240f) }
-            LaunchedEffect(Unit) {
-                kotlinx.coroutines.delay(250L + i * 90L)
-                drop.animateTo(0f, spring(dampingRatio = 0.38f, stiffness = Spring.StiffnessLow))
-            }
-            if (string != null) {
-                val offset = i * 0.37f
-                val angle = 9f * kotlin.math.sin((phase + offset) * 2f * Math.PI.toFloat())
-                val tilt = 14f * kotlin.math.cos((phase + offset) * 2f * Math.PI.toFloat())
-                androidx.compose.foundation.layout.Column(
-                    Modifier.graphicsLayer {
-                        translationY = drop.value.dp.toPx()
-                        transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0f)
-                        rotationZ = angle
-                        rotationX = tilt
-                        cameraDistance = 14f * density
-                    },
-                    horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally
-                ) {
-                    Box(Modifier.size(width = 1.dp, height = string.dp).background(Color.White.copy(alpha = 0.4f)))
-                    androidx.compose.material3.Text(
-                        ch.toString(), color = accent, fontSize = 36.sp,
-                        fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold
-                    )
-                }
-            } else {
-                androidx.compose.material3.Text(
-                    ch.toString(), color = Color.White, fontSize = 36.sp,
-                    fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold,
-                    modifier = Modifier.padding(top = 30.dp).graphicsLayer { translationY = drop.value.dp.toPx() * 0.4f; alpha = (1f + drop.value / 240f).coerceIn(0f, 1f) }
-                )
             }
         }
     }

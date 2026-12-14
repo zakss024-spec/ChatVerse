@@ -550,32 +550,25 @@ private fun AuthGate() {
     }
     val shake = rememberShake(errorTick)
     Box(Modifier.fillMaxSize().background(Color(0xFF12100F))) {
-        DriftingRings(color = Mint)
         Column(
             modifier = Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState())
                 .padding(start = 24.dp, end = 24.dp, top = 26.dp, bottom = 92.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
+            horizontalAlignment = Alignment.Start,
             verticalArrangement = Arrangement.Center
         ) {
-            Box(rememberLogoMotion()) { BrandMark(76.dp) }
-            Spacer(Modifier.height(18.dp))
-            HangingTitle(accent = Mint)
-            Spacer(Modifier.height(30.dp))
+            Column(Modifier.then(rememberFade(0))) {
+                BrandMark(44.dp)
+                Spacer(Modifier.height(22.dp))
+                Text("ChatVerse", color = Color.White, fontSize = 46.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1.6).sp)
+                Text("Chat tanpa nomor telepon.", color = Muted, fontSize = 15.sp)
+            }
+            Spacer(Modifier.height(40.dp))
             Column(
-                modifier = Modifier.then(rememberEntrance(300)).then(shake).fillMaxWidth().animateContentSize().clip(RoundedCornerShape(30.dp))
-                    .background(Color(0x14FFFFFF))
-                    .border(
-                        0.8.dp,
-                        Color(0x33FFFFFF),
-                        RoundedCornerShape(30.dp)
-                    )
-                    .padding(22.dp),
-                verticalArrangement = Arrangement.spacedBy(13.dp)
+                modifier = Modifier.then(rememberFade(180)).then(shake).fillMaxWidth().animateContentSize(),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                Text(if (isRegister) "Buat akun baru" else "Selamat datang kembali",
-                    color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-                Text(if (isRegister) "Cukup username dan password, tanpa nomor telepon." else "Masuk dengan username dan password kamu.",
-                    color = Muted, fontSize = 13.sp)
+                Text(if (isRegister) "Buat akun" else "Masuk",
+                    color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
                 OutlinedTextField(
                     value = username,
                     onValueChange = { value -> username = AuthValidation.normalizeUsername(value) },
@@ -584,7 +577,7 @@ private fun AuthGate() {
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Next),
                     keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }),
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(10.dp),
                     colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
                         focusedTextColor = Color.White, unfocusedTextColor = Color.White,
                         focusedBorderColor = Mint, unfocusedBorderColor = Color.White.copy(alpha = 0.18f),
@@ -608,7 +601,7 @@ private fun AuthGate() {
                             Text(if (showPassword) "Sembunyi" else "Lihat", color = Mint, fontSize = 12.sp)
                         }
                     },
-                    modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(10.dp),
                     colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
                         focusedTextColor = Color.White, unfocusedTextColor = Color.White,
                         focusedBorderColor = Mint, unfocusedBorderColor = Color.White.copy(alpha = 0.18f),
@@ -624,7 +617,7 @@ private fun AuthGate() {
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(10.dp),
                     colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
                         focusedTextColor = Color.White, unfocusedTextColor = Color.White,
                         focusedBorderColor = Mint, unfocusedBorderColor = Color.White.copy(alpha = 0.18f),
@@ -696,7 +689,7 @@ private fun AuthGate() {
                     },
                     enabled = !busy,
                     modifier = Modifier.fillMaxWidth().height(54.dp),
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Mint, contentColor = AccentThemeState.onAccent)
                 ) {
                     if (busy) {
@@ -1092,6 +1085,7 @@ private fun ChatVerseAppContent(accessToken: String, onLogout: () -> Unit) {
                     )
                 } else {
                     BottomNavigationBar(
+                        destinations = navDestinations,
                         selected = selectedTab,
                         onSelect = { selectedTab = it },
                         modifier = Modifier.padding(bottom = 0.dp)
@@ -3187,9 +3181,9 @@ private fun UpdatesScreen(accessToken:String) {
         scope.launch {
             busy = true
             try {
-                val mime = context.contentResolver.getType(uri).orEmpty()
+                val mime = context.contentResolver.getType(uri).orEmpty().let { if (type == "live" && it.startsWith("video/")) "video/mp4" else it }
                 val allowed = if (type == "image") listOf("image/jpeg","image/png","image/webp") else listOf("video/mp4")
-                if (mime !in allowed) {
+                if (mime !in allowed && !(type == "live" && mime.startsWith("video/"))) {
                     status = if (type == "image") "Format foto harus JPG, PNG, atau WEBP." else "Video harus MP4."
                 } else {
                     // Read with a hard cap so oversized videos cannot consume unbounded memory.
@@ -4505,59 +4499,67 @@ private fun Modifier.glassPanel(shape: RoundedCornerShape): Modifier = this
 
 @Composable
 private fun BottomNavigationBar(
+    destinations: List<NavDestination>,
     selected: Int,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Row(
-        modifier = modifier.fillMaxWidth().background(Color(0xFF111B21))
+        modifier = modifier.fillMaxWidth().background(Color(0xFF1B1917))
             .border(width = 0.6.dp, color = Color.White.copy(alpha = 0.07f)),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Row(Modifier.fillMaxWidth().semantics { selectableGroup() }.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-            NavigationItem("Updates", Icons.Rounded.Update, 0, selected, onSelect, Modifier.weight(1f))
-            NavigationItem("Calls", Icons.Rounded.Call, 1, selected, onSelect, Modifier.weight(1f))
-            NavigationItem("Communities", Icons.Rounded.Groups, 2, selected, onSelect, Modifier.weight(1f))
-            NavigationItem("Chats", Icons.Rounded.ChatBubbleOutline, 3, selected, onSelect, Modifier.weight(1f))
-            NavigationItem("Settings", Icons.Rounded.Settings, 4, selected, onSelect, Modifier.weight(1f))
+            destinations.forEachIndexed { i, d -> NavigationItem(d, i, selected, onSelect, Modifier.weight(1f)) }
         }
     }
 }
 
 @Composable
 private fun NavigationItem(
-    label: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    destination: NavDestination,
     index: Int,
     selected: Int,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val active = selected == index
-    val secretMode = LiquidGlassState.enabled
-    val activeTint = if (secretMode) Color(0xFFEBD7FF) else Color(0xFF25D366)
-    val inactiveTint = if (secretMode) Color(0xFFE2E2E2) else Color(0xFF8696A0)
-    val tint by animateColorAsState(if (active) activeTint else inactiveTint, tween(220), label = "navTint")
+    val tint by animateColorAsState(if (active) AccentThemeState.accent else Color(0xFF9B958C), tween(220), label = "navTint")
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed) 0.94f else 1f, spring(stiffness = 420f, dampingRatio = 0.78f), label = "navPressScale")
     Column(
-        modifier = modifier.fillMaxWidth().height(if (secretMode) 58.dp else 62.dp)
+        modifier = modifier.fillMaxWidth().height(62.dp)
             .graphicsLayer(scaleX = scale, scaleY = scale)
-            .clip(RoundedCornerShape(if (secretMode) 22.dp else 12.dp))
+            .clip(RoundedCornerShape(12.dp))
             .semantics { this.selected = active }
             .clickable(interactionSource = interactionSource, indication = null, role = Role.Tab) { onSelect(index) },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
         Box(
-            Modifier.clip(RoundedCornerShape(if (secretMode) 22.dp else 18.dp))
-                .background(when { !active || secretMode -> Color.Transparent; else -> Color(0xFF123D2C) })
-                .padding(horizontal = if (secretMode) 12.dp else 15.dp, vertical = 4.dp),
-            contentAlignment = Alignment.Center
-        ) { Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(20.dp)) }
+            Modifier.clip(RoundedCornerShape(18.dp))
+                .background(if (active) AccentThemeState.accent.copy(alpha = 0.18f) else Color.Transparent)
+                .padding(horizontal = 15.dp, vertical = 4.dp),
+            contentAlignment = Alignment.TopEnd
+        ) {
+            Icon(
+                if (active) destination.selectedIcon ?: destination.icon else destination.icon,
+                contentDescription = destination.label, tint = tint, modifier = Modifier.size(22.dp)
+            )
+            if (destination.badge > 0) {
+                Box(
+                    Modifier.offset(x = 6.dp, y = (-3).dp).defaultMinSize(minWidth = 16.dp, minHeight = 16.dp)
+                        .clip(RoundedCornerShape(50)).background(AccentThemeState.accent).padding(horizontal = 4.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(if (destination.badge > 99) "99+" else destination.badge.toString(), color = Color(0xFF1A0E08),
+                        fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                }
+            }
+        }
         Spacer(Modifier.height(3.dp))
-        Text(label, color = tint, fontSize = if (secretMode) 8.sp else 9.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
+        Text(destination.label, color = tint, fontSize = 10.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
     }
 }
 private fun Modifier.androidxShadow(shape: androidx.compose.ui.graphics.Shape): Modifier =
