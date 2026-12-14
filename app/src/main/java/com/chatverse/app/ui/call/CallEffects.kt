@@ -37,11 +37,11 @@ fun builtinBackdrops(): List<CallEffect.Backdrop> {
         return CallEffect.Backdrop(name, bmp)
     }
     return listOf(
-        solid("Terakota", 0xFFB4532F.toInt()),
-        solid("Lumut", 0xFF4F6B4A.toInt()),
+        solid("Terakota", 0xFF0E7C8A.toInt()),
+        solid("Lumut", 0xFF1A2030.toInt()),
         solid("Pasir", 0xFFD8C7A6.toInt(), 0xFFBFA982.toInt()),
-        solid("Arang", 0xFF1E1B19.toInt(), 0xFF2A2623.toInt()),
-        solid("Titik", 0xFF3F4F5C.toInt(), null, dots = true),
+        solid("Arang", 0xFF121620.toInt(), 0xFF2A2623.toInt()),
+        solid("Titik", 0xFF262D40.toInt(), null, dots = true),
         solid("Studio", 0xFFEDE6DA.toInt(), 0xFFD9D0C1.toInt())
     )
 }

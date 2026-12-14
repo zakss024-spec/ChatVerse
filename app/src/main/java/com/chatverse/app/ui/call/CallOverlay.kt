@@ -68,7 +68,7 @@ import io.livekit.android.room.track.VideoTrack
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private val CallMint = Color(0xFFE0794F)
+private val CallMint = Color(0xFF22E5F0)
 private val CallRed = Color(0xFFE5484D)
 private val CallMuted = Color(0xFF8696A0)
 
@@ -133,7 +133,7 @@ fun CallOverlay(accessToken: String) {
 private fun CallBackdrop(content: @Composable () -> Unit) {
     Box(
         Modifier.fillMaxSize()
-            .background(SolidColor(Color(0xFF14110F)))
+            .background(SolidColor(Color(0xFF0A0C12)))
             .clickable(enabled = true, onClick = {}),
         content = { content() }
     )
@@ -155,7 +155,7 @@ private fun PulsingAvatar(name: String, pulsing: Boolean) {
         )
         Box(
             Modifier.size(112.dp).clip(CircleShape)
-                .background(SolidColor(Color(0xFF8A4A33)))
+                .background(SolidColor(Color(0xFF0E7C8A)))
                 .border(1.dp, Color.White.copy(alpha = 0.25f), CircleShape),
             contentAlignment = Alignment.Center
         ) {

@@ -69,12 +69,15 @@ import kotlin.math.roundToInt
 @Stable
 class GlassBackdrop internal constructor(internal val layer: GraphicsLayer) {
     internal var coords: LayoutCoordinates? = null
+    /** Window the captured content lives in. Surfaces in another window (dialogs) must not use it. */
+    internal var window: android.view.View? = null
 }
 
 @Composable
 fun rememberGlassBackdrop(): GlassBackdrop {
     val layer = rememberGraphicsLayer()
-    return remember(layer) { GlassBackdrop(layer) }
+    val root = androidx.compose.ui.platform.LocalView.current.rootView
+    return remember(layer) { GlassBackdrop(layer) }.also { it.window = root }
 }
 
 val LocalGlassBackdrop = staticCompositionLocalOf<GlassBackdrop?> { null }
@@ -155,9 +158,15 @@ fun Modifier.glassSurface(
     tint: Color = Color.White.copy(alpha = 0.10f),
     saturation: Float = 1.35f,
     highlight: Float = 1f,
-    lens: Float = 0f
+    lens: Float = 0f,
+    /** Without real blur (Android < 12) draw a solid surface instead of a crisp, dimmed copy of the UI behind. */
+    opaqueFallback: Boolean = true
 ): Modifier {
     val holder = remember { GlassCoordsHolder() }
+    // A backdrop captured in the main window has the wrong coordinates inside a Dialog window,
+    // which showed random fragments of the screen inside buttons. Treat it as unavailable there.
+    val myRoot = androidx.compose.ui.platform.LocalView.current.rootView
+    val effectiveBackdrop = if (backdrop != null && backdrop.window != null && backdrop.window !== myRoot) null else backdrop
     val blurLayer = rememberGraphicsLayer()
     val blurPx = with(LocalDensity.current) { blurRadius.toPx() }
     val supportsRenderBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
@@ -188,7 +197,7 @@ fun Modifier.glassSurface(
             drawGlassSurface(
                 scope = this,
                 shape = shape,
-                backdrop = backdrop,
+                backdrop = effectiveBackdrop,
                 surfaceCoords = holder.coords,
                 blurLayer = blurLayer,
                 blurPx = blurPx,
@@ -196,7 +205,8 @@ fun Modifier.glassSurface(
                 tint = tint,
                 highlight = highlight,
                 lens = lens,
-                holder = holder
+                holder = holder,
+                opaqueFallback = opaqueFallback
             )
             drawContent()
         }
@@ -213,7 +223,8 @@ private fun drawGlassSurface(
     tint: Color,
     highlight: Float,
     lens: Float,
-    holder: GlassCoordsHolder
+    holder: GlassCoordsHolder,
+    opaqueFallback: Boolean
 ) {
     with(scope) {
     val outline = shape.createOutline(size, layoutDirection, this)
@@ -252,12 +263,13 @@ private fun drawGlassSurface(
                 translate(-pad.toFloat(), -pad.toFloat()) { drawLayer(blurLayer) }
                 drawRect(tint)
             } else {
-                translate(-sourceOffset.x, -sourceOffset.y) { drawLayer(backdrop!!.layer) }
-                drawRect(Color(0xFF0B1418).copy(alpha = 0.62f))
+                // Android 8-11 cannot blur. Showing the raw backdrop here made the UI behind the
+                // bar readable through it (text crossing the icons). Use a solid surface instead.
+                if (opaqueFallback) drawRect(Color(0xFF121620).copy(alpha = 0.94f))
                 drawRect(tint)
             }
         } else {
-            drawRect(Color(0xFF0B1418).copy(alpha = 0.58f))
+            if (opaqueFallback) drawRect(Color(0xFF121620).copy(alpha = 0.94f))
             drawRect(tint)
         }
 

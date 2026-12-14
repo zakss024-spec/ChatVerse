@@ -121,7 +121,7 @@ fun LiquidGlassNavBar(
                     shape = capsule,
                     backdrop = backdrop,
                     blurRadius = 16.dp,
-                    tint = Color(0xFF17191B).copy(alpha = 0.40f),
+                    tint = Color(0xFF121620).copy(alpha = 0.40f),
                     saturation = 1.45f,
                     highlight = 0.8f,
                     lens = 0.35f
@@ -172,7 +172,8 @@ fun LiquidGlassNavBar(
                         tint = Color.White.copy(alpha = if (lifted) 0.10f else 0.05f),
                         saturation = 1.5f,
                         highlight = 1.0f,
-                        lens = 0.8f
+                        lens = 0.8f,
+                        opaqueFallback = false
                     )
             )
 
@@ -275,9 +276,12 @@ fun LiquidGlassNavBar(
                             val mag = if (lifted) 1.16f else 1.08f
                             scaleX = mag
                             scaleY = mag
-                            // The layer is as wide as the bubble, and the lens item always sits
-                            // at its centre, so magnify around the centre.
-                            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0.5f)
+                            // This layer spans ALL tabs (it is only slid sideways behind the bubble), so
+                            // its own centre is the middle of the bar. Magnifying around that point pushed
+                            // the outer tabs' icons away from the bubble (icons doubled and clipped on the
+                            // first and last tab). Pivot on the bubble's current centre instead.
+                            val pivotX = ((indicator.value + itemWidthPx / 2f) / totalWidthPx.coerceAtLeast(1f)).coerceIn(0f, 1f)
+                            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(pivotX, 0.5f)
                         },
                     horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically
@@ -367,7 +371,7 @@ private fun NavBarItem(
                 ) {
                     Text(
                         text = if (destination.badge > 99) "99+" else destination.badge.toString(),
-                        color = Color(0xFF1A0E08),
+                        color = Color(0xFF021417),
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1

@@ -261,9 +261,9 @@ internal fun ChatVerseUpdateDialog(
     AlertDialog(
         onDismissRequest = { if (!mandatory && !busy) onLater() },
         shape = RoundedCornerShape(28.dp),
-        containerColor = Color(0xFF101B1A),
+        containerColor = Color(0xFF121620),
         titleContentColor = Color.White,
-        textContentColor = Color(0xFFB7C8C2),
+        textContentColor = Color(0xFFC3CBDD),
         title = {
             Text("ChatVerse Update Available", color = Color.White, fontSize = 21.sp)
         },
@@ -273,7 +273,7 @@ internal fun ChatVerseUpdateDialog(
                     if (mandatory) "Pembaruan ini diperlukan agar ChatVerse tetap aman dan kompatibel."
                     else "A new version of ChatVerse is available."
                 )
-                Text("Latest Version: ${update.versionName} (${update.versionCode})", color = Color(0xFF68F5C2))
+                Text("Latest Version: ${update.versionName} (${update.versionCode})", color = Color(0xFF22E5F0))
                 if (update.releaseNotes.isNotEmpty()) {
                     Text("What's New", color = Color.White)
                     update.releaseNotes.forEach { note ->
@@ -285,14 +285,14 @@ internal fun ChatVerseUpdateDialog(
                         LinearProgressIndicator(
                             progress = { current.percent / 100f },
                             modifier = Modifier.fillMaxWidth(),
-                            color = Color(0xFFE0794F)
+                            color = Color(0xFF22E5F0)
                         )
                         Text("Mengunduh ${current.percent}%", fontSize = 12.sp)
                     }
                     UpdateInstallState.Verifying -> Text("Memeriksa file...", fontSize = 12.sp)
                     UpdateInstallState.NeedsPermission -> Text(
                         "Izinkan ChatVerse memasang aplikasi di layar yang terbuka, lalu kembali dan ketuk Pasang.",
-                        color = Color(0xFFFFC38A), fontSize = 12.sp
+                        color = Color(0xFF8DF3F8), fontSize = 12.sp
                     )
                     is UpdateInstallState.Failed -> Text(current.message, color = Color(0xFFFF8A80), fontSize = 12.sp)
                     UpdateInstallState.Idle -> Unit
@@ -301,7 +301,7 @@ internal fun ChatVerseUpdateDialog(
                     Spacer(Modifier.height(2.dp))
                     Text(
                         "Rilis APK resmi belum dipublikasikan. Coba lagi nanti.",
-                        color = Color(0xFFFFC38A),
+                        color = Color(0xFF8DF3F8),
                         fontSize = 12.sp
                     )
                 }
@@ -312,10 +312,10 @@ internal fun ChatVerseUpdateDialog(
                 onClick = { start() },
                 enabled = update.hasVerifiedReleaseUrl && !busy,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFFE0794F),
-                    contentColor = Color(0xFF1A0E08),
-                    disabledContainerColor = Color(0xFF3A332E),
-                    disabledContentColor = Color(0xFF9B958C)
+                    containerColor = Color(0xFF22E5F0),
+                    contentColor = Color(0xFF021417),
+                    disabledContainerColor = Color(0xFF262D40),
+                    disabledContentColor = Color(0xFF8A94AD)
                 ),
                 shape = RoundedCornerShape(14.dp)
             ) {
@@ -332,7 +332,7 @@ internal fun ChatVerseUpdateDialog(
         dismissButton = {
             if (!mandatory) {
                 TextButton(onClick = onLater, enabled = !busy) {
-                    Text("Later", color = Color(0xFF68F5C2))
+                    Text("Later", color = Color(0xFF22E5F0))
                 }
             }
         }

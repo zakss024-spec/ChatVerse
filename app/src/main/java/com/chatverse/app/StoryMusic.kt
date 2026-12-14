@@ -106,7 +106,7 @@ fun MusicPickerDialog(
     }
     Dialog(onDismissRequest = { stopPreview(); onDismiss() }) {
         Column(
-            Modifier.clip(RoundedCornerShape(26.dp)).background(Color(0xFF1E1B19)).padding(18.dp),
+            Modifier.clip(RoundedCornerShape(26.dp)).background(Color(0xFF121620)).padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Text("Pilih musik status", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
