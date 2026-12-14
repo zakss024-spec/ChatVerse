@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ChatVerse — chat yang terasa hidup</title>
-<meta name="description" content="ChatVerse: aplikasi chat Android dengan status foto live, video call berefek, livestreaming, dan tampilan liquid glass. Rilis 16 Desember.">
+<title>ChatVerse — aplikasi chat Android</title>
+<meta name="description" content="ChatVerse adalah aplikasi chat Android dengan status foto live, video call berefek, livestreaming, dan tampilan kaca cair. Rilis 16 Desember 2026.">
 <meta name="theme-color" content="#0A0C12">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -14,59 +14,111 @@
 </head>
 <body>
 <header class="top">
-  <a class="brand" href="#top" aria-label="ChatVerse">ChatVerse</a>
+  <a class="brand" href="#atas">ChatVerse</a>
   <nav aria-label="Navigasi">
+    <a href="#tentang">Tentang</a>
     <a href="#fitur">Fitur</a>
-    <a href="#versi">Versi</a>
-    <a href="#unduh" class="pill">Unduh</a>
+    <a href="#pasang">Cara pasang</a>
+    <a href="#tanya">Tanya jawab</a>
   </nav>
 </header>
 
-<main id="top">
+<main id="atas">
   <section class="hero">
-    <p class="eyebrow">Aplikasi chat Android</p>
+    <p class="label">Aplikasi chat untuk Android</p>
     <h1 class="glitch" data-text="ChatVerse" aria-label="ChatVerse">ChatVerse</h1>
-    <p class="lead">Chat yang terasa hidup. Status foto live dengan musik, video call dengan efek, livestreaming, dan tampilan kaca cair di setiap tombol.</p>
+    <p class="lead">Chat biasa yang dikerjakan dengan serius: pesan, status, panggilan video, dan siaran langsung dalam satu aplikasi, dengan tampilan yang tidak mirip aplikasi chat lain.</p>
 
-    <div class="countdown" id="countdown" role="timer" aria-live="off" aria-label="Hitung mundur rilis">
-      <div class="cd-label" id="cd-label">Rilis 16 Desember 2026</div>
-      <div class="cd-row">
-        <div class="cd-cell"><span id="cd-d">00</span><small>hari</small></div>
-        <div class="cd-cell"><span id="cd-h">00</span><small>jam</small></div>
-        <div class="cd-cell"><span id="cd-m">00</span><small>menit</small></div>
-        <div class="cd-cell"><span id="cd-s">00</span><small>detik</small></div>
+    <div class="clock" id="countdown" role="timer" aria-label="Hitung mundur menuju rilis">
+      <p class="label" id="cd-label">Rilis 16 Desember 2026, pukul 00.00 WIB</p>
+      <div class="clock-row">
+        <div><span id="cd-d">00</span><small>hari</small></div>
+        <div><span id="cd-h">00</span><small>jam</small></div>
+        <div><span id="cd-m">00</span><small>menit</small></div>
+        <div><span id="cd-s">00</span><small>detik</small></div>
       </div>
     </div>
 
-    <div class="cta" id="unduh">
-      <a class="btn primary" id="dl" href="https://github.com/zakss024-spec/ChatVerse/releases/latest" rel="noopener">Unduh APK</a>
-      <a class="btn ghost" href="https://github.com/zakss024-spec/ChatVerse" rel="noopener">Lihat di GitHub</a>
-    </div>
-    <p class="note" id="latest">Memuat versi terbaru…</p>
-  </section>
-
-  <section id="fitur" class="features">
-    <h2>Yang ada di dalamnya</h2>
-    <div class="grid">
-      <article><h3>Status foto live</h3><p>Pasang foto live di status dan pilih musiknya, seperti di WhatsApp.</p></article>
-      <article><h3>Video call berefek</h3><p>Ganti latar belakang atau pakai efek saat video call.</p></article>
-      <article><h3>Livestreaming</h3><p>Mulai siaran langsung dari tab Updates, teman bisa menonton dari aplikasi.</p></article>
-      <article><h3>Liquid glass</h3><p>Navbar dan tombol berbahan kaca cair yang membiaskan isi layar di belakangnya.</p></article>
-      <article><h3>Tema Neon Night</h3><p>Gelap, tajam, aksen cyan dan magenta. Warna aksen bisa kamu ganti sendiri.</p></article>
-      <article><h3>Update dari dalam app</h3><p>Versi baru muncul langsung di aplikasi, lengkap dengan catatan What's New.</p></article>
+    <div class="get">
+      <a class="btn" id="dl" href="#pasang" aria-disabled="true" tabindex="-1">Unduh APK</a>
+      <p class="note" id="dl-note">Tombol unduh dibuka saat hitung mundur selesai.</p>
     </div>
   </section>
 
-  <section id="versi" class="versions">
-    <h2>Riwayat versi</h2>
-    <p class="muted">Diambil langsung dari rilis GitHub.</p>
-    <ol id="releases" class="rel"><li class="muted">Memuat…</li></ol>
+  <section id="tentang" class="block">
+    <div class="side"><span class="num">01</span><h2>Apa itu ChatVerse</h2></div>
+    <div class="body">
+      <p>ChatVerse adalah aplikasi chat yang dibuat untuk dipakai sehari-hari di Android. Kamu mendaftar dengan username dan password, lalu langsung bisa berkirim pesan, membuat grup, memasang status, dan menelepon teman lewat video.</p>
+      <p>Tidak perlu nomor HP. Akun hanya butuh username dan password, jadi kamu tidak perlu membagikan nomor ke orang yang baru kamu kenal.</p>
+      <p>Aplikasi ini terus dikembangkan. Setiap versi baru muncul langsung di dalam aplikasi lengkap dengan catatan perubahannya, jadi kamu tidak perlu mencari file baru setiap kali ada pembaruan.</p>
+    </div>
+  </section>
+
+  <section id="fitur" class="block">
+    <div class="side"><span class="num">02</span><h2>Fitur, satu per satu</h2></div>
+    <div class="body">
+
+      <h3>Chat yang rapi</h3>
+      <p>Setiap pesan menampilkan jam kirim, dan percakapan dipisah per hari supaya mudah dibaca ulang. Centang berubah biru saat pesanmu dibaca. Kamu bisa membalas pesan tertentu dengan kutipan, mencari kata di dalam satu percakapan, dan menekan lama untuk membuka aksi cepat dengan getar halus sebagai penanda.</p>
+      <p>Daftar chat punya lencana jumlah pesan belum dibaca, chat penting bisa disematkan di atas, dan ada filter untuk menyaring daftar.</p>
+
+      <h3>Foto, voice note, dan stiker</h3>
+      <p>Foto yang dikirim langsung tampil di dalam chat, tidak sekadar tautan. Voice note direkam dengan menahan tombol mikrofon, bisa dikirim atau dibuang, dan saat diputar muncul gelombang suaranya.</p>
+      <p>Ada 24 stiker bawaan. Kamu juga bisa membuat stiker sendiri dari fotomu, dan menyimpan stiker dari temanmu ke koleksi dengan menekannya lama.</p>
+
+      <h3>Grup</h3>
+      <p>Chat grup punya tampilan sendiri: header grup, nama pengirim berwarna supaya mudah dibedakan, jam, pemisah hari, foto, voice note, dan stiker. Pemilik dan admin grup bisa mengubah nama grup.</p>
+
+      <h3>Status foto live dengan musik</h3>
+      <p>Status tidak harus foto diam. Foto Live adalah klip pendek sekitar 3 detik yang berputar berulang, jadi status terasa hidup tanpa jadi video panjang. Kamu bisa menambahkan musik ke status: pilih dari 8 lagu bawaan atau pakai file musik dari HP-mu.</p>
+
+      <h3>Video call dengan efek</h3>
+      <p>Saat panggilan video, tombol Efek memungkinkan kamu mengaburkan latar belakang, atau menggantinya dengan warna polos atau fotomu sendiri. Berguna kalau kamu menelepon dari tempat yang berantakan atau ramai.</p>
+
+      <h3>Livestreaming</h3>
+      <p>Dari tab Updates kamu bisa memulai siaran langsung. Penonton menontonnya dari dalam aplikasi, bisa menulis komentar, dan mengirim like selagi kamu siaran.</p>
+
+      <h3>Tombol dan navbar kaca cair</h3>
+      <p>Navbar bawah dan tombol-tombol memakai efek kaca cair: isi layar di belakangnya ikut diburamkan dan dibiaskan, dan gelembung penanda tab bergeser mengikuti jarimu. Efek blur penuh butuh Android 12 ke atas. Di Android 8 sampai 11 aplikasi memakai permukaan solid yang tetap rapi, hanya tanpa blur.</p>
+
+      <h3>Tampilan Neon Night</h3>
+      <p>Warna dasarnya hampir hitam dengan sedikit biru, aksennya cyan dan magenta. Tulisan memakai Space Grotesk untuk judul dan Inter untuk teks panjang. Kalau kamu lebih suka warna lain, warna aksen dan latar bisa diganti di Pengaturan.</p>
+
+      <h3>Pembaruan dari dalam aplikasi</h3>
+      <p>Saat ada versi baru, aplikasi memberi tahu dan menampilkan bagian "What's New". Kamu bisa menginstalnya langsung dari sana.</p>
+    </div>
+  </section>
+
+  <section id="pasang" class="block">
+    <div class="side"><span class="num">03</span><h2>Cara memasang</h2></div>
+    <div class="body">
+      <p>ChatVerse dibagikan sebagai file APK. Pasangnya mudah, hanya saja Android akan meminta izin tambahan karena aplikasinya tidak datang dari toko aplikasi.</p>
+      <ol class="steps">
+        <li><b>Tunggu hitung mundur selesai</b> lalu tekan tombol Unduh APK di bagian atas halaman ini.</li>
+        <li><b>Buka file yang terunduh.</b> Biasanya ada di notifikasi unduhan atau di folder Download.</li>
+        <li><b>Izinkan pemasangan.</b> Jika Android menanyakan, aktifkan "Izinkan dari sumber ini" untuk browser atau pengelola file yang kamu pakai.</li>
+        <li><b>Tekan Pasang,</b> lalu buka ChatVerse dan daftar dengan username dan password.</li>
+      </ol>
+      <p><b>Syarat perangkat:</b> Android 8.0 atau lebih baru. Video call, livestreaming, dan musik status butuh internet. Efek blur kaca cair paling lengkap di Android 12 ke atas.</p>
+    </div>
+  </section>
+
+  <section id="tanya" class="block">
+    <div class="side"><span class="num">04</span><h2>Tanya jawab</h2></div>
+    <div class="body faq">
+      <details><summary>Perlu nomor HP untuk mendaftar?</summary><p>Tidak. Pendaftaran hanya memakai username dan password. Username 3 sampai 30 karakter (huruf, angka, titik, atau garis bawah) dan password 8 sampai 128 karakter.</p></details>
+      <details><summary>Kenapa aplikasinya berupa APK?</summary><p>Untuk saat ini ChatVerse dibagikan langsung lewat situs ini. Karena itu Android meminta izin pemasangan dari sumber luar, dan pembaruan datang lewat fitur update di dalam aplikasi.</p></details>
+      <details><summary>Bagaimana cara memperbarui aplikasi?</summary><p>Tidak perlu mengunduh ulang manual. Aplikasi akan menampilkan kotak pembaruan saat ada versi baru, lengkap dengan daftar perubahan, dan bisa diinstal dari sana.</p></details>
+      <details><summary>Apakah bisa dipakai di iPhone?</summary><p>Belum. ChatVerse dibuat khusus untuk Android.</p></details>
+      <details><summary>Kapan tombol unduh aktif?</summary><p>Tepat saat hitung mundur di atas mencapai nol, yaitu 16 Desember 2026 pukul 00.00 WIB. Kamu tidak perlu menyegarkan halaman, tombolnya terbuka sendiri.</p></details>
+      <details><summary>Ada efek yang tidak berjalan di HP saya?</summary><p>Blur kaca cair butuh Android 12 ke atas, dan efek latar video call bergantung pada kemampuan kamera dan prosesor. Di perangkat yang lebih lama aplikasi tetap bisa dipakai dengan tampilan yang disederhanakan.</p></details>
+    </div>
   </section>
 </main>
 
 <footer>
   <span>ChatVerse © 2026</span>
-  <a href="https://github.com/zakss024-spec/ChatVerse/releases" rel="noopener">Semua rilis</a>
+  <a href="#atas">Kembali ke atas</a>
 </footer>
 <script src="/app.js"></script>
 </body>
