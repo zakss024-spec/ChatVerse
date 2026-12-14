@@ -1,16 +1,15 @@
 {
-  "versionCode": 700,
-  "versionName": "0.7.0",
+  "versionCode": 701,
+  "versionName": "0.7.1",
   "minimumSupportedVersionCode": 1,
-  "downloadUrl": "https://github.com/zakss024-spec/ChatVerse/releases/download/v0.7.0/ChatVerse-v0.7.0.apk",
-  "sha256": "aca634fc302e5b39d8139f1acd2579d3d116f19673ea0d56aaa65ab3865056bd",
+  "downloadUrl": "https://github.com/zakss024-spec/ChatVerse/releases/download/v0.7.1/ChatVerse-v0.7.1.apk",
+  "sha256": "0ae370fe2bd92807ee557885f6365344e5d66719ffde32fc059647af6a20f5e1",
   "releaseNotes": [
-    "Status baru: Foto Live (klip 3 detik yang berputar) dan musik status, pilih dari 8 lagu bawaan atau file di HP kamu.",
-    "Livestreaming: mulai live dari tab Updates, penonton bisa komentar dan kirim like.",
-    "Video call: pilih efek blur atau background warna dan foto sendiri lewat tombol Efek.",
-    "Semua tombol dirombak jadi Liquid Glass dengan animasi tekan yang lebih hidup.",
-    "Warna baru hangat-mineral tanpa gradasi neon, logo dan ikon aplikasi dibuat flat.",
-    "Halaman login punya suara dan animasi: logo memantul, kartu masuk berurutan, getar saat gagal.",
-    "Penampil status layar penuh, navbar Liquid Glass yang menggeser halaman, dan perbaikan lensa."
+    "Halaman login dirombak: lebih bersih dan rata kiri, tanpa animasi berlebihan.",
+    "Musik login sekarang diputar utuh dari awal sampai akhir.",
+    "Logo kembali seperti sebelumnya.",
+    "Foto Live di status kini menerima video dari semua kamera.",
+    "Navbar diperbaiki: badge chat tidak lagi hilang di tab aktif, mode biasa ikut warna baru dan punya ikon terisi serta badge.",
+    "Musik login berhenti saat aplikasi ditutup atau pindah ke latar belakang."
   ]
 }
