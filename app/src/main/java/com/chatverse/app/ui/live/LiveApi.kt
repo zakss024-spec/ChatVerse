@@ -1,6 +1,7 @@
 package com.chatverse.app.ui.live
 
 import com.chatverse.app.BuildConfig
+import com.chatverse.app.ContactApi
 import com.chatverse.app.SessionRefresh
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -42,17 +43,7 @@ internal object LiveApi {
         if (r.first !in 200..299) return@runCatching emptyList()
         val rows = JSONArray(r.second)
         val hosts = (0 until rows.length()).map { rows.getJSONObject(it).optString("host_id") }.distinct()
-        val names = mutableMapOf<String, String>()
-        if (hosts.isNotEmpty()) {
-            val p = call("/rest/v1/profiles?id=in.(${hosts.joinToString(",")})&select=id,username,display_name", token)
-            if (p.first in 200..299) {
-                val pa = JSONArray(p.second)
-                for (i in 0 until pa.length()) {
-                    val x = pa.getJSONObject(i)
-                    names[x.optString("id")] = x.optString("display_name").ifBlank { x.optString("username") }
-                }
-            }
-        }
+        val names = ContactApi.labels(token, hosts).mapValues { it.value.title }
         (0 until rows.length()).map {
             val x = rows.getJSONObject(it)
             LiveStream(x.optString("id"), x.optString("host_id"), x.optString("title"), names[x.optString("host_id")] ?: "Pengguna")

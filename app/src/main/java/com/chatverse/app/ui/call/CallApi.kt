@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.chatverse.app.BuildConfig
+import com.chatverse.app.ContactApi
 import com.chatverse.app.SessionRefresh
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -124,14 +125,8 @@ internal object CallApi {
         RingingCall(row.optString("id"), row.optString("caller_id"), row.optString("call_type") == "video")
     }.getOrNull()
 
-    suspend fun displayName(token: String, userId: String): String = runCatching {
-        val r = request("/rest/v1/profiles?id=eq.$userId&select=username,display_name", token)
-        if (r.first !in 200..299) return@runCatching "ChatVerse"
-        val rows = JSONArray(r.second)
-        if (rows.length() == 0) return@runCatching "ChatVerse"
-        val row = rows.getJSONObject(0)
-        row.optString("display_name").ifBlank { row.optString("username") }.ifBlank { "ChatVerse" }
-    }.getOrDefault("ChatVerse")
+    suspend fun displayName(token: String, userId: String): String =
+        ContactApi.labels(token, listOf(userId))[userId]?.title ?: "ChatVerse"
 
     suspend fun livekitCredentials(token: String, callId: String): LiveKitCredentials? = runCatching {
         val r = request("/functions/v1/livekit-token", token, "POST", JSONObject().put("call_id", callId))

@@ -1157,6 +1157,8 @@ private fun Header(onProfileClick: () -> Unit, modifier: Modifier = Modifier, gl
     }
 }
 private data class SearchProfile(val id: String, val username: String, val displayName: String)
+/** Numbers show as "ID 62001"; anything else (developer shortcut) keeps the @username form. */
+private fun idLabel(value: String) = if (value.isNotEmpty() && value.all { it.isDigit() }) "ID $value" else "@$value"
 private data class ConversationPreview(val id: String, val type: String, val title: String, val peerId: String, val peerUsername: String, val peerName: String, val lastMessage: String, val lastAt: String = "")
 
 @Composable
@@ -1168,7 +1170,7 @@ private fun ChatsHubScreen(
 ) {
     var query by remember { mutableStateOf("") }
     var results by remember { mutableStateOf(listOf<SearchProfile>()) }
-    var status by remember { mutableStateOf("Cari username untuk memulai chat pribadi.") }
+    var status by remember { mutableStateOf("Cari nomor ID (contoh 62001) atau nama kontak untuk memulai chat.") }
     var searching by remember { mutableStateOf(false) }
     var activeId by remember { mutableStateOf("") }
     var activeTitle by remember { mutableStateOf("") }
@@ -1319,18 +1321,11 @@ private fun ChatsHubScreen(
         status = "Mencari pengguna..."
         scope.launch {
             try {
-                val encoded = URLEncoder.encode(query.trim(), "UTF-8")
-                val response = supabaseCall("/rest/v1/profiles?username=ilike.*$encoded*&select=id,username,display_name&limit=20", accessToken)
-                if (response.first in 200..299) {
-                    val array = org.json.JSONArray(response.second)
-                    val found = mutableListOf<SearchProfile>()
-                    for (i in 0 until array.length()) {
-                        val row = array.getJSONObject(i)
-                        found.add(SearchProfile(row.optString("id"), row.optString("username"), row.optString("display_name")))
-                    }
-                    results = found
-                    status = if (found.isEmpty()) "Pengguna tidak ditemukan." else "Pilih pengguna untuk membuka chat."
-                } else status = "Pencarian gagal. Coba lagi."
+                if (meId.isBlank()) meId = CallApi.myId(accessToken).orEmpty()
+                val found = ContactApi.search(accessToken, meId, query).map { SearchProfile(it.id, it.number.toString(), it.contactName) }
+                results = found
+                status = if (found.isEmpty()) "Tidak ditemukan. Cari dengan nomor ID lengkap (contoh 62001) atau nama kontak yang sudah disimpan."
+                else "Pilih pengguna untuk membuka chat."
             } catch (_: Exception) {
                 status = "Tidak dapat mencari pengguna. Periksa internet."
             } finally {
@@ -1420,7 +1415,7 @@ private fun ChatsHubScreen(
             .filter { chatFilter != "unread" || ((unread[it.id] ?: 0) > 0 && it.id != activeId) }
             .sortedByDescending { it.id in pinned }
         items(if (results.isNotEmpty()) emptyList() else directChats, key = { it.id }) { item ->
-            val label = item.peerName.ifBlank { "@" + item.peerUsername }
+            val label = item.peerName.ifBlank { item.peerUsername }
             val unreadCount = if (item.id == activeId) 0 else unread[item.id] ?: 0
             val isPinned = item.id in pinned
             Box {
@@ -1498,7 +1493,7 @@ private fun ChatsHubScreen(
         if (chatFilter == "all" && results.isEmpty() && inbox.none { it.type != "global" && it.type != "group" }) {
             item {
                 Box(Modifier.fillMaxWidth().padding(top = 36.dp), contentAlignment = Alignment.Center) {
-                    Text("Belum ada chat. Cari username untuk memulai.", color = Color(0xFF8A94AD), fontSize = 14.sp)
+                    Text("Belum ada chat. Cari nomor ID untuk memulai.", color = Color(0xFF8A94AD), fontSize = 14.sp)
                 }
             }
         }
@@ -1515,7 +1510,7 @@ private fun ChatsHubScreen(
                                 val response = supabaseCall("/rest/v1/rpc/open_direct_conversation", accessToken, "POST", body)
                                 if (response.first in 200..299) {
                                     activeId = response.second.trim().trim('"')
-                                    activeTitle = profile.displayName.ifBlank { "@" + profile.username }
+                                    activeTitle = profile.displayName.ifBlank { profile.username }
                                 } else status = "Tidak dapat membuka chat. Pastikan pengguna tidak memblokirmu."
                             } catch (_: Exception) {
                                 status = "Gagal membuka chat. Periksa koneksi."
@@ -1535,7 +1530,7 @@ private fun ChatsHubScreen(
                             }
                         }
                     }
-                    Text("@" + profile.username, color = Mint, fontSize = 12.sp)
+                    Text(idLabel(profile.username), color = Mint, fontSize = 12.sp)
                 }
             }
         }
@@ -1557,6 +1552,9 @@ private fun DirectChatScreen(accessToken: String, conversationId: String, title:
     var chatSearching by remember { mutableStateOf(false) }
     var chatQuery by remember { mutableStateOf("") }
     var attachMenuOpen by remember { mutableStateOf(false) }
+    var shownTitle by remember(title) { mutableStateOf(title) }
+    var peerUserId by remember(conversationId) { mutableStateOf("") }
+    var peerProfileOpen by remember { mutableStateOf(false) }
     val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
     var reactions by remember { mutableStateOf(mapOf<String, List<Pair<String, String>>>()) }
 
@@ -1814,27 +1812,43 @@ private fun DirectChatScreen(accessToken: String, conversationId: String, title:
         IconButton(onClick = onBack, modifier = Modifier.size(36.dp)) {
             Icon(Icons.Rounded.ChevronLeft, contentDescription = "Kembali", tint = Mint, modifier = Modifier.size(32.dp))
         }
-        AvatarCircle(avatarUrl, title, 38.dp)
+        Row(
+            Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).clickable(enabled = peerUserId.isNotBlank()) { peerProfileOpen = true },
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+        AvatarCircle(avatarUrl, shownTitle, 38.dp)
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
-            Text(title, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Text(shownTitle, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
             Text(
-                if (peerTyping) "Sedang mengetik..." else "Chat pribadi",
+                if (peerTyping) "Sedang mengetik..." else "Ketuk untuk lihat profil",
                 color = if (peerTyping) Mint else Color(0xFF8A94AD),
                 fontSize = 12.sp
             )
+        }
         }
         IconButton(onClick = { chatSearching = !chatSearching; if (!chatSearching) chatQuery = "" }) {
             Icon(Icons.Rounded.Search, contentDescription = "Cari di chat", tint = Mint)
         }
         IconButton(onClick = {
-            scope.launch { CallLauncher.start(accessToken, conversationId, title, video = true)?.let { status = it } }
+            scope.launch { CallLauncher.start(accessToken, conversationId, shownTitle, video = true)?.let { status = it } }
         }) { Icon(Icons.Rounded.Videocam, contentDescription = "Panggilan video", tint = Mint) }
         IconButton(onClick = {
-            scope.launch { CallLauncher.start(accessToken, conversationId, title, video = false)?.let { status = it } }
+            scope.launch { CallLauncher.start(accessToken, conversationId, shownTitle, video = false)?.let { status = it } }
         }) { Icon(Icons.Rounded.Call, contentDescription = "Panggilan suara", tint = Mint) }
     }
     Box(Modifier.fillMaxWidth().height(0.5.dp).background(Color.White.copy(alpha = 0.12f)))
+    LaunchedEffect(conversationId, accessToken) {
+        val me = CallApi.myId(accessToken).orEmpty()
+        if (me.isNotBlank()) peerUserId = CallApi.peerOf(accessToken, conversationId, me).orEmpty()
+    }
+    if (peerProfileOpen && peerUserId.isNotBlank()) {
+        PersonProfileDialog(
+            accessToken, peerUserId,
+            onClose = { peerProfileOpen = false },
+            onChanged = { updated -> if (updated != null) shownTitle = updated.title }
+        )
+    }
     if (status.contains("gagal", ignoreCase = true) || status.contains("terputus", ignoreCase = true)) {
         Text(status, color = Color(0xFFFF8A80), fontSize = 11.sp, maxLines = 1, modifier = Modifier.padding(top = 4.dp))
     }
@@ -2359,18 +2373,10 @@ private fun GroupsScreen(accessToken: String) {
         busy = true
         scope.launch {
             try {
-                val encoded = URLEncoder.encode(query.trim(), "UTF-8")
-                val response = supabaseCall("/rest/v1/profiles?username=ilike.*" + encoded + "*&select=id,username,display_name&limit=15", accessToken)
-                if (response.first in 200..299) {
-                    val rows = org.json.JSONArray(response.second)
-                    val found = mutableListOf<SearchProfile>()
-                    for (i in 0 until rows.length()) {
-                        val row = rows.getJSONObject(i)
-                        found.add(SearchProfile(row.optString("id"), row.optString("username"), row.optString("display_name")))
-                    }
-                    results = found
-                    status = if (found.isEmpty()) "Username tidak ditemukan." else "Ketuk nama untuk memilih anggota."
-                } else status = "Pencarian gagal (" + response.first + ")."
+                val me = CallApi.myId(accessToken).orEmpty()
+                val found = ContactApi.search(accessToken, me, query).map { SearchProfile(it.id, it.number.toString(), it.contactName) }
+                results = found
+                status = if (found.isEmpty()) "Tidak ditemukan. Pakai nomor ID lengkap atau nama kontak." else "Ketuk nama untuk memilih anggota."
             } catch (_: Exception) { status = "Tidak dapat mencari pengguna." }
             finally { busy = false }
         }
@@ -2389,7 +2395,7 @@ private fun GroupsScreen(accessToken: String) {
                     .padding(11.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(person.displayName.ifBlank { person.username }, color = Color.White, fontSize = 13.sp)
-                        Text("@" + person.username, color = Muted, fontSize = 10.sp)
+                        Text(idLabel(person.username), color = Muted, fontSize = 10.sp)
                     }
                     Text(if (chosen) "Dipilih ✓" else "Pilih", color = if (chosen) Mint else Cyan, fontSize = 11.sp)
                 }
@@ -2539,14 +2545,14 @@ private fun GroupChatScreen(accessToken: String, conversationId: String, title: 
             }
             while (true) {
                 try {
-                val memberResponse = supabaseCall("/rest/v1/conversation_members?conversation_id=eq." + conversationId + "&select=user_id,role,profiles(username,display_name)&order=joined_at.asc", accessToken)
+                val memberResponse = supabaseCall("/rest/v1/conversation_members?conversation_id=eq." + conversationId + "&select=user_id,role&order=joined_at.asc", accessToken)
                 if (memberResponse.first in 200..299) {
                     val memberRows = org.json.JSONArray(memberResponse.second)
                     val loadedMembers = mutableListOf<Triple<String, String, String>>()
+                    val memberLabels = ContactApi.labels(accessToken, (0 until memberRows.length()).map { memberRows.getJSONObject(it).optString("user_id") })
                     for (i in 0 until memberRows.length()) {
                         val row = memberRows.getJSONObject(i)
-                        val profile = row.optJSONObject("profiles")
-                        val display = profile?.optString("display_name").orEmpty().ifBlank { profile?.optString("username").orEmpty() }
+                        val display = memberLabels[row.optString("user_id")]?.title.orEmpty()
                         val role = row.optString("role", "member")
                         loadedMembers.add(Triple(row.optString("user_id"), if (display.isBlank()) "User " + row.optString("user_id").take(6) else display, role))
                     }
@@ -2629,6 +2635,16 @@ private fun GroupChatScreen(accessToken: String, conversationId: String, title: 
     if (!status.startsWith("Grup \u2022") && !status.startsWith("Menghubungkan") && members.isNotEmpty()) {
         Text(status, color = Mint, fontSize = 12.sp, modifier = Modifier.padding(start = 4.dp))
     }
+    var memberProfileFor by remember { mutableStateOf("") }
+    if (memberProfileFor.isNotBlank()) {
+        PersonProfileDialog(
+            accessToken, memberProfileFor,
+            onClose = { memberProfileFor = "" },
+            onChanged = { updated ->
+                if (updated != null) members = members.map { if (it.first == updated.id) Triple(it.first, updated.title, it.third) else it }
+            }
+        )
+    }
     if (showMembers) {
         Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(15.dp),
             modifier = Modifier.fillMaxWidth()) {
@@ -2641,7 +2657,8 @@ private fun GroupChatScreen(accessToken: String, conversationId: String, title: 
                             Icon(Icons.Rounded.PersonOutline, contentDescription = null, tint = Mint, modifier = Modifier.size(17.dp))
                         }
                         Spacer(Modifier.width(9.dp))
-                        Text(member.second, color = Color.White, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                        Text(member.second, color = Color.White, fontSize = 12.sp,
+                            modifier = Modifier.weight(1f).clickable { memberProfileFor = member.first })
                         Text(when (member.third) { "owner" -> "OWNER"; "admin" -> "ADMIN"; else -> "MEMBER" },
                             color = if (member.third == "owner" || member.third == "admin") Mint else Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                         if ((myRole == "admin" || myRole == "owner") && member.first != myUserId && member.first != groupCreatorId) {
@@ -2658,26 +2675,16 @@ private fun GroupChatScreen(accessToken: String, conversationId: String, title: 
                     Spacer(Modifier.height(8.dp))
                     Text("Tambah anggota", color = Mint, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
                     OutlinedTextField(value = memberSearch, onValueChange = {
-                        memberSearch = it.lowercase().filter { ch -> ch.isLetterOrDigit() || ch == '_' || ch == '.' }.take(30)
-                    }, label = { Text("Cari username") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                        memberSearch = it.take(40)
+                    }, label = { Text("Nomor ID atau nama kontak") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     Button(onClick = {
                         scope.launch {
                             try {
-                                val encoded = URLEncoder.encode(memberSearch.trim(), "UTF-8")
-                                val response = supabaseCall("/rest/v1/profiles?username=ilike.*" + encoded + "*&select=id,username,display_name&limit=15", accessToken)
-                                if (response.first in 200..299) {
-                                    val rows = org.json.JSONArray(response.second)
-                                    val found = mutableListOf<SearchProfile>()
-                                    for (i in 0 until rows.length()) {
-                                        val row = rows.getJSONObject(i)
-                                        val id = row.optString("id")
-                                        if (members.none { it.first == id } && id != myUserId) {
-                                            found.add(SearchProfile(id, row.optString("username"), row.optString("display_name")))
-                                        }
-                                    }
-                                    memberSearchResults = found
-                                    status = if (found.isEmpty()) "Tidak ada pengguna baru yang cocok." else "Pilih pengguna untuk ditambahkan."
-                                } else status = "Pencarian anggota gagal."
+                                val found = ContactApi.search(accessToken, myUserId, memberSearch)
+                                    .filter { p -> members.none { it.first == p.id } && p.id != myUserId }
+                                    .map { SearchProfile(it.id, it.number.toString(), it.contactName) }
+                                memberSearchResults = found
+                                status = if (found.isEmpty()) "Tidak ada pengguna baru yang cocok. Pakai nomor ID lengkap atau nama kontak." else "Pilih pengguna untuk ditambahkan."
                             } catch (_: Exception) { status = "Tidak dapat mencari pengguna." }
                         }
                     }, enabled = memberSearch.length >= 2, modifier = Modifier.fillMaxWidth()) { Text("Cari pengguna") }
@@ -2685,7 +2692,7 @@ private fun GroupChatScreen(accessToken: String, conversationId: String, title: 
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(person.displayName.ifBlank { person.username }, color = Color.White, fontSize = 12.sp)
-                                Text("@" + person.username, color = Muted, fontSize = 10.sp)
+                                Text(idLabel(person.username), color = Muted, fontSize = 10.sp)
                             }
                             TextButton(enabled = addingMemberId.isBlank(), onClick = {
                                 addingMemberId = person.id
@@ -3147,26 +3154,15 @@ private fun UpdatesScreen(accessToken:String) {
             stories=(0 until a.length()).map { i -> val x=a.getJSONObject(i); StoryItem(x.optString("id"),x.optString("user_id"),x.optString("story_type"),x.optString("text_content"),x.optString("caption"),x.optString("audience"),x.optString("media_path").let{if(it=="null")"" else it},x.optString("expires_at"),x.optString("created_at"),x.optString("music_path").let{if(it=="null")"" else it},x.optString("music_title").let{if(it=="null")"" else it}) }
             val authorIds=(stories.map{it.userId}+myId).filter{it.isNotBlank()}.distinct()
             if(authorIds.isNotEmpty()){
-                val pr=supabaseCall("/rest/v1/profiles?id=in.(${authorIds.joinToString(",")})&select=id,username,display_name,avatar_url",accessToken)
-                if(pr.first in 200..299){
-                    val rows=org.json.JSONArray(pr.second)
-                    storyProfiles=(0 until rows.length()).associate{i->
-                        val x=rows.getJSONObject(i)
-                        x.optString("id") to (x.optString("display_name").ifBlank{x.optString("username")} to x.optString("avatar_url").let{if(it=="null")"" else it})
-                    }
-                }
+                storyProfiles=ContactApi.labels(accessToken,authorIds).mapValues{it.value.title to it.value.avatarUrl}
             }
             val cf=supabaseCall("/rest/v1/story_close_friends?owner_id=eq.$myId&select=friend_id",accessToken)
             if(cf.first in 200..299){
                 val ar=org.json.JSONArray(cf.second)
                 val ids=(0 until ar.length()).map{ar.getJSONObject(it).optString("friend_id")}.filter{it.isNotBlank()}
                 if(ids.isEmpty()) closeFriends=emptyList() else {
-                    val profileRows=supabaseCall("/rest/v1/profiles?id=in.(${ids.joinToString(",")})&select=id,username,display_name",accessToken)
-                    if(profileRows.first in 200..299){
-                        val pr=org.json.JSONArray(profileRows.second)
-                        val names=(0 until pr.length()).associate{val x=pr.getJSONObject(it);x.optString("id") to x.optString("display_name").ifBlank{x.optString("username")}}
-                        closeFriends=ids.map{it to names[it].orEmpty()}
-                    }
+                    val names=ContactApi.labels(accessToken,ids)
+                    closeFriends=ids.map{it to (names[it]?.title.orEmpty())}
                 }
             }
             status=if(stories.isEmpty())"Belum ada Story aktif." else "Story aktif • kedaluwarsa otomatis 24 jam"
@@ -3449,9 +3445,9 @@ private fun UpdatesScreen(accessToken:String) {
             Icon(if (friendsOpen) Icons.Rounded.KeyboardArrowDown else Icons.Rounded.ChevronRight, contentDescription = null, tint = Color(0xFF8A94AD))
         }
         if (friendsOpen) {
-        OutlinedTextField(value=friendQuery,onValueChange={friendQuery=it.lowercase().filter{c->c.isLetterOrDigit()||c=='_'||c=='.'}.take(30)},label={Text("Username teman")},singleLine=true,modifier=Modifier.fillMaxWidth())
-        Button(enabled=friendQuery.length>=3&&!busy,modifier=Modifier.fillMaxWidth(),onClick={scope.launch{busy=true;try{val r=supabaseCall("/rest/v1/profiles?username=ilike.*${URLEncoder.encode(friendQuery,"UTF-8")}*&select=id,username,display_name&limit=10",accessToken);if(r.first in 200..299){val a=org.json.JSONArray(r.second);friendResults=(0 until a.length()).map{val x=a.getJSONObject(it);Triple(x.optString("id"),x.optString("username"),x.optString("display_name"))}.filter{it.first!=myId};status=if(friendResults.isEmpty())"Username tidak ditemukan." else "Pilih akun untuk menambahkan."}else status="Pencarian gagal (${r.first})."}finally{busy=false}}}){Text("Cari teman")}
-        friendResults.forEach{f->Row(verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text(f.third.ifBlank{f.second},color=Color.White,fontSize=12.sp);Text("@${f.second}",color=Muted,fontSize=10.sp)};TextButton(enabled=!busy&&closeFriends.none{it.first==f.first},onClick={scope.launch{busy=true;try{val r=supabaseCall("/rest/v1/story_close_friends",accessToken,"POST",JSONObject().put("owner_id",myId).put("friend_id",f.first));if(r.first in 200..299){closeFriends=closeFriends+(f.first to f.second);friendResults=friendResults.filterNot{it.first==f.first}}else status="Gagal menambahkan (${r.first})."}finally{busy=false}}}){Text("Tambah",color=Mint)}}}
+        OutlinedTextField(value=friendQuery,onValueChange={friendQuery=it.take(40)},label={Text("Nomor ID atau nama kontak")},singleLine=true,modifier=Modifier.fillMaxWidth())
+        Button(enabled=friendQuery.length>=2&&!busy,modifier=Modifier.fillMaxWidth(),onClick={scope.launch{busy=true;try{val found=ContactApi.search(accessToken,myId,friendQuery);friendResults=found.map{Triple(it.id,it.number.toString(),it.contactName)};status=if(friendResults.isEmpty())"Tidak ditemukan. Pakai nomor ID lengkap atau nama kontak." else "Pilih akun untuk menambahkan."}finally{busy=false}}}){Text("Cari teman")}
+        friendResults.forEach{f->Row(verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text(f.third.ifBlank{f.second},color=Color.White,fontSize=12.sp);Text(idLabel(f.second),color=Muted,fontSize=10.sp)};TextButton(enabled=!busy&&closeFriends.none{it.first==f.first},onClick={scope.launch{busy=true;try{val r=supabaseCall("/rest/v1/story_close_friends",accessToken,"POST",JSONObject().put("owner_id",myId).put("friend_id",f.first));if(r.first in 200..299){closeFriends=closeFriends+(f.first to f.second);friendResults=friendResults.filterNot{it.first==f.first}}else status="Gagal menambahkan (${r.first})."}finally{busy=false}}}){Text("Tambah",color=Mint)}}}
         closeFriends.forEach{friend->Row(verticalAlignment=Alignment.CenterVertically){Text(friend.second.ifBlank{friend.first.take(8)},color=Color.White,modifier=Modifier.weight(1f));TextButton(enabled=!busy,onClick={scope.launch{busy=true;try{val r=supabaseCall("/rest/v1/story_close_friends?owner_id=eq.$myId&friend_id=eq.${friend.first}",accessToken,"DELETE");if(r.first in 200..299)closeFriends=closeFriends.filterNot{it.first==friend.first}else status="Gagal menghapus (${r.first})."}finally{busy=false}}}){Text("Hapus",color=Color(0xFFFF9A9A))}}}
         }
     }
@@ -3570,15 +3566,8 @@ private fun CommunitiesScreen(accessToken: String) {
             members = emptyList()
             return
         }
-        val profileResponse = supabaseCall("/rest/v1/profiles?id=in.(" + ids.joinToString(",") + ")&select=id,username,display_name", accessToken)
-        val names = mutableMapOf<String, String>()
-        if (profileResponse.first in 200..299) {
-            val profiles = org.json.JSONArray(profileResponse.second)
-            for (i in 0 until profiles.length()) {
-                val profile = profiles.getJSONObject(i)
-                names[profile.optString("id")] = profile.optString("display_name").ifBlank { profile.optString("username") }
-            }
-        }
+        val labelMap = ContactApi.labels(accessToken, ids)
+        val names = labelMap.mapValues { it.value.title }
         members = ids.map { id -> CommunityMemberItem(id, names[id].orEmpty().ifBlank { "Anggota " + id.take(8) }, roleMap[id] ?: "member") }
     }
 
@@ -4043,6 +4032,7 @@ private fun ProfileScreen(
     onDeveloperContactClick: () -> Unit = {}
 ) {
     var userId by remember { mutableStateOf("") }
+    var myNumber by remember { androidx.compose.runtime.mutableLongStateOf(0L) }
     var username by remember { mutableStateOf("") }
     var displayName by remember { mutableStateOf("") }
     var bio by remember { mutableStateOf("") }
@@ -4078,12 +4068,13 @@ private fun ProfileScreen(
             } else {
                 val id = JSONObject(userResult.second).optString("id")
                 userId = id
-                val profileResult = supabaseCall("/rest/v1/profiles?id=eq.$id&select=id,username,display_name,bio,avatar_url", accessToken)
+                val profileResult = supabaseCall("/rest/v1/profiles?id=eq.$id&select=id,username,display_name,bio,avatar_url,user_number", accessToken)
                 if (profileResult.first in 200..299) {
                     val rows = org.json.JSONArray(profileResult.second)
                     if (rows.length() > 0) {
                         val row = rows.getJSONObject(0)
                         username = row.optString("username")
+                        myNumber = row.optLong("user_number")
                         displayName = row.optString("display_name")
                         bio = row.optString("bio")
                         avatarUrl = row.optString("avatar_url").let { if (it == "null") "" else it }
@@ -4125,7 +4116,8 @@ private fun ProfileScreen(
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(displayName.ifBlank { username.ifBlank { "Profil" } }, color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-            if (username.isNotBlank()) Text("@$username", color = Color(0xFF8A94AD), fontSize = 14.sp)
+            if (myNumber > 0) Text("ID kamu: $myNumber", color = Mint, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Text("Bagikan nomor ID ini ke temanmu, bukan nomor HP.", color = Color(0xFF8A94AD), fontSize = 12.sp)
             if (bio.isNotBlank()) Text(bio, color = Color(0xFF8A94AD), fontSize = 13.sp, maxLines = 2)
         }
     }
@@ -4631,7 +4623,7 @@ private val avatarCache = java.util.concurrent.ConcurrentHashMap<String, android
 
 /** Round avatar: the profile photo when there is one, otherwise a gray gradient with the initial. */
 @Composable
-private fun AvatarCircle(url: String, label: String, size: androidx.compose.ui.unit.Dp, modifier: Modifier = Modifier) {
+internal fun AvatarCircle(url: String, label: String, size: androidx.compose.ui.unit.Dp, modifier: Modifier = Modifier) {
     var bitmap by remember(url) { mutableStateOf(avatarCache[url]) }
     LaunchedEffect(url) {
         if (url.isNotBlank() && bitmap == null) {
@@ -4864,15 +4856,7 @@ private fun StoryViewer(
                     val array = org.json.JSONArray(rows.second)
                     val ids = (0 until array.length()).map { array.getJSONObject(it).optString("viewer_id") }.filter { it.isNotBlank() }
                     if (ids.isNotEmpty()) {
-                        val profiles = supabaseCall("/rest/v1/profiles?id=in.(${ids.joinToString(",")})&select=id,username,display_name", accessToken)
-                        val names = mutableMapOf<String, String>()
-                        if (profiles.first in 200..299) {
-                            val pa = org.json.JSONArray(profiles.second)
-                            for (i in 0 until pa.length()) {
-                                val x = pa.getJSONObject(i)
-                                names[x.optString("id")] = x.optString("display_name").ifBlank { x.optString("username") }
-                            }
-                        }
+                        val names = ContactApi.labels(accessToken, ids).mapValues { it.value.title }
                         viewers = ids.map { names[it] ?: ("User " + it.take(6)) }
                     }
                 }
