@@ -164,6 +164,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
@@ -550,19 +551,16 @@ private fun AuthGate() {
     }
     val shake = rememberShake(errorTick)
     Box(Modifier.fillMaxSize().background(Color(0xFF12100F))) {
+        HangingWordmark(
+            word = "ChatVerse", accentIndex = 4, accent = Mint,
+            modifier = Modifier.align(Alignment.TopCenter).zIndex(1f).statusBarsPadding().padding(top = 28.dp)
+        )
         Column(
             modifier = Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState())
-                .padding(start = 24.dp, end = 24.dp, top = 26.dp, bottom = 92.dp),
+                .padding(start = 24.dp, end = 24.dp, top = 250.dp, bottom = 92.dp),
             horizontalAlignment = Alignment.Start,
             verticalArrangement = Arrangement.Center
         ) {
-            Column(Modifier.then(rememberFade(0))) {
-                BrandMark(44.dp)
-                Spacer(Modifier.height(22.dp))
-                Text("ChatVerse", color = Color.White, fontSize = 46.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1.6).sp)
-                Text("Chat tanpa nomor telepon.", color = Muted, fontSize = 15.sp)
-            }
-            Spacer(Modifier.height(40.dp))
             Column(
                 modifier = Modifier.then(rememberFade(180)).then(shake).fillMaxWidth().animateContentSize(),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -597,9 +595,11 @@ private fun AuthGate() {
                         onDone = { focusManager.clearFocus() }
                     ),
                     trailingIcon = {
-                        TextButton(onClick = { showPassword = !showPassword }) {
-                            Text(if (showPassword) "Sembunyi" else "Lihat", color = Mint, fontSize = 12.sp)
-                        }
+                        Text(
+                            if (showPassword) "Sembunyi" else "Lihat", color = Mint, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(end = 6.dp).clip(RoundedCornerShape(8.dp))
+                                .clickable { showPassword = !showPassword }.padding(horizontal = 10.dp, vertical = 8.dp)
+                        )
                     },
                     modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(10.dp),
                     colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
