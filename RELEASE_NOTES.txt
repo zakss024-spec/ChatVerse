@@ -1,6 +1,5 @@
 # Catatan rilis yang tampil di bagian "What's New" pada dialog update dan di halaman rilis GitHub.
 # Tulis satu poin per baris (maksimal 8 poin, 180 karakter per poin). Baris kosong dan baris berawalan # diabaikan.
 # Ubah isi file ini SEBELUM membuat tag versi baru. Kalau tidak ada poin, dipakai kalimat umum.
-Halaman login baru: judul ChatVerse berupa huruf-huruf tebal yang menggantung di rel dan berayun dengan fisika sungguhan.
-Geser jari melewati huruf, ketuk salah satu huruf, atau goyangkan HP untuk membuatnya berayun. Kalau diam, huruf berhenti total.
-Tombol Lihat/Sembunyi password dirapikan.
+Pengumuman resmi: kartu baru di tab Updates menampilkan kabar terbaru dari tim ChatVerse, lengkap dengan riwayatnya.
+Panel admin khusus tim ChatVerse di Pengaturan: kirim pengumuman, lihat statistik, cari pengguna, atur admin, dan akhiri live.

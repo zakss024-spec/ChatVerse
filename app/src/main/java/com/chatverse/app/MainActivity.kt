@@ -290,7 +290,7 @@ private suspend fun openChatMedia(context: Context, accessToken: String, path: S
         }
     }
 
-private suspend fun supabaseCall(path: String, token: String, method: String = "GET", payload: JSONObject? = null, returnRepresentation: Boolean = false): Pair<Int, String> {
+internal suspend fun supabaseCall(path: String, token: String, method: String = "GET", payload: JSONObject? = null, returnRepresentation: Boolean = false): Pair<Int, String> {
     val currentToken = SessionRefresh.accessToken.ifBlank { token }
     val first = supabaseCallOnce(path, currentToken, method, payload, returnRepresentation)
     if (first.first != 401) return first
@@ -3370,6 +3370,7 @@ private fun UpdatesScreen(accessToken:String) {
             Text("Belum ada cerita aktif.", color = Color(0xFF8E8E93), fontSize = 14.sp, modifier = Modifier.padding(start = 6.dp, top = 12.dp))
         }
         Text(status, color = Color(0xFF8E8E93), fontSize = 12.sp, modifier = Modifier.padding(start = 6.dp))
+        AnnouncementCard(accessToken)
         Text("LIVE",color=Color(0xFF8E8E93),fontSize=12.sp,fontWeight=FontWeight.Medium,letterSpacing=0.6.sp,modifier=Modifier.padding(start=6.dp,top=10.dp))
         if (liveList.isEmpty()) {
             Text("Belum ada yang live sekarang.", color = Color(0xFF8E8E93), fontSize = 14.sp, modifier = Modifier.padding(start = 6.dp))
@@ -4172,6 +4173,14 @@ private fun ProfileScreen(
         openSection = if (openSection == "background") "" else "background"
     }
     if (openSection == "background") { Spacer(Modifier.height(8.dp)); BackgroundThemeSection() }
+    var isAdmin by remember { mutableStateOf(false) }
+    var adminOpen by remember { mutableStateOf(false) }
+    LaunchedEffect(accessToken) { isAdmin = AdminApi.isAdmin(accessToken) }
+    if (adminOpen) AdminPanelDialog(accessToken, onClose = { adminOpen = false })
+    if (isAdmin) {
+        SettingsHeading("ADMIN")
+        SettingsRow(Icons.Rounded.Settings, Color(0xFF8A4A33), "Panel admin", "Pengumuman, statistik, pengguna, live") { adminOpen = true }
+    }
     SettingsHeading("BANTUAN")
     Card(
         colors = CardDefaults.cardColors(containerColor = Panel),
