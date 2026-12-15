@@ -105,23 +105,23 @@ fun MusicPickerDialog(
     }
     Dialog(onDismissRequest = { stopPreview(); onDismiss() }) {
         Column(
-            Modifier.clip(RoundedCornerShape(26.dp)).background(Color(0xFF121620)).padding(18.dp),
+            Modifier.clip(RoundedCornerShape(26.dp)).background(CV.surface).padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Text("Pilih musik status", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+            Text("Pilih musik status", color = Ink, fontSize = 19.sp, fontWeight = FontWeight.Bold)
             Text("Dimainkan 15 detik pertama saat status dilihat. Ketuk lagu untuk mendengarkan.", color = Muted, fontSize = 12.sp)
             LazyColumn(Modifier.height(300.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(builtinStoryMusic) { m ->
                     val on = previewing == m
                     Row(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
-                            .background(if (selected == m) Mint.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.06f))
+                            .background(if (selected == m) Mint.copy(alpha = 0.22f) else Ink.copy(alpha = 0.06f))
                             .clickable { if (on) stopPreview() else preview(m) }.padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(if (on) "■" else "▶", color = Mint, fontSize = 14.sp)
                         Spacer(Modifier.width(12.dp))
-                        Text(m.title, color = Color.White, modifier = Modifier.weight(1f))
+                        Text(m.title, color = Ink, modifier = Modifier.weight(1f))
                         TextButton(onClick = { stopPreview(); onPick(m) }) { Text("Pakai") }
                     }
                 }

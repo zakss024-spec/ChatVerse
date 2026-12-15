@@ -185,10 +185,10 @@ fun StickerPanel(onSend: (ByteArray) -> Unit, modifier: Modifier = Modifier) {
             listOf("Bawaan", "Koleksi saya").forEachIndexed { index, label ->
                 Box(
                     Modifier.clip(RoundedCornerShape(50))
-                        .background(if (tab == index) Color.White.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.07f))
+                        .background(if (tab == index) Ink.copy(alpha = 0.18f) else Ink.copy(alpha = 0.07f))
                         .clickable { tab = index }
                         .padding(horizontal = 14.dp, vertical = 7.dp)
-                ) { Text(label, color = Color.White, fontSize = 13.sp) }
+                ) { Text(label, color = Ink, fontSize = 13.sp) }
             }
         }
         LazyVerticalGrid(
@@ -216,10 +216,10 @@ fun StickerPanel(onSend: (ByteArray) -> Unit, modifier: Modifier = Modifier) {
             } else {
                 item {
                     Box(
-                        Modifier.aspectRatio(1f).clip(RoundedCornerShape(14.dp)).background(Color.White.copy(alpha = 0.08f))
+                        Modifier.aspectRatio(1f).clip(RoundedCornerShape(14.dp)).background(Ink.copy(alpha = 0.08f))
                             .clickable { picker.launch("image/*") },
                         contentAlignment = Alignment.Center
-                    ) { Icon(Icons.Rounded.Add, contentDescription = "Tambah sticker", tint = Color.White, modifier = Modifier.size(30.dp)) }
+                    ) { Icon(Icons.Rounded.Add, contentDescription = "Tambah sticker", tint = Ink, modifier = Modifier.size(30.dp)) }
                 }
                 items(mine, key = { it.absolutePath }) { file ->
                     val image = remember(file.absolutePath) {

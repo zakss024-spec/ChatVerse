@@ -1,5 +1,7 @@
 package com.chatverse.app
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.material3.Typography
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
@@ -12,17 +14,24 @@ import androidx.compose.ui.unit.sp
  * ChatVerse design tokens ("Neon Night"): near-black blue base, flat cyan primary and magenta secondary.
  * Contrast (WCAG): text on bg 16:1, muted on bg 6:1, onPrimary on primary 11:1, white on magenta 4.6:1.
  */
+internal object Light {
+    var on by androidx.compose.runtime.mutableStateOf(false)
+}
+
+/** Main text/icon ink: white on the dark theme, near-black on the light one. */
+internal val Ink: Color get() = if (Light.on) Color(0xFF111B21) else Color.White
+
 internal object CV {
-    val bg = Color(0xFF0A0C12)
-    val surface = Color(0xFF121620)
-    val surfaceHigh = Color(0xFF1A2030)
-    val border = Color(0xFF262D40)
+    val bg get() = if (Light.on) Color(0xFFF2F2F7) else Color(0xFF0A0C12)
+    val surface get() = if (Light.on) Color(0xFFFFFFFF) else Color(0xFF121620)
+    val surfaceHigh get() = if (Light.on) Color(0xFFE9EBF0) else Color(0xFF1A2030)
+    val border get() = if (Light.on) Color(0xFFD8DBE2) else Color(0xFF262D40)
     val primary = Color(0xFF22E5F0)
     val onPrimary = Color(0xFF021417)
     val secondary = Color(0xFFFF2E97)
     val accent = Color(0xFFB6FF3B)
-    val text = Color(0xFFEAF0FA)
-    val muted = Color(0xFF8A94AD)
+    val text get() = if (Light.on) Color(0xFF111B21) else Color(0xFFEAF0FA)
+    val muted get() = if (Light.on) Color(0xFF667085) else Color(0xFF8A94AD)
     val success = Color(0xFF3DDC97)
     val danger = Color(0xFFFF5470)
 

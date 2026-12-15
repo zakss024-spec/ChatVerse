@@ -111,6 +111,7 @@ private const val LENS_AGSL = """
 uniform shader content;
 uniform float4 rect;
 uniform float strength;
+uniform float dispersion;
 half4 main(float2 coord) {
     float2 hs = rect.zw * 0.5;
     float2 c = rect.xy + hs;
@@ -123,10 +124,32 @@ half4 main(float2 coord) {
     float t = clamp(length(v) / r, 0.0, 1.0);
     float e = smoothstep(0.28, 1.0, t);
     float bend = min(strength * e * e, 0.78);
-    half4 g = content.eval(cp + v * (1.0 - bend));
-    half4 rr = content.eval(cp + v * (1.0 - bend * 1.15));
-    half4 b = content.eval(cp + v * (1.0 - bend * 0.85));
-    return half4(rr.r, g.g, b.b, g.a);
+    if (dispersion <= 0.0) {
+        half4 g = content.eval(cp + v * (1.0 - bend));
+        half4 rr = content.eval(cp + v * (1.0 - bend * 1.15));
+        half4 b = content.eval(cp + v * (1.0 - bend * 0.85));
+        return half4(rr.r, g.g, b.b, g.a);
+    }
+    // Spectral dispersion: seven samples with a different bend each, tinted by their hue,
+    // so the rim of the lens splits into a rainbow like light through a prism.
+    half3 acc = half3(0.0);
+    half3 wsum = half3(0.0);
+    half alpha = 0.0;
+    for (int i = 0; i < 7; i++) {
+        float k = float(i) / 6.0;
+        float spread = 1.0 + dispersion * e * (k - 0.5) * 0.9;
+        half4 s = content.eval(cp + v * (1.0 - bend * spread));
+        float h = k * 5.0 / 6.0;
+        half3 w = half3(
+            clamp(abs(h * 6.0 - 3.0) - 1.0, 0.0, 1.0),
+            clamp(2.0 - abs(h * 6.0 - 2.0), 0.0, 1.0),
+            clamp(2.0 - abs(h * 6.0 - 4.0), 0.0, 1.0)
+        );
+        acc += s.rgb * w;
+        wsum += w;
+        alpha += s.a;
+    }
+    return half4(acc / max(wsum, half3(0.001)), alpha / 7.0);
 }
 """
 
@@ -136,12 +159,14 @@ private fun lensEffect(
     pad: Float,
     width: Float,
     height: Float,
-    strength: Float
+    strength: Float,
+    dispersion: Float
 ): androidx.compose.ui.graphics.RenderEffect {
     val blur = PlatformRenderEffect.createBlurEffect(blurPx, blurPx, Shader.TileMode.CLAMP)
     val shader = RuntimeShader(LENS_AGSL)
     shader.setFloatUniform("rect", pad, pad, width, height)
     shader.setFloatUniform("strength", strength)
+    shader.setFloatUniform("dispersion", dispersion)
     val lens = PlatformRenderEffect.createRuntimeShaderEffect(shader, "content")
     return PlatformRenderEffect.createChainEffect(lens, blur).asComposeRenderEffect()
 }
@@ -159,6 +184,10 @@ fun Modifier.glassSurface(
     saturation: Float = 1.35f,
     highlight: Float = 1f,
     lens: Float = 0f,
+    /** 0 = plain refraction, >0 = rainbow fringes at the lens rim (Android 13+). */
+    dispersion: Float = 0f,
+    /** 0..1: draws a spectrum-coloured rim, used while the nav bubble travels. */
+    rainbow: Float = 0f,
     /** Without real blur (Android < 12) draw a solid surface instead of a crisp, dimmed copy of the UI behind. */
     opaqueFallback: Boolean = true
 ): Modifier {
@@ -205,6 +234,8 @@ fun Modifier.glassSurface(
                 tint = tint,
                 highlight = highlight,
                 lens = lens,
+                dispersion = dispersion,
+                rainbow = rainbow,
                 holder = holder,
                 opaqueFallback = opaqueFallback
             )
@@ -223,6 +254,8 @@ private fun drawGlassSurface(
     tint: Color,
     highlight: Float,
     lens: Float,
+    dispersion: Float,
+    rainbow: Float,
     holder: GlassCoordsHolder,
     opaqueFallback: Boolean
 ) {
@@ -246,11 +279,12 @@ private fun drawGlassSurface(
                     size.height.roundToInt() + pad * 2
                 )
                 val useLens = lens > 0f && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-                val key = "${expandedSize.width}x${expandedSize.height}:$blurPx:$pad:${if (useLens) lens else 0f}"
+                val key = "${expandedSize.width}x${expandedSize.height}:$blurPx:$pad:${if (useLens) lens else 0f}:$dispersion"
                 if (holder.effectKey != key) {
                     holder.effectKey = key
                     blurLayer.renderEffect = if (useLens) {
-                        lensEffect(blurPx, pad.toFloat(), size.width, size.height, lens)
+                        runCatching { lensEffect(blurPx, pad.toFloat(), size.width, size.height, lens, dispersion) }
+                            .getOrElse { BlurEffect(blurPx, blurPx, TileMode.Clamp) }
                     } else {
                         BlurEffect(blurPx, blurPx, TileMode.Clamp)
                     }
@@ -312,6 +346,17 @@ private fun drawGlassSurface(
         ),
         style = Stroke(width = 2.4.dp.toPx())
     )
+    if (rainbow > 0.01f) {
+        val spectrum = listOf(
+            Color(0xFFFF3B6B), Color(0xFFFFA23B), Color(0xFFFFE53B), Color(0xFF4BE37A),
+            Color(0xFF3BC4FF), Color(0xFF7A5BFF), Color(0xFFFF3BD0), Color(0xFFFF3B6B)
+        ).map { it.copy(alpha = 0.85f * rainbow.coerceIn(0f, 1f)) }
+        drawPath(
+            path = clip,
+            brush = Brush.sweepGradient(spectrum, center = Offset(size.width / 2f, size.height / 2f)),
+            style = Stroke(width = 2.6.dp.toPx())
+        )
+    }
     }
 }
 
