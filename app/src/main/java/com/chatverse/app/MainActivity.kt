@@ -1871,12 +1871,17 @@ private fun DirectChatScreen(accessToken: String, conversationId: String, title:
         IconButton(onClick = { chatSearching = !chatSearching; if (!chatSearching) chatQuery = "" }) {
             Icon(Icons.Rounded.Search, contentDescription = "Cari di chat", tint = Mint)
         }
-        IconButton(onClick = {
-            scope.launch { CallLauncher.start(accessToken, conversationId, shownTitle, video = true)?.let { status = it } }
-        }) { Icon(Icons.Rounded.Videocam, contentDescription = "Panggilan video", tint = Mint) }
-        IconButton(onClick = {
-            scope.launch { CallLauncher.start(accessToken, conversationId, shownTitle, video = false)?.let { status = it } }
-        }) { Icon(Icons.Rounded.Call, contentDescription = "Panggilan suara", tint = Mint) }
+        Row(
+            Modifier.padding(start = 4.dp).clip(RoundedCornerShape(22.dp)).background(CV.surfaceHigh).border(1.dp, CV.border, RoundedCornerShape(22.dp)),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = {
+                scope.launch { CallLauncher.start(accessToken, conversationId, shownTitle, video = true)?.let { status = it } }
+            }) { Icon(Icons.Rounded.Videocam, contentDescription = "Panggilan video", tint = Mint) }
+            IconButton(onClick = {
+                scope.launch { CallLauncher.start(accessToken, conversationId, shownTitle, video = false)?.let { status = it } }
+            }) { Icon(Icons.Rounded.Call, contentDescription = "Panggilan suara", tint = Mint) }
+        }
     }
     Box(Modifier.fillMaxWidth().height(0.5.dp).background(Color.White.copy(alpha = 0.12f)))
     LaunchedEffect(conversationId, accessToken) {
@@ -4184,8 +4189,23 @@ private fun ProfileScreen(
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = if (LiquidGlassState.enabled) 110.dp else 16.dp)) {
     Text(
-        "Settings", color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Bold,
+        "Pengaturan", color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Bold,
         letterSpacing = (-0.8).sp, modifier = Modifier.padding(start = 4.dp, top = 4.dp, bottom = 12.dp)
+    )
+    androidx.compose.foundation.text.BasicTextField(
+        value = SettingsSearch.query,
+        onValueChange = { SettingsSearch.query = it.take(40) },
+        singleLine = true,
+        textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 16.sp),
+        cursorBrush = androidx.compose.ui.graphics.SolidColor(Mint),
+        modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(RoundedCornerShape(24.dp))
+            .background(CV.surfaceHigh).border(1.dp, CV.border, RoundedCornerShape(24.dp)).padding(horizontal = 16.dp, vertical = 12.dp),
+        decorationBox = { inner ->
+            Box(contentAlignment = Alignment.CenterStart) {
+                if (SettingsSearch.query.isEmpty()) Text("Cari pengaturan", color = Muted, fontSize = 16.sp)
+                inner()
+            }
+        }
     )
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.07f)).padding(14.dp),
@@ -4256,21 +4276,6 @@ private fun ProfileScreen(
             saving = false
         }
     }
-    androidx.compose.foundation.text.BasicTextField(
-        value = SettingsSearch.query,
-        onValueChange = { SettingsSearch.query = it.take(40) },
-        singleLine = true,
-        textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 16.sp),
-        cursorBrush = androidx.compose.ui.graphics.SolidColor(Mint),
-        modifier = Modifier.fillMaxWidth().padding(top = 4.dp).clip(RoundedCornerShape(24.dp))
-            .background(CV.surfaceHigh).border(1.dp, CV.border, RoundedCornerShape(24.dp)).padding(horizontal = 16.dp, vertical = 12.dp),
-        decorationBox = { inner ->
-            Box(contentAlignment = Alignment.CenterStart) {
-                if (SettingsSearch.query.isEmpty()) Text("Cari pengaturan", color = Muted, fontSize = 16.sp)
-                inner()
-            }
-        }
-    )
     SettingsHeading("UMUM")
     SettingsRow(Icons.Rounded.Notifications, Color(0xFFB01E6B), "Notifikasi", "Pesan dan panggilan masuk") {
         val intent = Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
