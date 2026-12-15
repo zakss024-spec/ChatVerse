@@ -255,7 +255,7 @@ fun StickerPanel(onSend: (ByteArray) -> Unit, modifier: Modifier = Modifier) {
                     StickerStore.delete(target)
                     mine = StickerStore.list(context)
                     deleting = null
-                }) { Text("Hapus", color = Color(0xFFFF6B63)) }
+                }) { Text("Hapus", color = Color(0xFFFF5470)) }
             },
             dismissButton = { TextButton(onClick = { deleting = null }) { Text("Batal") } }
         )

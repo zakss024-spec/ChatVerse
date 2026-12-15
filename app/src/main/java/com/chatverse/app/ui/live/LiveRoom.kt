@@ -167,7 +167,7 @@ fun LiveRoomDialog(accessToken: String, streamId: String, hostName: String, onCl
     }
 
     Dialog(onDismissRequest = { leave() }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        Box(Modifier.fillMaxSize().background(Color(0xFF12100F)).imePadding()) {
+        Box(Modifier.fillMaxSize().background(Color(0xFF0A0C12)).imePadding()) {
             val shown = if (isHost) localVideo else remoteVideo
             if (shown != null && !ended) LiveVideo(room, shown, Modifier.fillMaxSize(), mirror = isHost)
             else Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -179,7 +179,7 @@ fun LiveRoomDialog(accessToken: String, streamId: String, hostName: String, onCl
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text("LIVE", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold,
-                    modifier = Modifier.clip(RoundedCornerShape(50)).background(Color(0xFFD64545)).padding(horizontal = 10.dp, vertical = 4.dp))
+                    modifier = Modifier.clip(RoundedCornerShape(50)).background(Color(0xFFFF5470)).padding(horizontal = 10.dp, vertical = 4.dp))
                 Spacer(Modifier.width(8.dp))
                 Text("👁 $viewers", color = Color.White, fontSize = 13.sp,
                     modifier = Modifier.clip(RoundedCornerShape(50)).background(Color.Black.copy(alpha = 0.45f)).padding(horizontal = 10.dp, vertical = 4.dp))

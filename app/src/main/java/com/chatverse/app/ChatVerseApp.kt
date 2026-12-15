@@ -8,6 +8,7 @@ import com.posthog.android.PostHogAndroidConfig
 class ChatVerseApp : Application() {
     override fun onCreate() {
         super.onCreate()
+        CrashReporter.install(this)
         com.chatverse.app.push.ChatVersePush.ensureChannels(this)
 
         val apiKey = BuildConfig.POSTHOG_API_KEY

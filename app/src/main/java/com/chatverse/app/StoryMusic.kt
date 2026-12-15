@@ -92,8 +92,7 @@ fun MusicPickerDialog(
                 setDataSource(context, m.uri); prepare()
             } else MediaPlayer.create(context, m.builtinRes)
         }.getOrNull() ?: return
-        p.isLooping = true
-        p.start()
+        runCatching { p.isLooping = true; p.start() }.onFailure { runCatching { p.release() }; return }
         player = p
         previewing = m
     }
@@ -106,7 +105,7 @@ fun MusicPickerDialog(
     }
     Dialog(onDismissRequest = { stopPreview(); onDismiss() }) {
         Column(
-            Modifier.clip(RoundedCornerShape(26.dp)).background(Color(0xFF1E1B19)).padding(18.dp),
+            Modifier.clip(RoundedCornerShape(26.dp)).background(Color(0xFF121620)).padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Text("Pilih musik status", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
@@ -154,7 +153,7 @@ fun StoryMusicPlayer(path: String, accessToken: String, paused: Boolean, key: St
                 runCatching { MediaPlayer().apply { setDataSource(url); prepare() } }.getOrNull()
             }
         }
-        p?.isLooping = true
+        if (p != null) runCatching { p.isLooping = true }
         player = p
     }
     LaunchedEffect(player, paused) {

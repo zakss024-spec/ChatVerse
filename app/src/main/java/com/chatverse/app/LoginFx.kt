@@ -25,6 +25,7 @@ import kotlinx.coroutines.launch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -104,19 +105,47 @@ fun rememberFade(delayMs: Int): Modifier {
     return Modifier.graphicsLayer { alpha = progress.value }
 }
 
+/** Shared state of the login music so the wordmark can follow it and the mute button can control it. */
+internal object LoginAudio {
+    var muted by androidx.compose.runtime.mutableStateOf(false)
+    @Volatile var player: android.media.MediaPlayer? = null
+    @Volatile var envelope: ByteArray = ByteArray(0)
+
+    /** 0..1 loudness at the current playback position (precomputed, 25 steps per second). */
+    fun level(): Float {
+        val p = player ?: return 0f
+        if (muted || envelope.isEmpty()) return 0f
+        val pos = runCatching { if (p.isPlaying) p.currentPosition else -1 }.getOrDefault(-1)
+        if (pos < 0) return 0f
+        val i = (pos / 40).coerceIn(0, envelope.size - 1)
+        return (envelope[i].toInt() and 0xFF) / 255f
+    }
+}
+
 /** Login background music (loops, fades in, fades out when the screen leaves). */
 @Composable
-fun LoginMusicEffect(context: Context) {
+fun LoginMusicEffect(context: Context, muted: Boolean) {
+    LaunchedEffect(Unit) {
+        LoginAudio.envelope = runCatching {
+            context.resources.openRawResource(R.raw.login_envelope).use { it.readBytes() }
+        }.getOrDefault(ByteArray(0))
+    }
+    LaunchedEffect(muted) {
+        LoginAudio.muted = muted
+        val v = if (muted) 0f else 0.7f
+        runCatching { LoginAudio.player?.setVolume(v, v) }
+    }
     androidx.compose.runtime.DisposableEffect(Unit) {
         val player = runCatching { android.media.MediaPlayer.create(context.applicationContext, R.raw.login_music) }.getOrNull()
         val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main)
         var job: kotlinx.coroutines.Job? = null
         if (player != null) {
             player.isLooping = true
+            LoginAudio.player = player
             player.setVolume(0f, 0f)
             runCatching { player.start() }
             job = scope.launch {
-                for (i in 1..20) { delay(75); val v = 0.7f * i / 20f; runCatching { player.setVolume(v, v) } }
+                for (i in 1..20) { delay(75); val v = if (LoginAudio.muted) 0f else 0.7f * i / 20f; runCatching { player.setVolume(v, v) } }
             }
         }
         // Pause as soon as the app is no longer visible (home button, app switcher, screen off).
@@ -133,6 +162,7 @@ fun LoginMusicEffect(context: Context) {
         onDispose {
             lifecycle?.removeObserver(observer)
             job?.cancel()
+            if (LoginAudio.player === player) LoginAudio.player = null
             if (player != null) {
                 scope.launch {
                     val visible = lifecycle?.currentState?.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED) != false
