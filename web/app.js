@@ -1,5 +1,5 @@
 // Waktu rilis (WIB, UTC+7). Ubah di sini kalau jamnya berubah.
-const RELEASE_AT = new Date("2026-12-16T00:00:00+07:00");
+const RELEASE_AT = new Date("2026-12-20T09:00:00+07:00");
 const REPO = "zakss024-spec/ChatVerse"; // dipakai hanya untuk mengambil file APK terbaru
 
 const $ = (id) => document.getElementById(id);
