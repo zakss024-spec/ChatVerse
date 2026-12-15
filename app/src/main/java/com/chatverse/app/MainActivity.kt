@@ -1564,7 +1564,7 @@ private fun ChatsHubScreen(
                 colors = CardDefaults.cardColors(containerColor = Color.Transparent),
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.fillMaxWidth()
-                    .background(Color(0xFF182229), RoundedCornerShape(12.dp))
+                    .background(CV.surfaceHigh, RoundedCornerShape(12.dp))
                     .clickable {
                         scope.launch {
                             try {
@@ -4346,7 +4346,7 @@ private fun ProfileScreen(
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Box(
-                Modifier.size(42.dp).clip(CircleShape).background(Color(0xFF203B34)),
+                Modifier.size(42.dp).clip(CircleShape).background(CV.surfaceHigh),
                 contentAlignment = Alignment.Center
             ) {
                 Text("Z", color = Ink, fontWeight = FontWeight.Bold, fontSize = 18.sp)
@@ -4526,7 +4526,7 @@ private fun AccentThemeSection() {
             Text("Apply custom color", fontWeight = FontWeight.SemiBold)
         }
         Card(
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF0D1A1E)),
+            colors = CardDefaults.cardColors(containerColor = CV.surface),
             shape = RoundedCornerShape(16.dp)
         ) {
             Row(

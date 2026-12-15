@@ -261,11 +261,11 @@ internal fun ChatVerseUpdateDialog(
     AlertDialog(
         onDismissRequest = { if (!mandatory && !busy) onLater() },
         shape = RoundedCornerShape(28.dp),
-        containerColor = Color(0xFF121620),
-        titleContentColor = Color.White,
+        containerColor = CV.surface,
+        titleContentColor = Ink,
         textContentColor = Color(0xFFC3CBDD),
         title = {
-            Text("ChatVerse Update Available", color = Color.White, fontSize = 21.sp)
+            Text("ChatVerse Update Available", color = Ink, fontSize = 21.sp)
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -275,7 +275,7 @@ internal fun ChatVerseUpdateDialog(
                 )
                 Text("Latest Version: ${update.versionName} (${update.versionCode})", color = Color(0xFF22E5F0))
                 if (update.releaseNotes.isNotEmpty()) {
-                    Text("What's New", color = Color.White)
+                    Text("What's New", color = Ink)
                     update.releaseNotes.forEach { note ->
                         Text("• $note", fontSize = 13.sp)
                     }

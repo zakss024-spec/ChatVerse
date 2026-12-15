@@ -73,7 +73,7 @@ internal object ChatThemes {
 
     fun load(context: Context) {
         currentId = context.getSharedPreferences("chatverse_theme", Context.MODE_PRIVATE).getString("chat_theme_id", "neon") ?: "neon"
-        Light.on = current.light
+        Light.on = current.light && !LiquidGlassState.enabled
     }
 
     /** Colour of your own bubbles: the theme's own, else the accent. */
