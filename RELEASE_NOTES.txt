@@ -4,3 +4,4 @@
 Tema chat baru di Pengaturan: pilih warna dan wallpaper dengan pratinjau. Warnanya ikut ke seluruh aplikasi, bukan hanya di dalam chat.
 Kolom ketik chat dibuat satu kapsul: ketik, stiker, dan kamera di dalam, tombol + di kiri, mikrofon atau kirim di kanan.
 Pengaturan punya kolom Cari pengaturan.
+Tombol + di chat membuka baki lampiran berisi kotak Foto dan video, Dokumen, dan Stiker, bukan lagi menu dropdown.

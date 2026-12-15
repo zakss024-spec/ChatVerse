@@ -62,6 +62,7 @@ import com.chatverse.app.ui.loading.ChatVerseLoading
 import com.chatverse.app.ui.loading.ChatVerseWelcome
 import com.chatverse.app.ui.call.CallOverlay
 import androidx.compose.material.icons.rounded.Videocam
+import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -2157,20 +2158,11 @@ private fun DirectChatScreen(accessToken: String, conversationId: String, title:
             }
         }
     } else Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Box {
-            IconButton(onClick = { attachMenuOpen = true }, enabled = !uploadingMedia && !sending) {
-                Icon(Icons.Rounded.Add, contentDescription = "Lampirkan file", tint = Mint)
-            }
-            DropdownMenu(expanded = attachMenuOpen, onDismissRequest = { attachMenuOpen = false }) {
-                DropdownMenuItem(text = { Text("Foto atau video") }, onClick = {
-                    attachMenuOpen = false
-                    mediaPicker.launch(arrayOf("image/jpeg", "image/png", "image/webp", "video/mp4"))
-                })
-                DropdownMenuItem(text = { Text("Dokumen PDF") }, onClick = {
-                    attachMenuOpen = false
-                    mediaPicker.launch(arrayOf("application/pdf"))
-                })
-            }
+        IconButton(onClick = { attachMenuOpen = !attachMenuOpen; if (attachMenuOpen) stickerOpen = false }, enabled = !uploadingMedia && !sending) {
+            Icon(
+                Icons.Rounded.Add, contentDescription = "Lampirkan file", tint = Mint,
+                modifier = Modifier.graphicsLayer(rotationZ = if (attachMenuOpen) 45f else 0f)
+            )
         }
         // One rounded capsule holds the field, sticker and camera, like the newer WhatsApp composer.
         Row(
@@ -2269,6 +2261,11 @@ private fun DirectChatScreen(accessToken: String, conversationId: String, title:
             Icon(Icons.Rounded.ArrowUpward, contentDescription = "Kirim", tint = Color(0xFF021417), modifier = Modifier.size(20.dp))
         }
     }
+    if (attachMenuOpen && !recording) AttachTray(
+        onPhoto = { attachMenuOpen = false; mediaPicker.launch(arrayOf("image/jpeg", "image/png", "image/webp", "video/mp4")) },
+        onDocument = { attachMenuOpen = false; mediaPicker.launch(arrayOf("application/pdf")) },
+        onSticker = { attachMenuOpen = false; stickerOpen = true },
+    )
     if (stickerOpen && !recording) StickerPanel(onSend = { sendSticker(it) }, modifier = Modifier.padding(top = 6.dp))
     }
     if (showSecretModeChooser) {
@@ -3011,20 +3008,11 @@ private fun GroupChatScreen(accessToken: String, conversationId: String, title: 
             }
         }
     } else Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Box {
-            IconButton(onClick = { attachMenuOpen = true }, enabled = !uploadingMedia && !sending) {
-                Icon(Icons.Rounded.Add, contentDescription = "Lampirkan file", tint = Mint)
-            }
-            DropdownMenu(expanded = attachMenuOpen, onDismissRequest = { attachMenuOpen = false }) {
-                DropdownMenuItem(text = { Text("Foto atau video") }, onClick = {
-                    attachMenuOpen = false
-                    mediaPicker.launch(arrayOf("image/jpeg", "image/png", "image/webp", "video/mp4"))
-                })
-                DropdownMenuItem(text = { Text("Dokumen PDF") }, onClick = {
-                    attachMenuOpen = false
-                    mediaPicker.launch(arrayOf("application/pdf"))
-                })
-            }
+        IconButton(onClick = { attachMenuOpen = !attachMenuOpen; if (attachMenuOpen) stickerOpen = false }, enabled = !uploadingMedia && !sending) {
+            Icon(
+                Icons.Rounded.Add, contentDescription = "Lampirkan file", tint = Mint,
+                modifier = Modifier.graphicsLayer(rotationZ = if (attachMenuOpen) 45f else 0f)
+            )
         }
         // One rounded capsule holds the field, sticker and camera, like the newer WhatsApp composer.
         Row(
@@ -3107,6 +3095,11 @@ private fun GroupChatScreen(accessToken: String, conversationId: String, title: 
             Icon(Icons.Rounded.ArrowUpward, contentDescription = "Kirim", tint = Color(0xFF021417), modifier = Modifier.size(20.dp))
         }
     }
+    if (attachMenuOpen && !recording) AttachTray(
+        onPhoto = { attachMenuOpen = false; mediaPicker.launch(arrayOf("image/jpeg", "image/png", "image/webp", "video/mp4")) },
+        onDocument = { attachMenuOpen = false; mediaPicker.launch(arrayOf("application/pdf")) },
+        onSticker = { attachMenuOpen = false; stickerOpen = true },
+    )
     if (stickerOpen && !recording) StickerPanel(onSend = { sendSticker(it) }, modifier = Modifier.padding(top = 6.dp))
 }
 
@@ -5299,5 +5292,31 @@ private fun StoryViewer(
             },
             dismissButton = { TextButton(onClick = { deleteConfirm = false }) { Text("Batal") } }
         )
+    }
+}
+
+/** WhatsApp-style attachment tray: coloured tiles in a grid instead of a dropdown. */
+@Composable
+private fun AttachTray(onPhoto: () -> Unit, onDocument: () -> Unit, onSticker: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(20.dp)).background(CV.surface)
+            .border(1.dp, CV.border, RoundedCornerShape(20.dp)).padding(vertical = 14.dp),
+        horizontalArrangement = Arrangement.SpaceEvenly
+    ) {
+        listOf(
+            Triple("Foto dan video", Icons.Rounded.Image to Color(0xFF168BFF), onPhoto),
+            Triple("Dokumen", Icons.Rounded.Description to Color(0xFFFF8A3D), onDocument),
+            Triple("Stiker", Icons.Rounded.EmojiEmotions to Color(0xFFFF2E97), onSticker),
+        ).forEach { (label, iconColor, action) ->
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable(onClick = action).padding(horizontal = 12.dp, vertical = 4.dp)
+            ) {
+                Box(Modifier.size(52.dp).clip(CircleShape).background(iconColor.second.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
+                    Icon(iconColor.first, contentDescription = null, tint = iconColor.second, modifier = Modifier.size(26.dp))
+                }
+                Text(label, color = Color(0xFFE9EDEF), fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+            }
+        }
     }
 }
