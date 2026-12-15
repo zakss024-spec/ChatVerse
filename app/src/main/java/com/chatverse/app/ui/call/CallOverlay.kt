@@ -217,11 +217,17 @@ internal fun LiveVideo(room: Room, track: VideoTrack?, modifier: Modifier, mirro
         },
         modifier = modifier
     )
+    // Declared before the track effect so it is disposed AFTER the renderer has been detached.
+    // The renderer owns an EGL context; without release() it leaked and could crash once the room was released.
+    DisposableEffect(view) {
+        val renderer = view
+        onDispose { renderer?.let { runCatching { it.release() } } }
+    }
     DisposableEffect(track, view) {
         val renderer = view
         if (track != null && renderer != null) {
-            track.addRenderer(renderer)
-            onDispose { track.removeRenderer(renderer) }
+            runCatching { track.addRenderer(renderer) }
+            onDispose { runCatching { track.removeRenderer(renderer) } }
         } else {
             onDispose { }
         }

@@ -5,3 +5,8 @@ Tampilan baru "Neon Night": palet gelap dengan aksen cyan dan magenta di semua l
 Halaman login dirombak: tulisan ChatVerse glitch (RGB split, scanline) yang bergetar mengikuti musik.
 Perbaikan ikon liquid glass: ikon di navbar tidak lagi dobel atau terpotong, dan tombol tidak lagi tembus pandang di Android lama.
 Panel admin dan kartu pengumuman dihapus.
+Setiap akun mendapat nomor ID berurutan mulai 62001. Teman dicari lewat nomor ID, jadi nomor HP asli tidak dipakai.
+Orang yang belum disimpan hanya tampil sebagai nomor ID. Setelah disimpan, kamu bisa memberi nama kontak sendiri dan melihat profilnya.
+Livestream hanya bisa ditonton oleh ID yang sudah disimpan penyiar.
+Foto Live kini direkam dengan kamera di dalam aplikasi: 3 detik, kualitas lebih tinggi. Tata letak tab Updates dirapikan.
+Perbaikan aplikasi tertutup sendiri saat memakai musik status, Foto Live, dan live. Jika masih terjadi, laporannya bisa disalin.

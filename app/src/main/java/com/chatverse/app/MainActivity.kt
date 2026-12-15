@@ -946,6 +946,7 @@ class MainActivity : ComponentActivity() {
             ) {
                 Box(Modifier.fillMaxSize().safeDrawingPadding()) {
                     AuthGate()
+                    CrashReportDialog()
                 }
             }
         }
@@ -3120,6 +3121,7 @@ private fun UpdatesScreen(accessToken:String) {
     var liveRoom by remember { mutableStateOf<Triple<String, String, Boolean>?>(null) }
     var liveTitleOpen by remember { mutableStateOf(false) }
     var liveTitle by remember { mutableStateOf("") }
+    var liveCameraOpen by remember { mutableStateOf(false) }
     LaunchedEffect(accessToken, liveRoom) {
         while (true) {
             liveList = com.chatverse.app.ui.live.LiveApi.listActive(accessToken)
@@ -3177,7 +3179,23 @@ private fun UpdatesScreen(accessToken:String) {
         val mime = context.contentResolver.getType(uri).orEmpty().let { if (it.startsWith("audio/")) it else "audio/mpeg" }
         val ext = when (mime) { "audio/mp4", "audio/x-m4a" -> "m4a"; "audio/aac" -> "aac"; "audio/ogg" -> "ogg"; "audio/wav", "audio/x-wav" -> "wav"; else -> "mp3" }
         val bytes = withContext(Dispatchers.IO) {
-            context.contentResolver.openInputStream(uri)?.use { it.readBytes().takeIf { b -> b.size <= 8 * 1024 * 1024 } }
+            // Bounded read: a long lossless file used to be loaded completely into memory and crashed the app.
+            runCatching {
+                context.contentResolver.openInputStream(uri)?.use { input ->
+                    val limit = 8 * 1024 * 1024
+                    val out = java.io.ByteArrayOutputStream()
+                    val buf = ByteArray(16 * 1024)
+                    var total = 0
+                    while (true) {
+                        val n = input.read(buf)
+                        if (n < 0) break
+                        total += n
+                        if (total > limit) return@use null
+                        out.write(buf, 0, n)
+                    }
+                    out.toByteArray()
+                }
+            }.getOrNull()
         } ?: return null
         val path = "$myId/$storyId/music.$ext"
         val ok = withContext(Dispatchers.IO) {
@@ -3196,7 +3214,7 @@ private fun UpdatesScreen(accessToken:String) {
         scope.launch {
             busy = true
             try {
-                val mime = context.contentResolver.getType(uri).orEmpty().let { if (type == "live" && it.startsWith("video/")) "video/mp4" else it }
+                val mime = (context.contentResolver.getType(uri).orEmpty().ifBlank { if (uri.scheme == "file") "video/mp4" else "" }).let { if (type == "live" && it.startsWith("video/")) "video/mp4" else it }
                 val allowed = if (type == "image") listOf("image/jpeg","image/png","image/webp") else listOf("video/mp4")
                 if (mime !in allowed && !(type == "live" && mime.startsWith("video/"))) {
                     status = if (type == "image") "Format foto harus JPG, PNG, atau WEBP." else "Video harus MP4."
@@ -3268,9 +3286,11 @@ private fun UpdatesScreen(accessToken:String) {
     val videoPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) uploadStoryMedia(uri,"video")
     }
-    val liveCapture = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        val uri = result.data?.data
-        if (result.resultCode == android.app.Activity.RESULT_OK && uri != null) uploadStoryMedia(uri, "live")
+    if (liveCameraOpen) {
+        LiveCaptureDialog(
+            onClose = { liveCameraOpen = false },
+            onCaptured = { file -> liveCameraOpen = false; uploadStoryMedia(Uri.fromFile(file), "live") }
+        )
     }
     liveRoom?.let { (id, host, _) ->
         com.chatverse.app.ui.live.LiveRoomDialog(accessToken, id, host, onClose = { liveRoom = null })
@@ -3320,113 +3340,59 @@ private fun UpdatesScreen(accessToken:String) {
             )
         }
     }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = if (LiquidGlassState.enabled) 110.dp else 16.dp),verticalArrangement=Arrangement.spacedBy(9.dp)){
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = if (LiquidGlassState.enabled) 110.dp else 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
-            "Updates", color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Bold,
+            "Updates", color = CV.text, fontFamily = DisplayFont, fontSize = 34.sp, fontWeight = FontWeight.Bold,
             letterSpacing = (-0.8).sp, modifier = Modifier.padding(start = 4.dp, top = 4.dp)
         )
-        Text("STATUS", color = Color(0xFF8A94AD), fontSize = 12.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.6.sp, modifier = Modifier.padding(start = 6.dp, top = 6.dp))
         val myStories = stories.filter { it.userId == myId }
         val myProfile = storyProfiles[myId]
         Row(
-            Modifier.fillMaxWidth().clickable(enabled = myStories.isNotEmpty()) { viewerStart = 0; viewerAuthor = myId }.padding(horizontal = 4.dp, vertical = 8.dp),
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Panel)
+                .clickable(enabled = myStories.isNotEmpty()) { viewerStart = 0; viewerAuthor = myId }.padding(14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box {
                 AvatarCircle(myProfile?.second.orEmpty(), myProfile?.first.orEmpty(), 56.dp,
                     modifier = if (myStories.isNotEmpty()) Modifier.border(2.dp, Mint, CircleShape).padding(3.dp) else Modifier)
                 Box(
-                    Modifier.align(Alignment.BottomEnd).size(20.dp).clip(CircleShape).background(Mint).clickable { composeText = true },
+                    Modifier.align(Alignment.BottomEnd).size(22.dp).clip(CircleShape).background(Mint).clickable { composeText = true },
                     contentAlignment = Alignment.Center
-                ) { Text("+", color = Color(0xFF021417), fontSize = 15.sp, fontWeight = FontWeight.Bold) }
+                ) { Text("+", color = AccentThemeState.onAccent, fontSize = 15.sp, fontWeight = FontWeight.Bold) }
             }
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
-                Text("Status saya", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+                Text("Status saya", color = CV.text, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
                 Text(
-                    if (myStories.isEmpty()) "Ketuk + untuk membuat cerita. Hilang setelah 24 jam." else "${myStories.size} cerita \u2022 " + storyAgo(myStories.maxOf { it.createdAt }),
-                    color = Color(0xFF8A94AD), fontSize = 14.sp
+                    if (myStories.isEmpty()) "Belum ada status. Hilang setelah 24 jam." else "${myStories.size} status \u2022 " + storyAgo(myStories.maxOf { it.createdAt }),
+                    color = Muted, fontSize = 13.sp
                 )
             }
         }
-        Box(Modifier.fillMaxWidth().padding(start = 74.dp).height(0.5.dp).background(Color.White.copy(alpha = 0.12f)))
-        val others = stories.filter { it.userId != myId }.groupBy { it.userId }.entries.sortedWith(
-            compareByDescending<Map.Entry<String, List<StoryItem>>> { e -> e.value.any { it.id !in seenIds } }
-                .thenByDescending { e -> e.value.maxOf { it.createdAt } }
-        )
-        if (others.isNotEmpty()) {
-            Text("TERBARU", color = Color(0xFF8A94AD), fontSize = 12.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.6.sp, modifier = Modifier.padding(start = 6.dp, top = 8.dp))
-        }
-        others.forEach { (authorId, authorStories) ->
-            val profile = storyProfiles[authorId]
-            val unseen = authorStories.any { it.id !in seenIds }
-            Row(
-                Modifier.fillMaxWidth().clickable {
-                    val ordered = authorStories.sortedBy { it.createdAt }
-                    viewerStart = ordered.indexOfFirst { it.id !in seenIds }.let { if (it < 0) 0 else it }
-                    viewerAuthor = authorId
-                }.padding(horizontal = 4.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                AvatarCircle(profile?.second.orEmpty(), profile?.first.orEmpty().ifBlank { "?" }, 56.dp,
-                    modifier = Modifier.border(2.dp, if (unseen) Mint else Color(0xFF55565A), CircleShape).padding(3.dp))
-                Spacer(Modifier.width(14.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(profile?.first.orEmpty().ifBlank { "Pengguna" }, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, maxLines = 1)
-                    Text(
-                        (if (authorStories.size > 1) "${authorStories.size} cerita" else if (authorStories.first().type == "video") "Video" else if (authorStories.first().type == "live") "Foto Live" else if (authorStories.first().type == "image") "Foto" else "Teks") + " \u2022 " + storyAgo(authorStories.maxOf { it.createdAt }),
-                        color = Color(0xFF8A94AD), fontSize = 14.sp
-                    )
-                }
-            }
-            Box(Modifier.fillMaxWidth().padding(start = 74.dp).height(0.5.dp).background(Color.White.copy(alpha = 0.12f)))
-        }
-        if (others.isEmpty() && myStories.isEmpty()) {
-            Text("Belum ada cerita aktif.", color = Color(0xFF8A94AD), fontSize = 14.sp, modifier = Modifier.padding(start = 6.dp, top = 12.dp))
-        }
-        Text(status, color = Color(0xFF8A94AD), fontSize = 12.sp, modifier = Modifier.padding(start = 6.dp))
-        Text("LIVE",color=Color(0xFF8A94AD),fontSize=12.sp,fontWeight=FontWeight.Medium,letterSpacing=0.6.sp,modifier=Modifier.padding(start=6.dp,top=10.dp))
-        if (liveList.isEmpty()) {
-            Text("Belum ada yang live sekarang.", color = Color(0xFF8A94AD), fontSize = 14.sp, modifier = Modifier.padding(start = 6.dp))
-        }
-        liveList.forEach { stream ->
-            Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.06f))
-                    .clickable { liveRoom = Triple(stream.id, stream.hostName, stream.hostId == myId) }.padding(12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("LIVE", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold,
-                    modifier = Modifier.clip(RoundedCornerShape(50)).background(Color(0xFFFF5470)).padding(horizontal = 8.dp, vertical = 3.dp))
-                Spacer(Modifier.width(10.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(stream.hostName, color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                    if (stream.title.isNotBlank()) Text(stream.title, color = Muted, fontSize = 13.sp, maxLines = 1)
-                }
-                Text(if (stream.hostId == myId) "Lanjut" else "Tonton", color = Mint, fontWeight = FontWeight.SemiBold)
-            }
-        }
-        Button(onClick = { liveTitleOpen = true }, modifier = Modifier.fillMaxWidth()) { Text("Mulai Live") }
-        Text("TAMBAH STATUS",color=Color(0xFF8A94AD),fontSize=12.sp,fontWeight=FontWeight.Medium,letterSpacing=0.6.sp,modifier=Modifier.padding(start=6.dp,top=14.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        StatusSectionLabel("BUAT STATUS")
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             StatusActionTile("Teks", Icons.Rounded.Edit, composeText, Modifier.weight(1f)) { composeText = !composeText }
             StatusActionTile("Foto", Icons.Rounded.Image, false, Modifier.weight(1f)) { if (!busy) imagePicker.launch("image/*") }
             StatusActionTile("Video", Icons.Rounded.Videocam, false, Modifier.weight(1f)) { if (!busy) videoPicker.launch("video/mp4") }
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            StatusActionTile("Foto Live", Icons.Rounded.Videocam, false, Modifier.weight(1f)) {
-                if (!busy) {
-                    val intent = android.content.Intent(android.provider.MediaStore.ACTION_VIDEO_CAPTURE)
-                        .putExtra(android.provider.MediaStore.EXTRA_DURATION_LIMIT, 3)
-                        .putExtra(android.provider.MediaStore.EXTRA_VIDEO_QUALITY, 0)
-                    runCatching { liveCapture.launch(intent) }.onFailure { status = "Kamera tidak tersedia." }
-                }
+            StatusActionTile("Foto Live", Icons.Rounded.AutoAwesome, false, Modifier.weight(1f)) {
+                if (!busy) liveCameraOpen = true
             }
-            StatusActionTile(draftMusic?.let { "♪ " + it.title.take(10) } ?: "Musik", Icons.Rounded.MusicNote, draftMusic != null, Modifier.weight(1f)) { musicPickerOpen = true }
         }
-        if (draftMusic != null) {
-            Text("Musik \"${draftMusic!!.title}\" akan dipasang di status berikutnya.", color = Mint, fontSize = 11.sp, modifier = Modifier.padding(start = 6.dp))
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                .background(if (draftMusic != null) Mint.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.06f))
+                .clickable { musicPickerOpen = true }.padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = if (draftMusic != null) Mint else Muted, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(draftMusic?.title ?: "Tambah musik", color = CV.text, fontWeight = FontWeight.Medium, fontSize = 14.sp, maxLines = 1)
+                Text(if (draftMusic != null) "Dipasang di status berikutnya" else "Pilih lagu bawaan atau dari HP", color = Muted, fontSize = 12.sp)
+            }
+            if (draftMusic != null) TextButton(onClick = { draftMusic = null }) { Text("Hapus", color = Muted) }
         }
-        Text("Foto dan video maks. 20 MB. Status hilang setelah 24 jam.",color=Muted,fontSize=11.sp,modifier=Modifier.padding(start=6.dp))
+        Text("Foto dan video maks. 20 MB. Foto Live direkam 3 detik.", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(start = 4.dp))
         if (composeText) {
         OutlinedTextField(value=draft,onValueChange={draft=it.take(2000)},label={Text("Tulis Story (maks. 2000)")},modifier=Modifier.fillMaxWidth(),minLines=2)
         OutlinedTextField(value=caption,onValueChange={caption=it.take(500)},label={Text("Caption opsional")},modifier=Modifier.fillMaxWidth())
@@ -3449,8 +3415,83 @@ private fun UpdatesScreen(accessToken:String) {
         Button(enabled=friendQuery.length>=2&&!busy,modifier=Modifier.fillMaxWidth(),onClick={scope.launch{busy=true;try{val found=ContactApi.search(accessToken,myId,friendQuery);friendResults=found.map{Triple(it.id,it.number.toString(),it.contactName)};status=if(friendResults.isEmpty())"Tidak ditemukan. Pakai nomor ID lengkap atau nama kontak." else "Pilih akun untuk menambahkan."}finally{busy=false}}}){Text("Cari teman")}
         friendResults.forEach{f->Row(verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text(f.third.ifBlank{f.second},color=Color.White,fontSize=12.sp);Text(idLabel(f.second),color=Muted,fontSize=10.sp)};TextButton(enabled=!busy&&closeFriends.none{it.first==f.first},onClick={scope.launch{busy=true;try{val r=supabaseCall("/rest/v1/story_close_friends",accessToken,"POST",JSONObject().put("owner_id",myId).put("friend_id",f.first));if(r.first in 200..299){closeFriends=closeFriends+(f.first to f.second);friendResults=friendResults.filterNot{it.first==f.first}}else status="Gagal menambahkan (${r.first})."}finally{busy=false}}}){Text("Tambah",color=Mint)}}}
         closeFriends.forEach{friend->Row(verticalAlignment=Alignment.CenterVertically){Text(friend.second.ifBlank{friend.first.take(8)},color=Color.White,modifier=Modifier.weight(1f));TextButton(enabled=!busy,onClick={scope.launch{busy=true;try{val r=supabaseCall("/rest/v1/story_close_friends?owner_id=eq.$myId&friend_id=eq.${friend.first}",accessToken,"DELETE");if(r.first in 200..299)closeFriends=closeFriends.filterNot{it.first==friend.first}else status="Gagal menghapus (${r.first})."}finally{busy=false}}}){Text("Hapus",color=Color(0xFFFF9A9A))}}}
+        val others = stories.filter { it.userId != myId }.groupBy { it.userId }.entries.sortedWith(
+            compareByDescending<Map.Entry<String, List<StoryItem>>> { e -> e.value.any { it.id !in seenIds } }
+                .thenByDescending { e -> e.value.maxOf { it.createdAt } }
+        )
+        if (others.isNotEmpty()) {
+            StatusSectionLabel("TERBARU")
+        }
+        others.forEach { (authorId, authorStories) ->
+            val profile = storyProfiles[authorId]
+            val unseen = authorStories.any { it.id !in seenIds }
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable {
+                    val ordered = authorStories.sortedBy { it.createdAt }
+                    viewerStart = ordered.indexOfFirst { it.id !in seenIds }.let { if (it < 0) 0 else it }
+                    viewerAuthor = authorId
+                }.padding(horizontal = 4.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                AvatarCircle(profile?.second.orEmpty(), profile?.first.orEmpty().ifBlank { "?" }, 56.dp,
+                    modifier = Modifier.border(2.dp, if (unseen) Mint else Color(0xFF55565A), CircleShape).padding(3.dp))
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(profile?.first.orEmpty().ifBlank { "Pengguna" }, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, maxLines = 1)
+                    Text(
+                        (if (authorStories.size > 1) "${authorStories.size} cerita" else if (authorStories.first().type == "video") "Video" else if (authorStories.first().type == "live") "Foto Live" else if (authorStories.first().type == "image") "Foto" else "Teks") + " \u2022 " + storyAgo(authorStories.maxOf { it.createdAt }),
+                        color = Color(0xFF8A94AD), fontSize = 14.sp
+                    )
+                }
+            }
+            Box(Modifier.fillMaxWidth().padding(start = 74.dp).height(0.5.dp).background(Color.White.copy(alpha = 0.12f)))
+        }
+        if (others.isEmpty() && myStories.isEmpty()) {
+            Text("Belum ada status dari orang lain.", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(start = 4.dp))
+        }
+        Text(status, color = Muted, fontSize = 11.sp, modifier = Modifier.padding(start = 4.dp))
+        StatusSectionLabel("LIVE")
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Panel)
+                .clickable { liveTitleOpen = true }.padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("LIVE", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.clip(RoundedCornerShape(50)).background(CV.danger).padding(horizontal = 9.dp, vertical = 4.dp))
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text("Mulai Live", color = CV.text, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+                Text("Hanya kontak yang kamu simpan yang bisa menonton.", color = Muted, fontSize = 12.sp)
+            }
+            Text("Mulai", color = Mint, fontWeight = FontWeight.SemiBold)
+        }
+        if (liveList.none { it.hostId != myId }) {
+            Text("Belum ada kontak yang sedang live.", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(start = 4.dp))
+        }
+        liveList.forEach { stream ->
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.06f))
+                    .clickable { liveRoom = Triple(stream.id, stream.hostName, stream.hostId == myId) }.padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("LIVE", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.clip(RoundedCornerShape(50)).background(CV.danger).padding(horizontal = 8.dp, vertical = 3.dp))
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(if (stream.hostId == myId) "Live kamu" else stream.hostName, color = CV.text, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    if (stream.title.isNotBlank()) Text(stream.title, color = Muted, fontSize = 13.sp, maxLines = 1)
+                }
+                Text(if (stream.hostId == myId) "Lanjut" else "Tonton", color = Mint, fontWeight = FontWeight.SemiBold)
+            }
+        }
         }
     }
+}
+
+@Composable
+private fun StatusSectionLabel(text: String) {
+    Text(text, color = Muted, fontSize = 12.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.8.sp,
+        modifier = Modifier.padding(start = 4.dp, top = 8.dp))
 }
 
 @Composable
@@ -4918,33 +4959,42 @@ private fun StoryViewer(
                         contentScale = androidx.compose.ui.layout.ContentScale.Fit
                     )
                     story.type == "live" && mediaUrl != null -> Box(Modifier.fillMaxSize()) {
+                        // key(...) so moving to the next Foto Live builds a new player instead of reusing the old one.
+                        androidx.compose.runtime.key(story.id, mediaUrl) {
                         androidx.compose.ui.viewinterop.AndroidView(
                             modifier = Modifier.fillMaxSize(),
                             factory = { ctx ->
                                 android.widget.VideoView(ctx).apply {
+                                    setOnPreparedListener { runCatching { it.isLooping = true; it.setVolume(0f, 0f) } }
+                                    setOnErrorListener { _, _, _ -> true }
                                     setVideoURI(Uri.parse(mediaUrl))
-                                    setOnPreparedListener { it.isLooping = true; it.setVolume(0f, 0f) }
                                     start()
                                 }
-                            }
+                            },
+                            onRelease = { v -> runCatching { v.stopPlayback() } }
                         )
+                        }
                         Text(
                             "◉ LIVE", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold,
                             modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = 54.dp, end = 14.dp)
                                 .clip(RoundedCornerShape(50)).background(Color.Black.copy(alpha = 0.45f)).padding(horizontal = 9.dp, vertical = 4.dp)
                         )
                     }
-                    story.type == "video" && mediaUrl != null -> androidx.compose.ui.viewinterop.AndroidView(
+                    story.type == "video" && mediaUrl != null -> androidx.compose.runtime.key(story.id, mediaUrl) {
+                    androidx.compose.ui.viewinterop.AndroidView(
                         modifier = Modifier.fillMaxSize(),
                         factory = { ctx ->
                             android.widget.VideoView(ctx).apply {
-                                setVideoURI(Uri.parse(mediaUrl))
-                                setOnPreparedListener { it.isLooping = false }
+                                setOnPreparedListener { runCatching { it.isLooping = false } }
+                                setOnErrorListener { _, _, _ -> true }
                                 setOnCompletionListener { next() }
+                                setVideoURI(Uri.parse(mediaUrl))
                                 videoView = this
                             }
-                        }
+                        },
+                        onRelease = { v -> runCatching { v.stopPlayback() }; if (videoView === v) videoView = null }
                     )
+                    }
                 }
 
                 if (story.musicPath.isNotBlank() && story.type != "video") {

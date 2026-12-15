@@ -92,8 +92,7 @@ fun MusicPickerDialog(
                 setDataSource(context, m.uri); prepare()
             } else MediaPlayer.create(context, m.builtinRes)
         }.getOrNull() ?: return
-        p.isLooping = true
-        p.start()
+        runCatching { p.isLooping = true; p.start() }.onFailure { runCatching { p.release() }; return }
         player = p
         previewing = m
     }
@@ -154,7 +153,7 @@ fun StoryMusicPlayer(path: String, accessToken: String, paused: Boolean, key: St
                 runCatching { MediaPlayer().apply { setDataSource(url); prepare() } }.getOrNull()
             }
         }
-        p?.isLooping = true
+        if (p != null) runCatching { p.isLooping = true }
         player = p
     }
     LaunchedEffect(player, paused) {

@@ -92,6 +92,13 @@ dependencies {
     // Background blur / virtual background for video calls and live streams (ML Kit selfie segmentation + CameraX).
     implementation("io.livekit:livekit-android-camerax:2.30.0")
     implementation("io.livekit:livekit-android-track-processors:2.30.0")
+    // In-app camera for Foto Live (3 s clip in the best quality the phone offers).
+    val cameraxVersion = "1.4.1"
+    implementation("androidx.camera:camera-core:$cameraxVersion")
+    implementation("androidx.camera:camera-camera2:$cameraxVersion")
+    implementation("androidx.camera:camera-lifecycle:$cameraxVersion")
+    implementation("androidx.camera:camera-video:$cameraxVersion")
+    implementation("androidx.camera:camera-view:$cameraxVersion")
 
     testImplementation("junit:junit:4.13.2")
 
