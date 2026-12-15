@@ -62,6 +62,7 @@ import com.chatverse.app.ui.loading.ChatVerseLoading
 import com.chatverse.app.ui.loading.ChatVerseWelcome
 import com.chatverse.app.ui.call.CallOverlay
 import androidx.compose.material.icons.rounded.Videocam
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
@@ -383,6 +384,7 @@ private fun AuthGate() {
     var username by remember { mutableStateOf("") }
     var isRegister by remember { mutableStateOf(false) }
     var showPassword by remember { mutableStateOf(false) }
+    var pendingLogin by remember { mutableStateOf<PendingLogin?>(null) }
     val focusManager = LocalFocusManager.current
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
@@ -643,6 +645,7 @@ private fun AuthGate() {
                                     .put("action", if (isRegister) "register" else "login")
                                     .put("username", username.trim())
                                     .put("password", password)
+                                    .put("device", android.os.Build.MODEL.orEmpty())
                                 val request = Request.Builder()
                                     .url(BuildConfig.SUPABASE_URL + "/functions/v1/username-auth")
                                     .addHeader("apikey", BuildConfig.SUPABASE_PUBLISHABLE_KEY)
@@ -663,6 +666,14 @@ private fun AuthGate() {
                                         val refreshToken = result?.optString("refresh_token").orEmpty()
                                         (context as? ComponentActivity)?.runOnUiThread {
                                             busy = false
+                                            if (response.code == 202 && result?.optString("status") == "pending_approval") {
+                                                pendingLogin = PendingLogin(
+                                                    result.optString("request_id"), result.optString("poll_secret"),
+                                                    username.trim().lowercase(), password, result.optString("email_masked")
+                                                )
+                                                message = ""
+                                                return@runOnUiThread
+                                            }
                                             if (response.isSuccessful && token.isNotBlank() && refreshToken.isNotBlank()) {
                                                 try {
                                                     sessionStore.save(token, refreshToken)
@@ -712,8 +723,33 @@ private fun AuthGate() {
         DeveloperTikTokLinks(
             modifier = Modifier.align(Alignment.BottomCenter)
         )
+        pendingLogin?.let { pending ->
+            PendingLoginDialog(
+                requestId = pending.id, secret = pending.secret, username = pending.username,
+                password = pending.password, emailMasked = pending.emailMasked,
+                onSuccess = { token, refresh ->
+                    try {
+                        sessionStore.save(token, refresh)
+                        restoredSession = StoredSession(token, refresh)
+                        accessToken = token
+                        showWelcomeIntro = true
+                        LoginSounds.play(context, R.raw.login_success)
+                        ChatVerseAnalytics.capture("account_login_succeeded")
+                        pendingLogin = null
+                        password = ""
+                        message = ""
+                    } catch (_: Exception) {
+                        pendingLogin = null
+                        message = "Sesi tidak dapat disimpan dengan aman. Coba lagi."
+                    }
+                },
+                onCancel = { pendingLogin = null; message = "" }
+            )
+        }
     }
 }
+
+private class PendingLogin(val id: String, val secret: String, val username: String, val password: String, val emailMasked: String)
 @Composable
 private fun DeveloperTikTokLinks(modifier: Modifier = Modifier) {
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -958,6 +994,7 @@ private fun ChatVerseApp(accessToken: String, onLogout: () -> Unit) {
     Box(Modifier.fillMaxSize()) {
         ChatVerseAppContent(accessToken, onLogout)
         CallOverlay(accessToken)
+        LoginApprovalWatcher(accessToken)
     }
 }
 
@@ -4082,6 +4119,7 @@ private fun ProfileScreen(
     var avatarUrl by remember { mutableStateOf("") }
     var uploadingAvatar by remember { mutableStateOf(false) }
     var openSection by remember { mutableStateOf("") }
+    var showEmailLink by remember { mutableStateOf(false) }
     val profileContext = androidx.compose.ui.platform.LocalContext.current
     val profileScope = rememberCoroutineScope()
     val avatarPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
@@ -4209,6 +4247,11 @@ private fun ProfileScreen(
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         runCatching { profileContext.startActivity(intent) }
     }
+    SettingsHeading("KEAMANAN")
+    SettingsRow(Icons.Rounded.Lock, Color(0xFF0E7C8A), "Tautkan email", "Login baru harus kamu setujui") {
+        showEmailLink = true
+    }
+    if (showEmailLink) EmailLinkDialog(accessToken) { showEmailLink = false }
     SettingsHeading("TAMPILAN")
     SettingsRow(Icons.Rounded.AutoAwesome, Color(0xFFB01E6B), "Mode tampilan", if (LiquidGlassState.enabled) "Liquid Glass" else "Standar") {
         openSection = if (openSection == "mode") "" else "mode"
