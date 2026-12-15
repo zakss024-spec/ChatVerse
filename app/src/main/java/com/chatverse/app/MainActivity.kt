@@ -62,6 +62,7 @@ import com.chatverse.app.ui.loading.ChatVerseLoading
 import com.chatverse.app.ui.loading.ChatVerseWelcome
 import com.chatverse.app.ui.call.CallOverlay
 import androidx.compose.material.icons.rounded.Videocam
+import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -961,6 +962,7 @@ class MainActivity : ComponentActivity() {
                 .putString("background_hex", accentColorHex(AppearanceState.background))
                 .putBoolean("neon_night_v090", true).apply()
         }
+        ChatThemes.load(this)
         setContent {
             MaterialTheme(
                 typography = chatVerseTypography(),
@@ -1842,7 +1844,7 @@ private fun DirectChatScreen(accessToken: String, conversationId: String, title:
         }
     }
 
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().chatWallpaper()) {
     Row(
         Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -2170,26 +2172,36 @@ private fun DirectChatScreen(accessToken: String, conversationId: String, title:
                 })
             }
         }
-        IconButton(onClick = { stickerOpen = !stickerOpen }, enabled = !uploadingMedia && !sending) {
-            Icon(Icons.Rounded.EmojiEmotions, contentDescription = "Sticker", tint = if (stickerOpen) Mint else Color(0xFF8A94AD))
-        }
-        androidx.compose.foundation.text.BasicTextField(
-            value = draft,
-            onValueChange = { value -> draft = value.take(2000) },
-            modifier = Modifier.weight(1f)
-                .clip(RoundedCornerShape(22.dp))
-                .background(Color.White.copy(alpha = 0.10f))
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-            maxLines = 5,
-            textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 16.sp),
-            cursorBrush = androidx.compose.ui.graphics.SolidColor(Mint),
-            decorationBox = { inner ->
-                Box(contentAlignment = Alignment.CenterStart) {
-                    if (draft.isEmpty()) Text("Pesan", color = Color(0xFF8A94AD), fontSize = 16.sp)
-                    inner()
+        // One rounded capsule holds the field, sticker and camera, like the newer WhatsApp composer.
+        Row(
+            Modifier.weight(1f).clip(RoundedCornerShape(26.dp))
+                .background(CV.surfaceHigh).border(1.dp, CV.border, RoundedCornerShape(26.dp)),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            androidx.compose.foundation.text.BasicTextField(
+                value = draft,
+                onValueChange = { value -> draft = value.take(2000) },
+                modifier = Modifier.weight(1f).padding(start = 16.dp, top = 11.dp, bottom = 11.dp),
+                maxLines = 5,
+                textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 16.sp),
+                cursorBrush = androidx.compose.ui.graphics.SolidColor(Mint),
+                decorationBox = { inner ->
+                    Box(contentAlignment = Alignment.CenterStart) {
+                        if (draft.isEmpty()) Text("Pesan", color = Color(0xFF8A94AD), fontSize = 16.sp)
+                        inner()
+                    }
                 }
+            )
+            IconButton(onClick = { stickerOpen = !stickerOpen }, enabled = !uploadingMedia && !sending, modifier = Modifier.size(40.dp)) {
+                Icon(Icons.Rounded.EmojiEmotions, contentDescription = "Sticker", tint = if (stickerOpen) Mint else Color(0xFF8A94AD))
             }
-        )
+            if (draft.isBlank()) IconButton(
+                onClick = { mediaPicker.launch(arrayOf("image/jpeg", "image/png", "image/webp")) },
+                enabled = !uploadingMedia && !sending, modifier = Modifier.size(40.dp)
+            ) {
+                Icon(Icons.Rounded.PhotoCamera, contentDescription = "Kirim foto", tint = Color(0xFF8A94AD))
+            }
+        }
         Spacer(Modifier.width(8.dp))
         if (draft.isBlank()) IconButton(
             modifier = Modifier.size(38.dp).clip(CircleShape).background(Mint),
@@ -2625,7 +2637,7 @@ private fun GroupChatScreen(accessToken: String, conversationId: String, title: 
         } catch (_: Exception) { status = "Koneksi terputus. Periksa internet." }
     }
 
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().chatWallpaper()) {
     val myRole = members.firstOrNull { it.first == myUserId }?.third.orEmpty()
     val isAdmin = myRole == "admin" || myRole == "owner"
     Row(
@@ -3014,26 +3026,36 @@ private fun GroupChatScreen(accessToken: String, conversationId: String, title: 
                 })
             }
         }
-        IconButton(onClick = { stickerOpen = !stickerOpen }, enabled = !uploadingMedia && !sending) {
-            Icon(Icons.Rounded.EmojiEmotions, contentDescription = "Sticker", tint = if (stickerOpen) Mint else Color(0xFF8A94AD))
-        }
-        androidx.compose.foundation.text.BasicTextField(
-            value = draft,
-            onValueChange = { value -> draft = value.take(2000) },
-            modifier = Modifier.weight(1f)
-                .clip(RoundedCornerShape(22.dp))
-                .background(Color.White.copy(alpha = 0.10f))
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-            maxLines = 5,
-            textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 16.sp),
-            cursorBrush = androidx.compose.ui.graphics.SolidColor(Mint),
-            decorationBox = { inner ->
-                Box(contentAlignment = Alignment.CenterStart) {
-                    if (draft.isEmpty()) Text("Pesan", color = Color(0xFF8A94AD), fontSize = 16.sp)
-                    inner()
+        // One rounded capsule holds the field, sticker and camera, like the newer WhatsApp composer.
+        Row(
+            Modifier.weight(1f).clip(RoundedCornerShape(26.dp))
+                .background(CV.surfaceHigh).border(1.dp, CV.border, RoundedCornerShape(26.dp)),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            androidx.compose.foundation.text.BasicTextField(
+                value = draft,
+                onValueChange = { value -> draft = value.take(2000) },
+                modifier = Modifier.weight(1f).padding(start = 16.dp, top = 11.dp, bottom = 11.dp),
+                maxLines = 5,
+                textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 16.sp),
+                cursorBrush = androidx.compose.ui.graphics.SolidColor(Mint),
+                decorationBox = { inner ->
+                    Box(contentAlignment = Alignment.CenterStart) {
+                        if (draft.isEmpty()) Text("Pesan", color = Color(0xFF8A94AD), fontSize = 16.sp)
+                        inner()
+                    }
                 }
+            )
+            IconButton(onClick = { stickerOpen = !stickerOpen }, enabled = !uploadingMedia && !sending, modifier = Modifier.size(40.dp)) {
+                Icon(Icons.Rounded.EmojiEmotions, contentDescription = "Sticker", tint = if (stickerOpen) Mint else Color(0xFF8A94AD))
             }
-        )
+            if (draft.isBlank()) IconButton(
+                onClick = { mediaPicker.launch(arrayOf("image/jpeg", "image/png", "image/webp")) },
+                enabled = !uploadingMedia && !sending, modifier = Modifier.size(40.dp)
+            ) {
+                Icon(Icons.Rounded.PhotoCamera, contentDescription = "Kirim foto", tint = Color(0xFF8A94AD))
+            }
+        }
         Spacer(Modifier.width(8.dp))
         if (draft.isBlank()) IconButton(
             modifier = Modifier.size(38.dp).clip(CircleShape).background(Mint),
@@ -4120,6 +4142,7 @@ private fun ProfileScreen(
     var uploadingAvatar by remember { mutableStateOf(false) }
     var openSection by remember { mutableStateOf("") }
     var showEmailLink by remember { mutableStateOf(false) }
+    var showChatThemes by remember { mutableStateOf(false) }
     val profileContext = androidx.compose.ui.platform.LocalContext.current
     val profileScope = rememberCoroutineScope()
     val avatarPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
@@ -4240,6 +4263,21 @@ private fun ProfileScreen(
             saving = false
         }
     }
+    androidx.compose.foundation.text.BasicTextField(
+        value = SettingsSearch.query,
+        onValueChange = { SettingsSearch.query = it.take(40) },
+        singleLine = true,
+        textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 16.sp),
+        cursorBrush = androidx.compose.ui.graphics.SolidColor(Mint),
+        modifier = Modifier.fillMaxWidth().padding(top = 4.dp).clip(RoundedCornerShape(24.dp))
+            .background(CV.surfaceHigh).border(1.dp, CV.border, RoundedCornerShape(24.dp)).padding(horizontal = 16.dp, vertical = 12.dp),
+        decorationBox = { inner ->
+            Box(contentAlignment = Alignment.CenterStart) {
+                if (SettingsSearch.query.isEmpty()) Text("Cari pengaturan", color = Muted, fontSize = 16.sp)
+                inner()
+            }
+        }
+    )
     SettingsHeading("UMUM")
     SettingsRow(Icons.Rounded.Notifications, Color(0xFFB01E6B), "Notifikasi", "Pesan dan panggilan masuk") {
         val intent = Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
@@ -4253,6 +4291,11 @@ private fun ProfileScreen(
     }
     if (showEmailLink) EmailLinkDialog(accessToken) { showEmailLink = false }
     SettingsHeading("TAMPILAN")
+    SettingsRow(Icons.Rounded.Palette, Color(0xFFB01E6B), "Tema chat", ChatThemes.current.name + " · warna dan wallpaper") {
+        showChatThemes = true
+    }
+    if (showChatThemes) ChatThemeDialog { showChatThemes = false }
+    Spacer(Modifier.height(8.dp))
     SettingsRow(Icons.Rounded.AutoAwesome, Color(0xFFB01E6B), "Mode tampilan", if (LiquidGlassState.enabled) "Liquid Glass" else "Standar") {
         openSection = if (openSection == "mode") "" else "mode"
     }
@@ -4322,6 +4365,8 @@ private fun SettingsRow(
     subtitle: String,
     onClick: () -> Unit
 ) {
+    val q = SettingsSearch.query.trim()
+    if (q.isNotBlank() && !title.contains(q, ignoreCase = true) && !subtitle.contains(q, ignoreCase = true)) return
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color.White.copy(alpha = 0.07f))
             .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 12.dp),
@@ -4695,8 +4740,13 @@ private fun BackBar(label: String, onBack: () -> Unit) {
     }
 }
 
+internal object SettingsSearch {
+    var query by mutableStateOf("")
+}
+
 @Composable
 private fun SettingsHeading(text: String) {
+    if (SettingsSearch.query.isNotBlank()) return
     Text(
         text, color = Color(0xFF8A94AD), fontSize = 12.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.6.sp,
         modifier = Modifier.padding(start = 6.dp, top = 22.dp, bottom = 8.dp)
