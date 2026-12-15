@@ -1962,7 +1962,7 @@ private fun DirectChatScreen(accessToken: String, conversationId: String, title:
                         .clip(RoundedCornerShape(topStart = 17.dp, topEnd = 17.dp, bottomStart = if (mine) 17.dp else 4.dp, bottomEnd = if (mine) 4.dp else 17.dp))
                         .background(
                             if (item.mediaPath.isNotBlank() && isStickerPath(item.mediaPath)) Color.Transparent
-                            else if (mine) Color(0xFF0E4650) else Color(0xFF1A2030)
+                            else if (mine) Mint else Color(0xFF1A2030)
                         )
                         .pointerInput(item.id, item.isDeleted) {
                             if (item.isDeleted) return@pointerInput
@@ -2003,7 +2003,7 @@ private fun DirectChatScreen(accessToken: String, conversationId: String, title:
                     if (item.replyContent.isNotBlank()) {
                         Text(
                             "↪ ${if (item.replySenderId == myUserId) "You" else "Reply"}: ${item.replyContent}",
-                            color = Mint,
+                            color = if (mine) AccentThemeState.onAccent.copy(alpha = 0.8f) else Mint,
                             fontSize = 10.sp,
                             maxLines = 2
                         )
@@ -2023,7 +2023,7 @@ private fun DirectChatScreen(accessToken: String, conversationId: String, title:
                             }
                         )
                     } else {
-                        Text(if (item.isDeleted) "Pesan telah dihapus" else item.content, color = if (item.isDeleted) Muted else Color.White, fontSize = 14.sp)
+                        Text(if (item.isDeleted) "Pesan telah dihapus" else item.content, color = if (item.isDeleted) Muted else if (mine) AccentThemeState.onAccent else Color.White, fontSize = 15.sp)
                     }
                     val reactionList = reactions[item.id].orEmpty()
                     if (reactionList.isNotEmpty()) {
@@ -2046,13 +2046,14 @@ private fun DirectChatScreen(accessToken: String, conversationId: String, title:
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        if (item.edited && !item.isDeleted) Text("diedit", color = Color.White.copy(alpha = 0.5f), fontSize = 10.sp)
+                        val metaColor = if (mine) AccentThemeState.onAccent.copy(alpha = 0.65f) else Color.White.copy(alpha = 0.55f)
+                        if (item.edited && !item.isDeleted) Text("diedit", color = metaColor, fontSize = 10.sp)
                         val clock = formatClock(item.createdAt)
-                        if (clock.isNotEmpty()) Text(clock, color = Color.White.copy(alpha = 0.55f), fontSize = 11.sp)
+                        if (clock.isNotEmpty()) Text(clock, color = metaColor, fontSize = 11.sp)
                         if (mine && !item.isDeleted) {
                             Text(
                                 if (item.isRead || item.isDelivered) "✓✓" else "✓",
-                                color = if (item.isRead) Color(0xFF53BDEB) else Color.White.copy(alpha = 0.55f),
+                                color = if (item.isRead) AccentThemeState.onAccent else metaColor,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold
                             )
@@ -2951,7 +2952,7 @@ private fun GroupChatScreen(accessToken: String, conversationId: String, title: 
                         modifier = Modifier
                             .widthIn(max = 300.dp)
                             .clip(RoundedCornerShape(topStart = 17.dp, topEnd = 17.dp, bottomStart = if (mine) 17.dp else 4.dp, bottomEnd = if (mine) 4.dp else 17.dp))
-                            .background(if (isSticker) Color.Transparent else if (mine) Color(0xFF0E4650) else Color(0xFF1A2030))
+                            .background(if (isSticker) Color.Transparent else if (mine) Mint else Color(0xFF1A2030))
                             .padding(horizontal = 12.dp, vertical = 7.dp)
                     ) {
                         if (!mine && !sameAsOlder) {
@@ -2976,14 +2977,14 @@ private fun GroupChatScreen(accessToken: String, conversationId: String, title: 
                         } else {
                             Text(
                                 if (message.isDeleted) "Pesan telah dihapus" else message.content,
-                                color = if (message.isDeleted) Muted else Color.White, fontSize = 15.sp
+                                color = if (message.isDeleted) Muted else if (mine) AccentThemeState.onAccent else Color.White, fontSize = 15.sp
                             )
                         }
                         val clock = formatClock(message.createdAt)
                         if (clock.isNotEmpty()) {
                             Text(
                                 if (message.edited && !message.isDeleted) "diedit  $clock" else clock,
-                                color = Color.White.copy(alpha = 0.55f), fontSize = 11.sp,
+                                color = if (mine) AccentThemeState.onAccent.copy(alpha = 0.65f) else Color.White.copy(alpha = 0.55f), fontSize = 11.sp,
                                 modifier = Modifier.align(Alignment.End).padding(top = 2.dp)
                             )
                         }
