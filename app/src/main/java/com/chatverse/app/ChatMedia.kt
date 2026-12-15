@@ -173,7 +173,7 @@ fun ChatAttachment(
             Row(
                 Modifier
                     .clip(RoundedCornerShape(12.dp))
-                    .background(Color.White.copy(alpha = 0.10f))
+                    .background(androidx.compose.material3.LocalContentColor.current.copy(alpha = 0.10f))
                     .clickable { onOpen() }
                     .padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -182,12 +182,12 @@ fun ChatAttachment(
                 Icon(
                     if (isVideo) Icons.Rounded.Videocam else Icons.Rounded.Description,
                     contentDescription = null,
-                    tint = Color.White,
+                    tint = androidx.compose.material3.LocalContentColor.current,
                     modifier = Modifier.size(28.dp)
                 )
                 Column {
-                    Text(if (isVideo) "Video" else "Dokumen", color = Color.White, fontSize = 13.sp)
-                    Text(name, color = Color.White.copy(alpha = 0.6f), fontSize = 11.sp, maxLines = 1)
+                    Text(if (isVideo) "Video" else "Dokumen", color = androidx.compose.material3.LocalContentColor.current, fontSize = 13.sp)
+                    Text(name, color = androidx.compose.material3.LocalContentColor.current.copy(alpha = 0.6f), fontSize = 11.sp, maxLines = 1)
                 }
             }
         }
@@ -223,7 +223,7 @@ private fun ChatSticker(accessToken: String, path: String) {
                 contentScale = ContentScale.Fit
             )
         } else {
-            CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp, color = Color.White)
+            CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp, color = androidx.compose.material3.LocalContentColor.current)
         }
         androidx.compose.material3.DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
             androidx.compose.material3.DropdownMenuItem(
@@ -260,7 +260,7 @@ private fun ChatImage(accessToken: String, path: String) {
             .width(230.dp)
             .aspectRatio(ratio)
             .clip(RoundedCornerShape(12.dp))
-            .background(Color.White.copy(alpha = 0.08f))
+            .background(androidx.compose.material3.LocalContentColor.current.copy(alpha = 0.08f))
             .clickable(enabled = current != null) { fullscreen = true },
         contentAlignment = Alignment.Center
     ) {
@@ -272,9 +272,9 @@ private fun ChatImage(accessToken: String, path: String) {
                 contentScale = ContentScale.Crop
             )
         } else if (failed) {
-            Text("Foto tidak dapat dimuat", color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp)
+            Text("Foto tidak dapat dimuat", color = androidx.compose.material3.LocalContentColor.current.copy(alpha = 0.6f), fontSize = 12.sp)
         } else {
-            CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp, color = Color.White)
+            CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp, color = androidx.compose.material3.LocalContentColor.current)
         }
     }
     if (fullscreen && current != null) {
@@ -403,17 +403,17 @@ private fun VoiceNotePlayer(accessToken: String, path: String, label: String) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
-            Modifier.size(38.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.18f))
+            Modifier.size(38.dp).clip(CircleShape).background(androidx.compose.material3.LocalContentColor.current.copy(alpha = 0.18f))
                 .clickable { toggle() },
             contentAlignment = Alignment.Center
         ) {
             if (loading) {
-                CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = Color.White)
+                CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = androidx.compose.material3.LocalContentColor.current)
             } else {
                 Icon(
                     if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                     contentDescription = if (playing) "Jeda" else "Putar",
-                    tint = Color.White,
+                    tint = androidx.compose.material3.LocalContentColor.current,
                     modifier = Modifier.size(24.dp)
                 )
             }
@@ -429,13 +429,13 @@ private fun VoiceNotePlayer(accessToken: String, path: String, label: String) {
                     val played = (i + 1f) / bars.size <= progress
                     Box(
                         Modifier.width(3.dp).height((6 + 16 * h).dp).clip(RoundedCornerShape(2.dp))
-                            .background(Color.White.copy(alpha = if (played) 1f else 0.38f))
+                            .background(androidx.compose.material3.LocalContentColor.current.copy(alpha = if (played) 1f else 0.38f))
                     )
                 }
             }
             Text(
                 formatVoiceTime(if (playing || position > 0) position else duration),
-                color = Color.White.copy(alpha = 0.65f),
+                color = androidx.compose.material3.LocalContentColor.current.copy(alpha = 0.65f),
                 fontSize = 11.sp
             )
         }

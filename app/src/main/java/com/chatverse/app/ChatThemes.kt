@@ -49,6 +49,9 @@ internal class ChatTheme(
     val background: Color,
     val wallpaperTop: Color?,
     val wallpaperBottom: Color?,
+    val light: Boolean = false,
+    val bubble: Color? = null,
+    val onBubble: Color? = null,
 )
 
 internal object ChatThemes {
@@ -59,6 +62,8 @@ internal object ChatThemes {
         ChatTheme("laut", "Laut", Color(0xFF3A9BFF), Color(0xFF080F1C), Color(0xFF0E2340), Color(0xFF08111F)),
         ChatTheme("ungu", "Malam Ungu", Color(0xFFA78BFA), Color(0xFF0F0B1A), Color(0xFF1E1438), Color(0xFF0E0A19)),
         ChatTheme("mawar", "Mawar", Color(0xFFFF5DA2), Color(0xFF150A10), Color(0xFF2E1020), Color(0xFF140910)),
+        ChatTheme("terang", "Terang", Color(0xFF00A884), Color(0xFFF2F2F7), Color(0xFFEFEAE2), Color(0xFFEFEAE2),
+            light = true, bubble = Color(0xFFD9FDD3), onBubble = Color(0xFF111B21)),
         ChatTheme("arang", "Arang", Color(0xFFF5F5F5), Color(0xFF000000), Color(0xFF16181C), Color(0xFF050506)),
     )
 
@@ -68,10 +73,17 @@ internal object ChatThemes {
 
     fun load(context: Context) {
         currentId = context.getSharedPreferences("chatverse_theme", Context.MODE_PRIVATE).getString("chat_theme_id", "neon") ?: "neon"
+        Light.on = current.light
     }
+
+    /** Colour of your own bubbles: the theme's own, else the accent. */
+    val ownBubble: Color get() = current.bubble ?: AccentThemeState.accent
+    val onOwn: Color get() = current.onBubble ?: AccentThemeState.onAccent
+    val peerBubble: Color get() = if (Light.on) Color.White else CV.surfaceHigh
 
     fun apply(context: Context, theme: ChatTheme) {
         currentId = theme.id
+        Light.on = theme.light
         AccentThemeState.accent = theme.accent
         AppearanceState.background = theme.background
         context.getSharedPreferences("chatverse_theme", Context.MODE_PRIVATE).edit()
