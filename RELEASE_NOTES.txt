@@ -4,4 +4,4 @@
 Tema chat baru di Pengaturan, termasuk tema Terang ala iOS: pilih warna dan wallpaper dengan pratinjau. Warnanya ikut ke seluruh aplikasi, bukan hanya di dalam chat.
 Kolom ketik chat dibuat satu kapsul: ketik, stiker, dan kamera di dalam, tombol + di kiri, mikrofon atau kirim di kanan.
 Bubble pesanmu kini berwarna sesuai tema yang dipilih, dengan teks, jam, dan centang yang menyesuaikan supaya tetap terbaca. Berlaku di chat pribadi dan grup.
-Navbar bawah gaya iOS dengan label Indonesia, judul Pengaturan berbahasa Indonesia, kolom Cari pengaturan di atas, dan tombol video serta telepon di header chat dalam satu kapsul.
+Navbar liquid glass lebih buram (tidak bening lagi), dan gelembung tab punya tepi pelangi saat digeser. Navbar bawah bergaya iOS dengan label Indonesia.

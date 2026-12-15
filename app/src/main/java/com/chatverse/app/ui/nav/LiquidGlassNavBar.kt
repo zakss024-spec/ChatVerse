@@ -5,6 +5,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -120,11 +121,12 @@ fun LiquidGlassNavBar(
                 .glassSurface(
                     shape = capsule,
                     backdrop = backdrop,
-                    blurRadius = 16.dp,
-                    tint = Color(0xFF121620).copy(alpha = 0.40f),
+                    blurRadius = 30.dp,
+                    tint = Color(0xFF121620).copy(alpha = 0.62f),
                     saturation = 1.45f,
                     highlight = 0.8f,
-                    lens = 0.35f
+                    lens = 0.35f,
+                    dispersion = 0.25f
                 )
         )
 
@@ -140,6 +142,11 @@ fun LiquidGlassNavBar(
 
             val lifted = dragging || touching
             val travelling = kotlin.math.abs(indicator.value - index * itemWidthPx) > itemWidthPx * 0.03f
+            val rainbowRim by animateFloatAsState(
+                targetValue = if (lifted || travelling) 1f else 0.3f,
+                animationSpec = tween(260),
+                label = "liquidBubbleRainbow"
+            )
             val bubbleScaleX by animateFloatAsState(
                 targetValue = if (lifted) 1.08f else if (travelling) 1.03f else 1f,
                 animationSpec = spring(dampingRatio = 0.5f, stiffness = 300f),
@@ -168,11 +175,13 @@ fun LiquidGlassNavBar(
                     .glassSurface(
                         shape = capsule,
                         backdrop = backdrop,
-                        blurRadius = 1.dp,
-                        tint = Color.White.copy(alpha = if (lifted) 0.10f else 0.05f),
+                        blurRadius = 7.dp,
+                        tint = Color.White.copy(alpha = if (lifted) 0.20f else 0.14f),
                         saturation = 1.5f,
                         highlight = 1.0f,
                         lens = 0.8f,
+                        dispersion = 1.0f,
+                        rainbow = rainbowRim,
                         opaqueFallback = false
                     )
             )
