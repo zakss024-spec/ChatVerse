@@ -3,3 +3,4 @@
 # Ubah isi file ini SEBELUM membuat tag versi baru. Kalau tidak ada poin, dipakai kalimat umum.
 Profil pengguna dirombak jadi layar penuh: foto latar blur, avatar besar dengan cincin berputar, kartu Tentang dan Info, serta animasi masuk.
 Tombol aksi profil (Pesan, Salin ID, Simpan atau Ubah nama, Hapus) kini berbentuk tombol liquid glass dengan pembiasan tepi.
+Tulisan ChatVerse di login kini tiga tahap: huruf teracak lalu menetap, jarak antar huruf melebar pelan, kemudian glitch sesekali yang berulang.
