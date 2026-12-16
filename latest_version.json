@@ -1,15 +1,11 @@
 {
-  "versionCode": 901,
-  "versionName": "0.9.1",
+  "versionCode": 902,
+  "versionName": "0.9.2",
   "minimumSupportedVersionCode": 1,
-  "downloadUrl": "https://github.com/zakss024-spec/ChatVerse/releases/download/v0.9.1/ChatVerse-v0.9.1.apk",
-  "sha256": "7557b0d0566cc7d69a5db6fa355eb967f0938a2220070a1fd68a09c925d040bb",
+  "downloadUrl": "https://github.com/zakss024-spec/ChatVerse/releases/download/v0.9.2/ChatVerse-v0.9.2.apk",
+  "sha256": "8eea0d3bb384675f315edc075941e69ad69eaf5391d156c7db5c52b549e8598f",
   "releaseNotes": [
-    "Tema chat baru di Pengaturan, termasuk tema Terang ala iOS: pilih warna dan wallpaper dengan pratinjau. Warnanya ikut ke seluruh aplikasi, bukan hanya di dalam chat.",
-    "Kolom ketik chat dibuat satu kapsul: ketik, stiker, dan kamera di dalam, tombol + di kiri, mikrofon atau kirim di kanan.",
-    "Bubble pesanmu kini berwarna sesuai tema yang dipilih, dengan teks, jam, dan centang yang menyesuaikan supaya tetap terbaca. Berlaku di chat pribadi dan grup.",
-    "Navbar liquid glass lebih buram (tidak bening lagi), dan gelembung tab punya tepi pelangi saat digeser. Navbar bawah bergaya iOS dengan label Indonesia.",
-    "Tombol + di chat membuka baki lampiran berisi kotak Foto dan video, Dokumen, dan Stiker, bukan lagi menu dropdown.",
-    "Pengaturan: judul berbahasa Indonesia, kolom Cari pengaturan di atas, dan tombol video serta telepon di header chat dalam satu kapsul."
+    "Halaman login: tulisan ChatVerse kini muncul dengan huruf teracak yang menetap satu per satu menjadi nama aslinya, lalu hanya sesekali glitch, tidak lagi mengikuti tempo lagu.",
+    "Navbar liquid glass dengan pembiasan tepi yang lebih nyata dan pelangi di gelembung tab. Teknik shader diadaptasi dari proyek open source AndroidLiquidGlass (Apache 2.0)."
   ]
 }
