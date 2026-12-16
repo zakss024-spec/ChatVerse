@@ -1,11 +1,11 @@
 # Catatan rilis yang tampil di bagian "What's New" pada dialog update dan di halaman rilis GitHub.
 # Tulis satu poin per baris (maksimal 8 poin, 180 karakter per poin). Baris kosong dan baris berawalan # diabaikan.
 # Ubah isi file ini SEBELUM membuat tag versi baru. Kalau tidak ada poin, dipakai kalimat umum.
-Profil pengguna dirombak jadi layar penuh: foto latar blur, avatar besar dengan cincin berputar, kartu Tentang dan Info, serta animasi masuk.
-Tombol aksi profil (Pesan, Salin ID, Simpan atau Ubah nama, Hapus) kini berbentuk tombol liquid glass dengan pembiasan tepi.
+Profil pengguna dirombak jadi layar penuh: foto latar blur, avatar bercincin, kartu Tentang dan Info, serta tombol aksi liquid glass.
 Tulisan ChatVerse di login kini tiga tahap: huruf teracak lalu menetap, jarak antar huruf melebar sambil glitch lalu terkunci, dan sesudahnya glitch muncul sesekali berulang.
 Navbar dan ikon tab dibuat lebih mirip WhatsApp iPhone: ikon garis saat tidak aktif dan terisi saat aktif, garis tipis di atas bar, label lebih rapi.
 Kunci aplikasi (Pengaturan > Keamanan): minta sidik jari, wajah, atau PIN HP saat ChatVerse dibuka dan setelah ditinggal sebentar. Perlu Android 10 ke atas dan kunci layar aktif.
 Perbaikan chat: layar otomatis turun ke pesan yang baru dikirim, dan centang dua berwarna biru seperti WhatsApp saat pesanmu sudah dibaca, tanpa perlu dibalas.
 Chat baru: pesan berbintang (tekan lama lalu Bintangi) dan Cari pesan di daftar chat untuk mencari isi pesan di semua chat pribadi.
 Pesan terjadwal: tulis pesan, buka menu lampiran, pilih Jadwalkan. Server mengirimnya pada waktunya walau aplikasi tertutup.
+Status: Foto Live dihapus. Musik status kini bisa dicari, didengar dulu, dan kamu pilih sendiri 15 detik bagian lagunya, dengan label musik beranimasi.
