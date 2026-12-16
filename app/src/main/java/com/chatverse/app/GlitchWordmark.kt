@@ -152,7 +152,7 @@ private class GlitchState(private val letters: Int) {
     fun display(word: String): String {
         if (settled) return word
         val t = nowMs - startMs
-        val bucket = t / 55L
+        val bucket = t / 110L
         val sb = StringBuilder()
         for (i in word.indices) {
             val resolveAt = SCRAMBLE_BASE_MS + i * SCRAMBLE_STEP_MS
@@ -199,7 +199,7 @@ private class GlitchState(private val letters: Int) {
     }
 
     private companion object {
-        const val SCRAMBLE_BASE_MS = 450L
-        const val SCRAMBLE_STEP_MS = 140L
+        const val SCRAMBLE_BASE_MS = 1100L
+        const val SCRAMBLE_STEP_MS = 420L
     }
 }
