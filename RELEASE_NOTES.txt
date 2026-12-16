@@ -5,3 +5,4 @@ Profil pengguna dirombak jadi layar penuh: foto latar blur, avatar besar dengan 
 Tombol aksi profil (Pesan, Salin ID, Simpan atau Ubah nama, Hapus) kini berbentuk tombol liquid glass dengan pembiasan tepi.
 Tulisan ChatVerse di login kini tiga tahap: huruf teracak lalu menetap, jarak antar huruf melebar sambil glitch lalu terkunci, dan sesudahnya glitch muncul sesekali berulang.
 Navbar dan ikon tab dibuat lebih mirip WhatsApp iPhone: ikon garis saat tidak aktif dan terisi saat aktif, garis tipis di atas bar, label lebih rapi.
+Kunci aplikasi (Pengaturan > Keamanan): minta sidik jari, wajah, atau PIN HP saat ChatVerse dibuka dan setelah ditinggal sebentar. Perlu Android 10 ke atas dan kunci layar aktif.

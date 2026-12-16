@@ -113,6 +113,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Fingerprint
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.ChatBubble
@@ -922,6 +923,9 @@ private fun applyAccentColor(context: Context, color: Color) {
 }
 
 class MainActivity : ComponentActivity() {
+    override fun onStart() { super.onStart(); AppLock.onStart() }
+    override fun onStop() { AppLock.onStop(); super.onStop() }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         ChatVerseUpdateNotifications.schedule(this)
@@ -973,6 +977,7 @@ class MainActivity : ComponentActivity() {
                 .putBoolean("neon_night_v090", true).apply()
         }
         ChatThemes.load(this)
+        AppLock.load(this)
         setContent {
             MaterialTheme(
                 typography = chatVerseTypography(),
@@ -1016,6 +1021,7 @@ class MainActivity : ComponentActivity() {
                 Box(Modifier.fillMaxSize().safeDrawingPadding()) {
                     AuthGate()
                     CrashReportDialog()
+                    if (AppLock.locked) AppLockScreen()
                 }
             }
         }
@@ -4323,6 +4329,16 @@ private fun ProfileScreen(
         showEmailLink = true
     }
     if (showEmailLink) EmailLinkDialog(accessToken) { showEmailLink = false }
+    if (AppLock.supported(profileContext)) {
+        SettingsRow(
+            Icons.Rounded.Fingerprint, Color(0xFF5B6EE1), "Kunci aplikasi",
+            if (AppLock.enabled) "Aktif · minta sidik jari atau PIN saat dibuka" else "Minta sidik jari atau PIN HP saat membuka"
+        ) {
+            AppLock.authenticate(profileContext, if (AppLock.enabled) "Matikan kunci aplikasi" else "Aktifkan kunci aplikasi") {
+                AppLock.setEnabled(profileContext, !AppLock.enabled)
+            }
+        }
+    }
     SettingsHeading("TAMPILAN")
     SettingsRow(Icons.Rounded.Palette, Color(0xFFB01E6B), "Tema chat", ChatThemes.current.name + " · warna dan wallpaper") {
         showChatThemes = true
