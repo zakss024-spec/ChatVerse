@@ -43,9 +43,10 @@ internal fun rememberReducedMotion(): Boolean {
 }
 
 /**
- * "ChatVerse" wordmark with a glitch effect: cyan/magenta RGB split, horizontal slices that jump,
- * jitter and scanlines. Its strength follows the loudness of the login music ([LoginAudio]);
- * when the music is off it only twitches now and then.
+ * "ChatVerse" wordmark. On entry the letters are scrambled and settle one by one into the real
+ * name (this happens once). After that the word sits still and only glitches now and then:
+ * short bursts of RGB split, jumping slices and jitter, at random moments that do not follow
+ * the music. The glitch repeats; the scramble does not.
  */
 @Composable
 internal fun GlitchWordmark(modifier: Modifier = Modifier, word: String = "ChatVerse") {
@@ -55,12 +56,12 @@ internal fun GlitchWordmark(modifier: Modifier = Modifier, word: String = "ChatV
         TextStyle(fontFamily = DisplayFont, fontWeight = FontWeight.Bold, fontSize = 54.sp, letterSpacing = (-1).sp)
     }
     var frame by remember { mutableLongStateOf(0L) }
-    val state = remember { GlitchState() }
+    val state = remember { GlitchState(word.length) }
     LaunchedEffect(reduced) {
         if (reduced) return@LaunchedEffect
         while (true) {
             androidx.compose.runtime.withFrameNanos { t ->
-                state.step(t, LoginAudio.level(), LoginAudio.muted || LoginAudio.player == null)
+                state.step(t)
                 frame = t
             }
         }
@@ -71,46 +72,58 @@ internal fun GlitchWordmark(modifier: Modifier = Modifier, word: String = "ChatV
             .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
     ) {
         frame // read to redraw every frame
-        val layout = measurer.measure(word, style)
-        val x0 = (size.width - layout.size.width) / 2f
-        val y0 = (size.height - layout.size.height) / 2f
-        val k = if (reduced) 0.12f else state.intensity
-        val split = 1.5.dp.toPx() + k * 10.dp.toPx()
-        val jx = state.jitterX * k * 6.dp.toPx()
+        val full = measurer.measure(word, style)
+        val x0 = (size.width - full.size.width) / 2f
+        val y0 = (size.height - full.size.height) / 2f
+        val k = if (reduced) 0f else state.intensity
+        val split = 1.dp.toPx() + k * 11.dp.toPx()
+        val jx = state.jitterX * k * 7.dp.toPx()
         val jy = state.jitterY * k * 3.dp.toPx()
         val origin = Offset(x0 + jx, y0 + jy)
+        val shown = if (reduced) word else state.display(word)
+        // Every letter keeps the slot it has in the real word, so scrambling never makes the line jump.
+        val letters = shown.mapIndexed { i, c ->
+            val slot = full.getBoundingBox(i)
+            val glyph = measurer.measure(c.toString(), style)
+            glyph to Offset(slot.left + (slot.width - glyph.size.width) / 2f, 0f)
+        }
+        fun drawWord(color: Color, at: Offset, blend: BlendMode = BlendMode.SrcOver, alpha: Float = 1f) {
+            for ((glyph, off) in letters) drawText(glyph, color.copy(alpha = alpha), at + off, blendMode = blend)
+        }
 
-        // RGB split
-        drawText(layout, Color(0xFF22E5F0), origin + Offset(-split, 0f), blendMode = BlendMode.Plus)
-        drawText(layout, Color(0xFFFF2E97), origin + Offset(split, 0f), blendMode = BlendMode.Plus)
-        drawText(layout, CV.text, origin)
+        val settled = state.settled
+        val scrambleAlpha = if (settled) 1f else 0.92f
+        if (k > 0.02f) {
+            drawWord(Color(0xFF22E5F0), origin + Offset(-split, 0f), BlendMode.Plus)
+            drawWord(Color(0xFFFF2E97), origin + Offset(split, 0f), BlendMode.Plus)
+        }
+        drawWord(CV.text, origin, alpha = scrambleAlpha)
 
-        // Sliced displacement: a few random horizontal bands jump sideways.
-        if (!reduced) {
+        // Sliced displacement, only while a glitch burst is happening.
+        if (!reduced && k > 0.2f) {
             for (s in state.slices) {
-                val top = y0 + s.y * layout.size.height
-                val bottom = top + s.h * layout.size.height
-                val shift = s.dx * k * 28.dp.toPx()
-                if (k < 0.18f) continue
+                val top = y0 + s.y * full.size.height
+                val bottom = top + s.h * full.size.height
+                val shift = s.dx * k * 30.dp.toPx()
                 clipRect(0f, top, size.width, bottom) {
                     drawRect(Color.Transparent, blendMode = BlendMode.Clear)
                     translate(shift, 0f) {
-                        drawText(layout, s.color, origin + Offset(-split * 0.5f, 0f), blendMode = BlendMode.Plus)
-                        drawText(layout, CV.text, origin)
+                        drawWord(s.color, origin + Offset(-split * 0.5f, 0f), BlendMode.Plus)
+                        drawWord(CV.text, origin)
                     }
                 }
             }
         }
 
-        // Scanlines + a slow bright sweep
+        // Faint scanlines all the time; a bright sweep only during a glitch.
         val gap = 3.dp.toPx()
         var y = 0f
         while (y < size.height) {
-            drawRect(Color.Black.copy(alpha = 0.22f), Offset(0f, y), androidx.compose.ui.geometry.Size(size.width, 1f), blendMode = BlendMode.SrcAtop)
+            drawRect(Color.Black.copy(alpha = 0.18f), Offset(0f, y), androidx.compose.ui.geometry.Size(size.width, 1f), blendMode = BlendMode.SrcAtop)
             y += gap
         }
-        if (!reduced) {
-            val sweepY = ((frame / 1_000_000L) % 2600L) / 2600f * (size.height + 40.dp.toPx()) - 20.dp.toPx()
+        if (!reduced && k > 0.2f) {
+            val sweepY = state.sweep * (size.height + 40.dp.toPx()) - 20.dp.toPx()
             drawRect(Color.White.copy(alpha = 0.10f + 0.12f * k), Offset(0f, sweepY), androidx.compose.ui.geometry.Size(size.width, 6.dp.toPx()), blendMode = BlendMode.SrcAtop)
         }
     }
@@ -118,38 +131,75 @@ internal fun GlitchWordmark(modifier: Modifier = Modifier, word: String = "ChatV
 
 private class Slice(val y: Float, val h: Float, val dx: Float, val color: Color)
 
-private class GlitchState {
-    var intensity = 0.15f
+private class GlitchState(private val letters: Int) {
+    var intensity = 0f
     var jitterX = 0f
     var jitterY = 0f
+    var sweep = 0f
     var slices: List<Slice> = emptyList()
+    var settled = false
+        private set
+    private var startMs = -1L
+    private var nowMs = 0L
     private var nextShuffle = 0L
-    private var burstUntil = 0L
+    private var burstStart = 0L
+    private var burstEnd = 0L
     private var nextBurst = 0L
-    private val rnd = Random(7)
+    private val rnd = Random(11)
+    private val pool = "ABCDEFGHJKLMNPQRSTUVWXYZ0123456789#%&@$<>/\\=+*"
 
-    fun step(now: Long, level: Float, silent: Boolean) {
-        val ms = now / 1_000_000L
-        // Silent: calm baseline with an occasional short twitch. Playing: follow the music.
-        if (silent) {
-            if (ms > nextBurst) { burstUntil = ms + 140 + rnd.nextInt(180); nextBurst = ms + 1800 + rnd.nextInt(2600) }
+    /** The text to draw this frame: letters left of the settle point are real, the rest are random. */
+    fun display(word: String): String {
+        if (settled) return word
+        val t = nowMs - startMs
+        val bucket = t / 55L
+        val sb = StringBuilder()
+        for (i in word.indices) {
+            val resolveAt = SCRAMBLE_BASE_MS + i * SCRAMBLE_STEP_MS
+            if (t >= resolveAt) sb.append(word[i])
+            else {
+                val r = Random(bucket * 31 + i * 17)
+                sb.append(pool[r.nextInt(pool.length)])
+            }
         }
-        val target = if (silent) (if (ms < burstUntil) 0.7f else 0.06f) else (0.1f + level * 0.95f).coerceAtMost(1f)
-        // fast attack, slower release: hits feel sharp, then settle
-        intensity += (target - intensity) * (if (target > intensity) 0.6f else 0.14f)
-        // new random pattern every 40-110 ms, faster when loud
+        return sb.toString()
+    }
+
+    fun step(now: Long) {
+        val ms = now / 1_000_000L
+        if (startMs < 0) { startMs = ms; nextBurst = ms + SCRAMBLE_BASE_MS + letters * SCRAMBLE_STEP_MS + 2600 }
+        nowMs = ms
+        if (!settled && ms - startMs >= SCRAMBLE_BASE_MS + letters * SCRAMBLE_STEP_MS) settled = true
+
+        // Rare bursts at random moments (about every 4-10 s), independent of the music.
+        if (settled && ms >= nextBurst) {
+            burstStart = ms
+            burstEnd = ms + 160 + rnd.nextInt(260)
+            nextBurst = burstEnd + 4000 + rnd.nextInt(6000)
+        }
+        val active = ms in burstStart until burstEnd
+        val target = if (active) 0.85f else 0f
+        intensity += (target - intensity) * (if (target > intensity) 0.7f else 0.25f)
+        if (intensity < 0.01f) intensity = 0f
+        if (active) sweep = ((ms - burstStart).toFloat() / (burstEnd - burstStart).coerceAtLeast(1)).coerceIn(0f, 1f)
+
         if (ms >= nextShuffle) {
-            nextShuffle = ms + (110 - 70 * intensity).toLong().coerceAtLeast(35)
+            nextShuffle = ms + 45 + rnd.nextInt(40)
             jitterX = rnd.nextFloat() * 2f - 1f
             jitterY = rnd.nextFloat() * 2f - 1f
-            val n = (intensity * 5f).toInt().coerceAtMost(5)
+            val n = if (intensity > 0.2f) 2 + rnd.nextInt(3) else 0
             slices = List(n) {
                 Slice(
                     y = rnd.nextFloat() * 0.85f, h = 0.06f + rnd.nextFloat() * 0.16f,
-                    dx = (rnd.nextFloat() * 2f - 1f) * max(0.3f, intensity),
+                    dx = (rnd.nextFloat() * 2f - 1f) * max(0.4f, intensity),
                     color = if (rnd.nextBoolean()) Color(0xFF22E5F0) else Color(0xFFFF2E97)
                 )
             }
         }
+    }
+
+    private companion object {
+        const val SCRAMBLE_BASE_MS = 450L
+        const val SCRAMBLE_STEP_MS = 140L
     }
 }

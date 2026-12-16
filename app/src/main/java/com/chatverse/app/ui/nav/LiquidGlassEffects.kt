@@ -103,53 +103,78 @@ private class GlassCoordsHolder {
 }
 
 /**
- * Edge refraction for glass (Android 13+). Content near the rim of the surface is sampled from
- * further towards the centre, with a slight per-channel offset, which is what makes the edge of
- * iOS glass look like a thick lens instead of a flat frosted sheet.
+ * Edge refraction for glass (Android 13+): a signed-distance-field lens. Inside a band of
+ * `refractionHeight` along the rim, the backdrop is pushed along the shape's normal by a
+ * circular profile, so the rim bends the content behind it like a thick drop of glass.
+ * With `chromaticAberration` > 0 seven samples are spread along the push and tinted by hue,
+ * which gives the rainbow fringes of iOS "liquid glass".
+ *
+ * The SDF refraction and dispersion approach is adapted from Kyant0/AndroidLiquidGlass
+ * (Apache License 2.0, Copyright 2025 Kyant). See THIRD_PARTY_NOTICES.md.
  */
 private const val LENS_AGSL = """
 uniform shader content;
-uniform float4 rect;
-uniform float strength;
-uniform float dispersion;
+uniform float2 size;
+uniform float2 offset;
+uniform float radius;
+uniform float refractionHeight;
+uniform float refractionAmount;
+uniform float chromaticAberration;
+
+float sdRoundedRect(float2 coord, float2 halfSize, float r) {
+    float2 cornerCoord = abs(coord) - (halfSize - float2(r));
+    float outside = length(max(cornerCoord, 0.0)) - r;
+    float inside = min(max(cornerCoord.x, cornerCoord.y), 0.0);
+    return outside + inside;
+}
+
+float2 gradSdRoundedRect(float2 coord, float2 halfSize, float r) {
+    float2 cornerCoord = abs(coord) - (halfSize - float2(r));
+    if (cornerCoord.x >= 0.0 || cornerCoord.y >= 0.0) {
+        return sign(coord) * normalize(max(cornerCoord, 0.0));
+    } else {
+        float gradX = step(cornerCoord.y, cornerCoord.x);
+        return sign(coord) * float2(gradX, 1.0 - gradX);
+    }
+}
+
+float circleMap(float x) {
+    return 1.0 - sqrt(1.0 - x * x);
+}
+
 half4 main(float2 coord) {
-    float2 hs = rect.zw * 0.5;
-    float2 c = rect.xy + hs;
-    float r = max(min(hs.x, hs.y), 1.0);
-    float2 cp = float2(
-        clamp(coord.x, c.x - (hs.x - r), c.x + (hs.x - r)),
-        clamp(coord.y, c.y - (hs.y - r), c.y + (hs.y - r))
-    );
-    float2 v = coord - cp;
-    float t = clamp(length(v) / r, 0.0, 1.0);
-    float e = smoothstep(0.28, 1.0, t);
-    float bend = min(strength * e * e, 0.78);
-    if (dispersion <= 0.0) {
-        half4 g = content.eval(cp + v * (1.0 - bend));
-        half4 rr = content.eval(cp + v * (1.0 - bend * 1.15));
-        half4 b = content.eval(cp + v * (1.0 - bend * 0.85));
-        return half4(rr.r, g.g, b.b, g.a);
+    float2 halfSize = size * 0.5;
+    float2 centered = (coord + offset) - halfSize;
+    float sd = sdRoundedRect(centered, halfSize, radius);
+    if (-sd >= refractionHeight) {
+        return content.eval(coord);
     }
-    // Spectral dispersion: seven samples with a different bend each, tinted by their hue,
-    // so the rim of the lens splits into a rainbow like light through a prism.
-    half3 acc = half3(0.0);
-    half3 wsum = half3(0.0);
-    half alpha = 0.0;
-    for (int i = 0; i < 7; i++) {
-        float k = float(i) / 6.0;
-        float spread = 1.0 + dispersion * e * (k - 0.5) * 0.9;
-        half4 s = content.eval(cp + v * (1.0 - bend * spread));
-        float h = k * 5.0 / 6.0;
-        half3 w = half3(
-            clamp(abs(h * 6.0 - 3.0) - 1.0, 0.0, 1.0),
-            clamp(2.0 - abs(h * 6.0 - 2.0), 0.0, 1.0),
-            clamp(2.0 - abs(h * 6.0 - 4.0), 0.0, 1.0)
-        );
-        acc += s.rgb * w;
-        wsum += w;
-        alpha += s.a;
+    sd = min(sd, 0.0);
+    float d = circleMap(clamp(1.0 - (-sd) / refractionHeight, 0.0, 0.999)) * refractionAmount;
+    float gradRadius = min(radius * 1.5, min(halfSize.x, halfSize.y));
+    float2 grad = normalize(gradSdRoundedRect(centered, halfSize, gradRadius) + 0.0001);
+    float2 refracted = coord + d * grad;
+    if (chromaticAberration <= 0.0) {
+        return content.eval(refracted);
     }
-    return half4(acc / max(wsum, half3(0.001)), alpha / 7.0);
+    float intensity = chromaticAberration * ((centered.x * centered.y) / (halfSize.x * halfSize.y));
+    float2 spread = d * grad * intensity;
+    half4 c = half4(0.0);
+    half4 s0 = content.eval(refracted + spread);
+    c.r += s0.r / 3.5; c.a += s0.a / 7.0;
+    half4 s1 = content.eval(refracted + spread * (2.0 / 3.0));
+    c.r += s1.r / 3.5; c.g += s1.g / 7.0; c.a += s1.a / 7.0;
+    half4 s2 = content.eval(refracted + spread * (1.0 / 3.0));
+    c.r += s2.r / 3.5; c.g += s2.g / 3.5; c.a += s2.a / 7.0;
+    half4 s3 = content.eval(refracted);
+    c.g += s3.g / 3.5; c.a += s3.a / 7.0;
+    half4 s4 = content.eval(refracted - spread * (1.0 / 3.0));
+    c.g += s4.g / 3.5; c.b += s4.b / 3.0; c.a += s4.a / 7.0;
+    half4 s5 = content.eval(refracted - spread * (2.0 / 3.0));
+    c.b += s5.b / 3.0; c.a += s5.a / 7.0;
+    half4 s6 = content.eval(refracted - spread);
+    c.r += s6.r / 7.0; c.b += s6.b / 3.0; c.a += s6.a / 7.0;
+    return c;
 }
 """
 
@@ -159,14 +184,19 @@ private fun lensEffect(
     pad: Float,
     width: Float,
     height: Float,
-    strength: Float,
-    dispersion: Float
+    refractionHeight: Float,
+    refractionAmount: Float,
+    chromatic: Float
 ): androidx.compose.ui.graphics.RenderEffect {
     val blur = PlatformRenderEffect.createBlurEffect(blurPx, blurPx, Shader.TileMode.CLAMP)
     val shader = RuntimeShader(LENS_AGSL)
-    shader.setFloatUniform("rect", pad, pad, width, height)
-    shader.setFloatUniform("strength", strength)
-    shader.setFloatUniform("dispersion", dispersion)
+    shader.setFloatUniform("size", width, height)
+    shader.setFloatUniform("offset", -pad, -pad)
+    shader.setFloatUniform("radius", minOf(width, height) / 2f)
+    shader.setFloatUniform("refractionHeight", refractionHeight)
+    // Negative: the rim pulls content from further inside, as a convex lens does.
+    shader.setFloatUniform("refractionAmount", -refractionAmount)
+    shader.setFloatUniform("chromaticAberration", chromatic)
     val lens = PlatformRenderEffect.createRuntimeShaderEffect(shader, "content")
     return PlatformRenderEffect.createChainEffect(lens, blur).asComposeRenderEffect()
 }
@@ -273,7 +303,9 @@ private fun drawGlassSurface(
         if (sourceReady) {
             val sourceOffset = sourceCoords!!.localPositionOf(surfaceCoords!!, Offset.Zero)
             if (supportsRenderBlur && blurPx > 0f) {
-                val pad = (blurPx * 2f).roundToInt()
+                val lensDp = 30.dp.toPx() * lens
+                val useLensPad = lens > 0f && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                val pad = maxOf(blurPx * 2f, if (useLensPad) lensDp * 2f else 0f).roundToInt()
                 val expandedSize = IntSize(
                     size.width.roundToInt() + pad * 2,
                     size.height.roundToInt() + pad * 2
@@ -283,7 +315,12 @@ private fun drawGlassSurface(
                 if (holder.effectKey != key) {
                     holder.effectKey = key
                     blurLayer.renderEffect = if (useLens) {
-                        runCatching { lensEffect(blurPx, pad.toFloat(), size.width, size.height, lens, dispersion) }
+                        runCatching { lensEffect(
+                                blurPx, pad.toFloat(), size.width, size.height,
+                                refractionHeight = minOf(lensDp, size.minDimension / 2f),
+                                refractionAmount = lensDp,
+                                chromatic = dispersion
+                            ) }
                             .getOrElse { BlurEffect(blurPx, blurPx, TileMode.Clamp) }
                     } else {
                         BlurEffect(blurPx, blurPx, TileMode.Clamp)

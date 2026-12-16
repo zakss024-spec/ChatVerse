@@ -125,8 +125,8 @@ fun LiquidGlassNavBar(
                     tint = Color(0xFF121620).copy(alpha = 0.62f),
                     saturation = 1.45f,
                     highlight = 0.8f,
-                    lens = 0.35f,
-                    dispersion = 0.25f
+                    lens = 0.8f,
+                    dispersion = 0f
                 )
         )
 
@@ -179,7 +179,7 @@ fun LiquidGlassNavBar(
                         tint = Color.White.copy(alpha = if (lifted) 0.20f else 0.14f),
                         saturation = 1.5f,
                         highlight = 1.0f,
-                        lens = 0.8f,
+                        lens = 0.6f,
                         dispersion = 1.0f,
                         rainbow = rainbowRim,
                         opaqueFallback = false
