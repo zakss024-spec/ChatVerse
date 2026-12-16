@@ -113,6 +113,16 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.Fingerprint
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.ChatBubble
+import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.DonutLarge
+import androidx.compose.material.icons.outlined.DonutLarge
 import androidx.compose.material.icons.outlined.Update
 import androidx.compose.material.icons.outlined.Call
 import androidx.compose.material.icons.outlined.Groups
@@ -167,6 +177,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.semantics.Role
@@ -913,6 +925,9 @@ private fun applyAccentColor(context: Context, color: Color) {
 }
 
 class MainActivity : ComponentActivity() {
+    override fun onStart() { super.onStart(); AppLock.onStart() }
+    override fun onStop() { AppLock.onStop(); super.onStop() }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         ChatVerseUpdateNotifications.schedule(this)
@@ -964,6 +979,8 @@ class MainActivity : ComponentActivity() {
                 .putBoolean("neon_night_v090", true).apply()
         }
         ChatThemes.load(this)
+        AppLock.load(this)
+        StarStore.load(this)
         setContent {
             MaterialTheme(
                 typography = chatVerseTypography(),
@@ -1007,6 +1024,7 @@ class MainActivity : ComponentActivity() {
                 Box(Modifier.fillMaxSize().safeDrawingPadding()) {
                     AuthGate()
                     CrashReportDialog()
+                    if (AppLock.locked) AppLockScreen()
                 }
             }
         }
@@ -1048,11 +1066,11 @@ private fun ChatVerseAppContent(accessToken: String, onLogout: () -> Unit) {
     val chatBadge = NavBadges.chats
     val navDestinations = remember(chatBadge) {
         listOf(
-            NavDestination("Pembaruan", Icons.Outlined.Update, selectedIcon = Icons.Rounded.Update),
-            NavDestination("Panggilan", Icons.Outlined.Call, selectedIcon = Icons.Rounded.Call),
-            NavDestination("Komunitas", Icons.Outlined.Groups, selectedIcon = Icons.Rounded.Groups),
-            NavDestination("Chat", Icons.Rounded.ChatBubbleOutline, badge = chatBadge, selectedIcon = Icons.Rounded.ChatBubble),
-            NavDestination("Pengaturan", Icons.Outlined.Settings, selectedIcon = Icons.Rounded.Settings)
+            NavDestination("Pembaruan", Icons.Outlined.DonutLarge, selectedIcon = Icons.Filled.DonutLarge),
+            NavDestination("Panggilan", Icons.Outlined.Call, selectedIcon = Icons.Filled.Call),
+            NavDestination("Komunitas", Icons.Outlined.Groups, selectedIcon = Icons.Filled.Groups),
+            NavDestination("Chat", Icons.Outlined.ChatBubbleOutline, badge = chatBadge, selectedIcon = Icons.Filled.ChatBubble),
+            NavDestination("Pengaturan", Icons.Outlined.Settings, selectedIcon = Icons.Filled.Settings)
         )
     }
 
@@ -1237,6 +1255,7 @@ private fun ChatsHubScreen(
     var activeId by remember { mutableStateOf("") }
     var activeTitle by remember { mutableStateOf("") }
     var showGroups by remember { mutableStateOf(false) }
+    var showMessageSearch by remember { mutableStateOf(false) }
     var inbox by remember { mutableStateOf(listOf<ConversationPreview>()) }
     var inboxStatus by remember { mutableStateOf("Memuat daftar chat...") }
     var avatars by remember { mutableStateOf(mapOf<String, String>()) }
@@ -1359,6 +1378,14 @@ private fun ChatsHubScreen(
         return
     }
 
+    if (showMessageSearch) {
+        MessageSearchDialog(
+            accessToken,
+            labelFor = { cid -> inbox.firstOrNull { it.id == cid && it.type != "global" && it.type != "group" }?.let { it.peerName.ifBlank { it.peerUsername } } },
+            onOpen = { cid, title -> activeId = cid; activeTitle = title },
+            onClose = { showMessageSearch = false }
+        )
+    }
     if (activeId.isNotBlank()) {
         AnimatedVisibility(
             visible = true,
@@ -1461,6 +1488,7 @@ private fun ChatsHubScreen(
                 listOf(
                     Triple("Semua", chatFilter == "all") { chatFilter = "all" },
                     Triple(if (totalUnread > 0) "Belum dibaca $totalUnread" else "Belum dibaca", chatFilter == "unread") { chatFilter = "unread" },
+                    Triple("Cari pesan", false) { showMessageSearch = true },
                     Triple("Grup ›", false) { showGroups = true }
                 ).forEach { (label, selected, action) ->
                     Box(
@@ -1613,6 +1641,7 @@ private fun DirectChatScreen(accessToken: String, conversationId: String, title:
     var reactionMenuFor by remember { mutableStateOf("") }
     var chatSearching by remember { mutableStateOf(false) }
     var chatQuery by remember { mutableStateOf("") }
+    var showSchedule by remember { mutableStateOf(false) }
     var attachMenuOpen by remember { mutableStateOf(false) }
     var shownTitle by remember(title) { mutableStateOf(title) }
     var peerUserId by remember(conversationId) { mutableStateOf("") }
@@ -1853,7 +1882,7 @@ private fun DirectChatScreen(accessToken: String, conversationId: String, title:
                     android.util.Log.e("ChatVerseChat", "Load messages failed HTTP ${response.first}: ${response.second.take(500)}")
                     status = "Gagal memuat pesan (HTTP ${response.first})."
                 }
-                delay(4000)
+                delay(2500)
                 } catch (e: kotlinx.coroutines.CancellationException) {
                     throw e
                 } catch (_: Exception) {
@@ -1945,6 +1974,11 @@ private fun DirectChatScreen(accessToken: String, conversationId: String, title:
     }
     Spacer(Modifier.height(4.dp))
     val shownMessages = if (chatQuery.isBlank()) messages else messages.filter { it.content.contains(chatQuery.trim(), ignoreCase = true) }
+    // After you send something (text, photo, sticker...) jump to it, so there is no manual scrolling down.
+    val newestMessage = messages.firstOrNull()
+    LaunchedEffect(newestMessage?.id) {
+        if (newestMessage != null && myUserId.isNotBlank() && newestMessage.senderId == myUserId) listState.animateScrollToItem(0)
+    }
     LazyColumn(state = listState, modifier = Modifier.fillMaxWidth().weight(1f), reverseLayout = true, contentPadding = PaddingValues(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
         itemsIndexed(shownMessages, key = { _, m -> m.id }) { index, item ->
             val mine = item.senderId == myUserId
@@ -2020,6 +2054,13 @@ private fun DirectChatScreen(accessToken: String, conversationId: String, title:
                                 )
                             }
                         }
+                        DropdownMenuItem(
+                            text = { Text(if (StarStore.isStarred(item.id)) "Hapus bintang" else "Bintangi") },
+                            onClick = {
+                                reactionMenuFor = ""
+                                StarStore.toggle(context, StarredMessage(item.id, item.content.ifBlank { "Lampiran" }, shownTitle, item.createdAt))
+                            }
+                        )
                     }
                     if (item.replyContent.isNotBlank()) {
                         Text(
@@ -2071,12 +2112,13 @@ private fun DirectChatScreen(accessToken: String, conversationId: String, title:
                     ) {
                         val metaColor = if (mine) ChatThemes.onOwn.copy(alpha = 0.65f) else Ink.copy(alpha = 0.55f)
                         if (item.edited && !item.isDeleted) Text("diedit", color = metaColor, fontSize = 10.sp)
+                        if (StarStore.isStarred(item.id)) Text("★", color = Color(0xFFFFC83D), fontSize = 11.sp)
                         val clock = formatClock(item.createdAt)
                         if (clock.isNotEmpty()) Text(clock, color = metaColor, fontSize = 11.sp)
                         if (mine && !item.isDeleted) {
                             Text(
                                 if (item.isRead || item.isDelivered) "✓✓" else "✓",
-                                color = if (item.isRead) ChatThemes.onOwn else metaColor,
+                                color = if (item.isRead) Color(0xFF53BDEB) else metaColor,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold
                             )
@@ -2294,8 +2336,16 @@ private fun DirectChatScreen(accessToken: String, conversationId: String, title:
         onPhoto = { attachMenuOpen = false; mediaPicker.launch(arrayOf("image/jpeg", "image/png", "image/webp", "video/mp4")) },
         onDocument = { attachMenuOpen = false; mediaPicker.launch(arrayOf("application/pdf")) },
         onSticker = { attachMenuOpen = false; stickerOpen = true },
+        onSchedule = { attachMenuOpen = false; showSchedule = true },
     )
     if (stickerOpen && !recording) StickerPanel(onSend = { sendSticker(it) }, modifier = Modifier.padding(top = 6.dp))
+    }
+    if (showSchedule) {
+        ScheduleMessageDialog(
+            accessToken, conversationId, myUserId, draft,
+            onScheduled = { draft = "" },
+            onClose = { showSchedule = false }
+        )
     }
     if (showSecretModeChooser) {
         AlertDialog(
@@ -3186,7 +3236,7 @@ private fun AnimatedSendButton(enabled: Boolean, sending: Boolean, onClick: () -
     }
 }
 
-private data class StoryItem(val id:String,val userId:String,val type:String,val text:String,val caption:String,val audience:String,val mediaPath:String,val expiresAt:String,val createdAt:String="",val musicPath:String="",val musicTitle:String="")
+private data class StoryItem(val id:String,val userId:String,val type:String,val text:String,val caption:String,val audience:String,val mediaPath:String,val expiresAt:String,val createdAt:String="",val musicPath:String="",val musicTitle:String="",val musicStartMs:Int=0)
 
 @Composable
 private fun UpdatesScreen(accessToken:String) {
@@ -3233,10 +3283,10 @@ private fun UpdatesScreen(accessToken:String) {
             if(u.first !in 200..299){status="Sesi perlu diperbarui.";return}
             myId=JSONObject(u.second).optString("id")
             val now=java.time.Instant.now().toString()
-            val r=supabaseCall("/rest/v1/stories?expires_at=gt.${URLEncoder.encode(now,"UTF-8")}&select=id,user_id,story_type,text_content,caption,audience,media_path,expires_at,created_at,music_path,music_title&order=created_at.desc&limit=100",accessToken)
+            val r=supabaseCall("/rest/v1/stories?expires_at=gt.${URLEncoder.encode(now,"UTF-8")}&select=id,user_id,story_type,text_content,caption,audience,media_path,expires_at,created_at,music_path,music_title,music_start_ms&order=created_at.desc&limit=100",accessToken)
             if(r.first !in 200..299){status="Stories gagal dimuat (${r.first}).";return}
             val a=org.json.JSONArray(r.second)
-            stories=(0 until a.length()).map { i -> val x=a.getJSONObject(i); StoryItem(x.optString("id"),x.optString("user_id"),x.optString("story_type"),x.optString("text_content"),x.optString("caption"),x.optString("audience"),x.optString("media_path").let{if(it=="null")"" else it},x.optString("expires_at"),x.optString("created_at"),x.optString("music_path").let{if(it=="null")"" else it},x.optString("music_title").let{if(it=="null")"" else it}) }
+            stories=(0 until a.length()).map { i -> val x=a.getJSONObject(i); StoryItem(x.optString("id"),x.optString("user_id"),x.optString("story_type"),x.optString("text_content"),x.optString("caption"),x.optString("audience"),x.optString("media_path").let{if(it=="null")"" else it},x.optString("expires_at"),x.optString("created_at"),x.optString("music_path").let{if(it=="null")"" else it},x.optString("music_title").let{if(it=="null")"" else it},x.optInt("music_start_ms",0)) }
             val authorIds=(stories.map{it.userId}+myId).filter{it.isNotBlank()}.distinct()
             if(authorIds.isNotEmpty()){
                 storyProfiles=ContactApi.labels(accessToken,authorIds).mapValues{it.value.title to it.value.avatarUrl}
@@ -3332,7 +3382,7 @@ private fun UpdatesScreen(accessToken:String) {
                         if (draftMusic != null && music == null) status = "Musik tidak bisa diunggah (maks. 8 MB), status dikirim tanpa musik."
                         val row = JSONObject().put("id",storyId).put("user_id",myId).put("story_type",type)
                             .put("text_content","").put("caption",caption.trim()).put("audience",audience).put("media_path",path)
-                        if (music != null) row.put("music_path",music.first).put("music_title",music.second)
+                        if (music != null) row.put("music_path",music.first).put("music_title",music.second).put("music_start_ms",draftMusic?.startMs ?: 0)
                         val record = supabaseCall("/rest/v1/stories", accessToken, "POST", row)
                         if (record.first !in 200..299) {
                             status = "Data Story gagal dibuat (${record.first})."
@@ -3457,9 +3507,6 @@ private fun UpdatesScreen(accessToken:String) {
             StatusActionTile("Teks", Icons.Rounded.Edit, composeText, Modifier.weight(1f)) { composeText = !composeText }
             StatusActionTile("Foto", Icons.Rounded.Image, false, Modifier.weight(1f)) { if (!busy) imagePicker.launch("image/*") }
             StatusActionTile("Video", Icons.Rounded.Videocam, false, Modifier.weight(1f)) { if (!busy) videoPicker.launch("video/mp4") }
-            StatusActionTile("Foto Live", Icons.Rounded.AutoAwesome, false, Modifier.weight(1f)) {
-                if (!busy) liveCameraOpen = true
-            }
         }
         Row(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
@@ -3475,12 +3522,12 @@ private fun UpdatesScreen(accessToken:String) {
             }
             if (draftMusic != null) TextButton(onClick = { draftMusic = null }) { Text("Hapus", color = Muted) }
         }
-        Text("Foto dan video maks. 20 MB. Foto Live direkam 3 detik.", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(start = 4.dp))
+        Text("Foto dan video maks. 20 MB. Musik diputar 15 detik pilihanmu.", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(start = 4.dp))
         if (composeText) {
         OutlinedTextField(value=draft,onValueChange={draft=it.take(2000)},label={Text("Tulis Story (maks. 2000)")},modifier=Modifier.fillMaxWidth(),minLines=2)
         OutlinedTextField(value=caption,onValueChange={caption=it.take(500)},label={Text("Caption opsional")},modifier=Modifier.fillMaxWidth())
         TextButton(onClick={audience=if(audience=="everyone")"close_friends" else "everyone"}){Text(if(audience=="everyone")"Audiens: Semua pengguna" else "Audiens: Close Friends",color=Cyan)}
-        Button(enabled=draft.isNotBlank()&&!busy,modifier=Modifier.fillMaxWidth(),onClick={scope.launch{busy=true;try{val sid=java.util.UUID.randomUUID().toString();val music=prepareMusic(sid);val row=JSONObject().put("id",sid).put("user_id",myId).put("story_type","text").put("text_content",draft.trim()).put("caption",caption.trim()).put("audience",audience);if(music!=null)row.put("music_path",music.first).put("music_title",music.second);val r=supabaseCall("/rest/v1/stories",accessToken,"POST",row);if(r.first in 200..299){ChatVerseAnalytics.capture("story_published");draft="";caption="";draftMusic=null;reload();status="Story diterbitkan; berlaku 24 jam."}else status="Gagal membuat Story (${r.first})."}finally{busy=false}}}){Text(if(busy)"Menerbitkan..." else "Terbitkan Story")}
+        Button(enabled=draft.isNotBlank()&&!busy,modifier=Modifier.fillMaxWidth(),onClick={scope.launch{busy=true;try{val sid=java.util.UUID.randomUUID().toString();val music=prepareMusic(sid);val row=JSONObject().put("id",sid).put("user_id",myId).put("story_type","text").put("text_content",draft.trim()).put("caption",caption.trim()).put("audience",audience);if(music!=null)row.put("music_path",music.first).put("music_title",music.second).put("music_start_ms",draftMusic?.startMs ?: 0);val r=supabaseCall("/rest/v1/stories",accessToken,"POST",row);if(r.first in 200..299){ChatVerseAnalytics.capture("story_published");draft="";caption="";draftMusic=null;reload();status="Story diterbitkan; berlaku 24 jam."}else status="Gagal membuat Story (${r.first})."}finally{busy=false}}}){Text(if(busy)"Menerbitkan..." else "Terbitkan Story")}
         }
         Row(
             Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(16.dp)).background(Ink.copy(alpha = 0.07f))
@@ -4314,6 +4361,21 @@ private fun ProfileScreen(
         showEmailLink = true
     }
     if (showEmailLink) EmailLinkDialog(accessToken) { showEmailLink = false }
+    var showStarred by remember { mutableStateOf(false) }
+    SettingsRow(Icons.Rounded.Star, Color(0xFFE0A100), "Pesan berbintang", if (StarStore.items.isEmpty()) "Belum ada" else "${StarStore.items.size} pesan") {
+        showStarred = true
+    }
+    if (showStarred) StarredDialog { showStarred = false }
+    if (AppLock.supported(profileContext)) {
+        SettingsRow(
+            Icons.Rounded.Fingerprint, Color(0xFF5B6EE1), "Kunci aplikasi",
+            if (AppLock.enabled) "Aktif · minta sidik jari atau PIN saat dibuka" else "Minta sidik jari atau PIN HP saat membuka"
+        ) {
+            AppLock.authenticate(profileContext, if (AppLock.enabled) "Matikan kunci aplikasi" else "Aktifkan kunci aplikasi") {
+                AppLock.setEnabled(profileContext, !AppLock.enabled)
+            }
+        }
+    }
     SettingsHeading("TAMPILAN")
     SettingsRow(Icons.Rounded.Palette, Color(0xFFB01E6B), "Tema chat", ChatThemes.current.name + " · warna dan wallpaper") {
         showChatThemes = true
@@ -4669,11 +4731,11 @@ private fun BottomNavigationBar(
     modifier: Modifier = Modifier
 ) {
     Row(
-        modifier = modifier.fillMaxWidth().background(CV.surface)
-            .border(width = 0.6.dp, color = Ink.copy(alpha = 0.07f)),
+        modifier = modifier.fillMaxWidth().background(CV.surface.copy(alpha = 0.97f))
+            .drawBehind { drawLine(Ink.copy(alpha = 0.12f), Offset(0f, 0f), Offset(size.width, 0f), strokeWidth = 0.5.dp.toPx()) },
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(Modifier.fillMaxWidth().semantics { selectableGroup() }.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().semantics { selectableGroup() }.padding(top = 6.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             destinations.forEachIndexed { i, d -> NavigationItem(d, i, selected, onSelect, Modifier.weight(1f)) }
         }
     }
@@ -4693,7 +4755,7 @@ private fun NavigationItem(
     val pressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed) 0.94f else 1f, spring(stiffness = 420f, dampingRatio = 0.78f), label = "navPressScale")
     Column(
-        modifier = modifier.fillMaxWidth().height(62.dp)
+        modifier = modifier.fillMaxWidth().height(54.dp)
             .graphicsLayer(scaleX = scale, scaleY = scale)
             .clip(RoundedCornerShape(12.dp))
             .semantics { this.selected = active }
@@ -4708,7 +4770,7 @@ private fun NavigationItem(
         ) {
             Icon(
                 if (active) destination.selectedIcon ?: destination.icon else destination.icon,
-                contentDescription = destination.label, tint = tint, modifier = Modifier.size(22.dp)
+                contentDescription = destination.label, tint = tint, modifier = Modifier.size(26.dp)
             )
             if (destination.badge > 0) {
                 Box(
@@ -4721,8 +4783,8 @@ private fun NavigationItem(
                 }
             }
         }
-        Spacer(Modifier.height(3.dp))
-        Text(destination.label, color = tint, fontSize = 10.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
+        Spacer(Modifier.height(1.dp))
+        Text(destination.label, color = tint, fontSize = 10.sp, fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
     }
 }
 private fun Modifier.androidxShadow(shape: androidx.compose.ui.graphics.Shape): Modifier =
@@ -4820,6 +4882,22 @@ internal fun AvatarCircle(url: String, label: String, size: androidx.compose.ui.
     }
 }
 
+/** Loads (and caches) an avatar bitmap, for backdrops that need the picture itself. */
+internal suspend fun loadAvatarBitmap(url: String): android.graphics.Bitmap? {
+    if (url.isBlank()) return null
+    avatarCache[url]?.let { return it }
+    val loaded = withContext(Dispatchers.IO) {
+        runCatching {
+            httpClient.newCall(Request.Builder().url(url).build()).execute().use { response ->
+                if (!response.isSuccessful) null
+                else response.body?.byteStream()?.use { android.graphics.BitmapFactory.decodeStream(it) }
+            }
+        }.getOrNull()
+    }
+    if (loaded != null) avatarCache[url] = loaded
+    return loaded
+}
+
 /** id -> avatar URL for the profiles that have one. Failures just return an empty map. */
 private suspend fun loadAvatarUrls(accessToken: String, ids: List<String>): Map<String, String> {
     val clean = ids.filter { it.isNotBlank() }.distinct()
@@ -4889,7 +4967,7 @@ private fun parseMoment(iso: String): java.time.ZonedDateTime? {
 }
 
 /** "14.05" in the device time zone, or empty when there is no timestamp. */
-private fun formatClock(iso: String): String {
+internal fun formatClock(iso: String): String {
     val moment = parseMoment(iso) ?: return ""
     return String.format(java.util.Locale.US, "%02d.%02d", moment.hour, moment.minute)
 }
@@ -5114,11 +5192,10 @@ private fun StoryViewer(
                 }
 
                 if (story.musicPath.isNotBlank() && story.type != "video") {
-                    StoryMusicPlayer(story.musicPath, accessToken, isPaused, story.id)
-                    Text(
-                        "♪ " + story.musicTitle.ifBlank { "Musik" }, color = Color.White, fontSize = 12.sp, maxLines = 1,
-                        modifier = Modifier.align(Alignment.BottomStart).navigationBarsPadding().padding(start = 14.dp, bottom = 92.dp)
-                            .clip(RoundedCornerShape(50)).background(Color.Black.copy(alpha = 0.45f)).padding(horizontal = 11.dp, vertical = 5.dp)
+                    StoryMusicPlayer(story.musicPath, accessToken, isPaused, story.id, story.musicStartMs)
+                    MusicPill(
+                        story.musicTitle,
+                        Modifier.align(Alignment.BottomStart).navigationBarsPadding().padding(start = 14.dp, bottom = 92.dp)
                     )
                 }
 
@@ -5327,16 +5404,17 @@ private fun StoryViewer(
 
 /** WhatsApp-style attachment tray: coloured tiles in a grid instead of a dropdown. */
 @Composable
-private fun AttachTray(onPhoto: () -> Unit, onDocument: () -> Unit, onSticker: () -> Unit) {
+private fun AttachTray(onPhoto: () -> Unit, onDocument: () -> Unit, onSticker: () -> Unit, onSchedule: (() -> Unit)? = null) {
     Row(
         Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(20.dp)).background(CV.surface)
             .border(1.dp, CV.border, RoundedCornerShape(20.dp)).padding(vertical = 14.dp),
         horizontalArrangement = Arrangement.SpaceEvenly
     ) {
-        listOf(
+        listOfNotNull(
             Triple("Foto dan video", Icons.Rounded.Image to Color(0xFF168BFF), onPhoto),
             Triple("Dokumen", Icons.Rounded.Description to Color(0xFFFF8A3D), onDocument),
             Triple("Stiker", Icons.Rounded.EmojiEmotions to Color(0xFFFF2E97), onSticker),
+            onSchedule?.let { Triple("Jadwalkan", Icons.Rounded.Schedule to Color(0xFF7B61FF), it) },
         ).forEach { (label, iconColor, action) ->
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,

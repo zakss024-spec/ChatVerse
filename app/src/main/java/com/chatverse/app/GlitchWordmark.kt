@@ -43,8 +43,9 @@ internal fun rememberReducedMotion(): Boolean {
 }
 
 /**
- * "ChatVerse" wordmark. On entry the letters are scrambled and settle one by one into the real
- * name (this happens once). After that the word sits still and only glitches now and then:
+ * "ChatVerse" wordmark in three phases. 1) The letters are scrambled and settle one by one into
+ * the real name. 2) The tracking expands: the gaps between letters widen smoothly. Both happen once.
+ * The glitch already runs while the tracking expands; when it finishes the word is locked at that width. 3) After that it only glitches now and then:
  * short bursts of RGB split, jumping slices and jitter, at random moments that do not follow
  * the music. The glitch repeats; the scramble does not.
  */
@@ -81,11 +82,16 @@ internal fun GlitchWordmark(modifier: Modifier = Modifier, word: String = "ChatV
         val jy = state.jitterY * k * 3.dp.toPx()
         val origin = Offset(x0 + jx, y0 + jy)
         val shown = if (reduced) word else state.display(word)
+        // Widest tracking that still fits the line, at most 10 dp per gap.
+        val room = (size.width - full.size.width - 24.dp.toPx()) / (word.length - 1).coerceAtLeast(1)
+        val track = if (reduced) 0f else state.tracking * room.coerceIn(0f, 10.dp.toPx())
         // Every letter keeps the slot it has in the real word, so scrambling never makes the line jump.
         val letters = shown.mapIndexed { i, c ->
             val slot = full.getBoundingBox(i)
             val glyph = measurer.measure(c.toString(), style)
-            glyph to Offset(slot.left + (slot.width - glyph.size.width) / 2f, 0f)
+            // Tracking: after the letters settle, the gaps between them widen from the centre outwards.
+            val spread = (i - (word.length - 1) / 2f) * track
+            glyph to Offset(slot.left + (slot.width - glyph.size.width) / 2f + spread, 0f)
         }
         fun drawWord(color: Color, at: Offset, blend: BlendMode = BlendMode.SrcOver, alpha: Float = 1f) {
             for ((glyph, off) in letters) drawText(glyph, color.copy(alpha = alpha), at + off, blendMode = blend)
@@ -136,10 +142,13 @@ private class GlitchState(private val letters: Int) {
     var jitterX = 0f
     var jitterY = 0f
     var sweep = 0f
+    /** 0 while scrambling, then eases to 1 as the tracking expands. */
+    var tracking = 0f
     var slices: List<Slice> = emptyList()
     var settled = false
         private set
     private var startMs = -1L
+    private var settledAt = -1L
     private var nowMs = 0L
     private var nextShuffle = 0L
     private var burstStart = 0L
@@ -152,7 +161,7 @@ private class GlitchState(private val letters: Int) {
     fun display(word: String): String {
         if (settled) return word
         val t = nowMs - startMs
-        val bucket = t / 55L
+        val bucket = t / 110L
         val sb = StringBuilder()
         for (i in word.indices) {
             val resolveAt = SCRAMBLE_BASE_MS + i * SCRAMBLE_STEP_MS
@@ -167,9 +176,21 @@ private class GlitchState(private val letters: Int) {
 
     fun step(now: Long) {
         val ms = now / 1_000_000L
-        if (startMs < 0) { startMs = ms; nextBurst = ms + SCRAMBLE_BASE_MS + letters * SCRAMBLE_STEP_MS + 2600 }
+        if (startMs < 0) {
+            startMs = ms
+            // Order: scramble -> tracking expand -> glitch (first glitch shortly after the expand ends).
+            nextBurst = ms + SCRAMBLE_BASE_MS + letters * SCRAMBLE_STEP_MS + TRACK_MS
+        }
         nowMs = ms
-        if (!settled && ms - startMs >= SCRAMBLE_BASE_MS + letters * SCRAMBLE_STEP_MS) settled = true
+        if (!settled && ms - startMs >= SCRAMBLE_BASE_MS + letters * SCRAMBLE_STEP_MS) {
+            settled = true; settledAt = ms
+            // One short punch right when the tracking locks in place; the rare bursts follow it.
+            nextBurst = ms + TRACK_MS
+        }
+        if (settled) {
+            val x = ((ms - settledAt).toFloat() / TRACK_MS).coerceIn(0f, 1f)
+            tracking = 1f - (1f - x) * (1f - x) * (1f - x) // ease-out cubic
+        }
 
         // Rare bursts at random moments (about every 4-10 s), independent of the music.
         if (settled && ms >= nextBurst) {
@@ -177,11 +198,14 @@ private class GlitchState(private val letters: Int) {
             burstEnd = ms + 160 + rnd.nextInt(260)
             nextBurst = burstEnd + 4000 + rnd.nextInt(6000)
         }
+        val expanding = settled && ms - settledAt < TRACK_MS
         val active = ms in burstStart until burstEnd
-        val target = if (active) 0.85f else 0f
+        // While the tracking is still expanding the glitch runs continuously, then it stops and the word stays locked.
+        val target = if (active) 0.85f else if (expanding) 0.55f else 0f
         intensity += (target - intensity) * (if (target > intensity) 0.7f else 0.25f)
         if (intensity < 0.01f) intensity = 0f
         if (active) sweep = ((ms - burstStart).toFloat() / (burstEnd - burstStart).coerceAtLeast(1)).coerceIn(0f, 1f)
+        else if (expanding) sweep = ((ms - settledAt).toFloat() / TRACK_MS).coerceIn(0f, 1f)
 
         if (ms >= nextShuffle) {
             nextShuffle = ms + 45 + rnd.nextInt(40)
@@ -199,7 +223,8 @@ private class GlitchState(private val letters: Int) {
     }
 
     private companion object {
-        const val SCRAMBLE_BASE_MS = 450L
-        const val SCRAMBLE_STEP_MS = 140L
+        const val SCRAMBLE_BASE_MS = 1100L
+        const val SCRAMBLE_STEP_MS = 420L
+        const val TRACK_MS = 1500L
     }
 }
