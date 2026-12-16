@@ -1254,6 +1254,7 @@ private fun ChatsHubScreen(
     var activeId by remember { mutableStateOf("") }
     var activeTitle by remember { mutableStateOf("") }
     var showGroups by remember { mutableStateOf(false) }
+    var showMessageSearch by remember { mutableStateOf(false) }
     var inbox by remember { mutableStateOf(listOf<ConversationPreview>()) }
     var inboxStatus by remember { mutableStateOf("Memuat daftar chat...") }
     var avatars by remember { mutableStateOf(mapOf<String, String>()) }
@@ -1376,6 +1377,14 @@ private fun ChatsHubScreen(
         return
     }
 
+    if (showMessageSearch) {
+        MessageSearchDialog(
+            accessToken,
+            labelFor = { cid -> inbox.firstOrNull { it.id == cid && it.type != "global" && it.type != "group" }?.let { it.peerName.ifBlank { it.peerUsername } } },
+            onOpen = { cid, title -> activeId = cid; activeTitle = title },
+            onClose = { showMessageSearch = false }
+        )
+    }
     if (activeId.isNotBlank()) {
         AnimatedVisibility(
             visible = true,
@@ -1478,6 +1487,7 @@ private fun ChatsHubScreen(
                 listOf(
                     Triple("Semua", chatFilter == "all") { chatFilter = "all" },
                     Triple(if (totalUnread > 0) "Belum dibaca $totalUnread" else "Belum dibaca", chatFilter == "unread") { chatFilter = "unread" },
+                    Triple("Cari pesan", false) { showMessageSearch = true },
                     Triple("Grup ›", false) { showGroups = true }
                 ).forEach { (label, selected, action) ->
                     Box(
@@ -4950,7 +4960,7 @@ private fun parseMoment(iso: String): java.time.ZonedDateTime? {
 }
 
 /** "14.05" in the device time zone, or empty when there is no timestamp. */
-private fun formatClock(iso: String): String {
+internal fun formatClock(iso: String): String {
     val moment = parseMoment(iso) ?: return ""
     return String.format(java.util.Locale.US, "%02d.%02d", moment.hour, moment.minute)
 }
