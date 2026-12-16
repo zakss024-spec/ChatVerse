@@ -113,6 +113,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Fingerprint
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
@@ -1640,6 +1641,7 @@ private fun DirectChatScreen(accessToken: String, conversationId: String, title:
     var reactionMenuFor by remember { mutableStateOf("") }
     var chatSearching by remember { mutableStateOf(false) }
     var chatQuery by remember { mutableStateOf("") }
+    var showSchedule by remember { mutableStateOf(false) }
     var attachMenuOpen by remember { mutableStateOf(false) }
     var shownTitle by remember(title) { mutableStateOf(title) }
     var peerUserId by remember(conversationId) { mutableStateOf("") }
@@ -2334,8 +2336,16 @@ private fun DirectChatScreen(accessToken: String, conversationId: String, title:
         onPhoto = { attachMenuOpen = false; mediaPicker.launch(arrayOf("image/jpeg", "image/png", "image/webp", "video/mp4")) },
         onDocument = { attachMenuOpen = false; mediaPicker.launch(arrayOf("application/pdf")) },
         onSticker = { attachMenuOpen = false; stickerOpen = true },
+        onSchedule = { attachMenuOpen = false; showSchedule = true },
     )
     if (stickerOpen && !recording) StickerPanel(onSend = { sendSticker(it) }, modifier = Modifier.padding(top = 6.dp))
+    }
+    if (showSchedule) {
+        ScheduleMessageDialog(
+            accessToken, conversationId, myUserId, draft,
+            onScheduled = { draft = "" },
+            onClose = { showSchedule = false }
+        )
     }
     if (showSecretModeChooser) {
         AlertDialog(
@@ -5398,16 +5408,17 @@ private fun StoryViewer(
 
 /** WhatsApp-style attachment tray: coloured tiles in a grid instead of a dropdown. */
 @Composable
-private fun AttachTray(onPhoto: () -> Unit, onDocument: () -> Unit, onSticker: () -> Unit) {
+private fun AttachTray(onPhoto: () -> Unit, onDocument: () -> Unit, onSticker: () -> Unit, onSchedule: (() -> Unit)? = null) {
     Row(
         Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(20.dp)).background(CV.surface)
             .border(1.dp, CV.border, RoundedCornerShape(20.dp)).padding(vertical = 14.dp),
         horizontalArrangement = Arrangement.SpaceEvenly
     ) {
-        listOf(
+        listOfNotNull(
             Triple("Foto dan video", Icons.Rounded.Image to Color(0xFF168BFF), onPhoto),
             Triple("Dokumen", Icons.Rounded.Description to Color(0xFFFF8A3D), onDocument),
             Triple("Stiker", Icons.Rounded.EmojiEmotions to Color(0xFFFF2E97), onSticker),
+            onSchedule?.let { Triple("Jadwalkan", Icons.Rounded.Schedule to Color(0xFF7B61FF), it) },
         ).forEach { (label, iconColor, action) ->
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
