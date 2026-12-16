@@ -1868,7 +1868,7 @@ private fun DirectChatScreen(accessToken: String, conversationId: String, title:
                     android.util.Log.e("ChatVerseChat", "Load messages failed HTTP ${response.first}: ${response.second.take(500)}")
                     status = "Gagal memuat pesan (HTTP ${response.first})."
                 }
-                delay(4000)
+                delay(2500)
                 } catch (e: kotlinx.coroutines.CancellationException) {
                     throw e
                 } catch (_: Exception) {
@@ -1960,6 +1960,11 @@ private fun DirectChatScreen(accessToken: String, conversationId: String, title:
     }
     Spacer(Modifier.height(4.dp))
     val shownMessages = if (chatQuery.isBlank()) messages else messages.filter { it.content.contains(chatQuery.trim(), ignoreCase = true) }
+    // After you send something (text, photo, sticker...) jump to it, so there is no manual scrolling down.
+    val newestMessage = messages.firstOrNull()
+    LaunchedEffect(newestMessage?.id) {
+        if (newestMessage != null && myUserId.isNotBlank() && newestMessage.senderId == myUserId) listState.animateScrollToItem(0)
+    }
     LazyColumn(state = listState, modifier = Modifier.fillMaxWidth().weight(1f), reverseLayout = true, contentPadding = PaddingValues(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
         itemsIndexed(shownMessages, key = { _, m -> m.id }) { index, item ->
             val mine = item.senderId == myUserId
@@ -2091,7 +2096,7 @@ private fun DirectChatScreen(accessToken: String, conversationId: String, title:
                         if (mine && !item.isDeleted) {
                             Text(
                                 if (item.isRead || item.isDelivered) "✓✓" else "✓",
-                                color = if (item.isRead) ChatThemes.onOwn else metaColor,
+                                color = if (item.isRead) Color(0xFF53BDEB) else metaColor,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold
                             )
