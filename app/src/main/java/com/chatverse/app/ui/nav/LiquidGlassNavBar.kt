@@ -121,8 +121,8 @@ fun LiquidGlassNavBar(
                 .glassSurface(
                     shape = capsule,
                     backdrop = backdrop,
-                    blurRadius = 30.dp,
-                    tint = Color(0xFF121620).copy(alpha = 0.62f),
+                    blurRadius = 22.dp,
+                    tint = Color(0xFF1C1C1E).copy(alpha = 0.70f),
                     saturation = 1.45f,
                     highlight = 0.8f,
                     lens = 0.8f,
@@ -148,16 +148,22 @@ fun LiquidGlassNavBar(
                 label = "liquidBubbleRainbow"
             )
             val bubbleScaleX by animateFloatAsState(
-                targetValue = if (lifted) 1.08f else if (travelling) 1.03f else 1f,
+                targetValue = if (lifted) 1.2f else if (travelling) 1.05f else 1f,
                 animationSpec = spring(dampingRatio = 0.5f, stiffness = 300f),
                 label = "liquidBubbleScaleX"
             )
             val bubbleScaleY by animateFloatAsState(
-                targetValue = if (lifted) 1.12f else if (travelling) 1.05f else 1f,
+                targetValue = if (lifted) 1.3f else if (travelling) 1.06f else 1f,
                 animationSpec = spring(dampingRatio = 0.5f, stiffness = 300f),
                 label = "liquidBubbleScaleY"
             )
 
+            // Reference look: at rest the bubble is a soft pill; lifted, it becomes a large lens whose edges bend the content strongly.
+            val bubbleLens by animateFloatAsState(
+                targetValue = if (lifted) 1.3f else if (travelling) 0.8f else 0.4f,
+                animationSpec = tween(240),
+                label = "liquidBubbleLens"
+            )
             Box(
                 modifier = Modifier
                     .graphicsLayer {
@@ -175,11 +181,11 @@ fun LiquidGlassNavBar(
                     .glassSurface(
                         shape = capsule,
                         backdrop = backdrop,
-                        blurRadius = 7.dp,
-                        tint = Color.White.copy(alpha = if (lifted) 0.20f else 0.14f),
+                        blurRadius = 3.dp,
+                        tint = Color.White.copy(alpha = if (lifted) 0.08f else 0.14f),
                         saturation = 1.5f,
                         highlight = 1.0f,
-                        lens = 0.6f,
+                        lens = bubbleLens,
                         dispersion = 1.0f,
                         rainbow = rainbowRim,
                         opaqueFallback = false
