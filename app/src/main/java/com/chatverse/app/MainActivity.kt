@@ -113,6 +113,13 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.ChatBubble
+import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.DonutLarge
+import androidx.compose.material.icons.outlined.DonutLarge
 import androidx.compose.material.icons.outlined.Update
 import androidx.compose.material.icons.outlined.Call
 import androidx.compose.material.icons.outlined.Groups
@@ -167,6 +174,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.semantics.Role
@@ -1048,11 +1057,11 @@ private fun ChatVerseAppContent(accessToken: String, onLogout: () -> Unit) {
     val chatBadge = NavBadges.chats
     val navDestinations = remember(chatBadge) {
         listOf(
-            NavDestination("Pembaruan", Icons.Outlined.Update, selectedIcon = Icons.Rounded.Update),
-            NavDestination("Panggilan", Icons.Outlined.Call, selectedIcon = Icons.Rounded.Call),
-            NavDestination("Komunitas", Icons.Outlined.Groups, selectedIcon = Icons.Rounded.Groups),
-            NavDestination("Chat", Icons.Rounded.ChatBubbleOutline, badge = chatBadge, selectedIcon = Icons.Rounded.ChatBubble),
-            NavDestination("Pengaturan", Icons.Outlined.Settings, selectedIcon = Icons.Rounded.Settings)
+            NavDestination("Pembaruan", Icons.Outlined.DonutLarge, selectedIcon = Icons.Filled.DonutLarge),
+            NavDestination("Panggilan", Icons.Outlined.Call, selectedIcon = Icons.Filled.Call),
+            NavDestination("Komunitas", Icons.Outlined.Groups, selectedIcon = Icons.Filled.Groups),
+            NavDestination("Chat", Icons.Outlined.ChatBubbleOutline, badge = chatBadge, selectedIcon = Icons.Filled.ChatBubble),
+            NavDestination("Pengaturan", Icons.Outlined.Settings, selectedIcon = Icons.Filled.Settings)
         )
     }
 
@@ -4669,11 +4678,11 @@ private fun BottomNavigationBar(
     modifier: Modifier = Modifier
 ) {
     Row(
-        modifier = modifier.fillMaxWidth().background(CV.surface)
-            .border(width = 0.6.dp, color = Ink.copy(alpha = 0.07f)),
+        modifier = modifier.fillMaxWidth().background(CV.surface.copy(alpha = 0.97f))
+            .drawBehind { drawLine(Ink.copy(alpha = 0.12f), Offset(0f, 0f), Offset(size.width, 0f), strokeWidth = 0.5.dp.toPx()) },
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(Modifier.fillMaxWidth().semantics { selectableGroup() }.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().semantics { selectableGroup() }.padding(top = 6.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             destinations.forEachIndexed { i, d -> NavigationItem(d, i, selected, onSelect, Modifier.weight(1f)) }
         }
     }
@@ -4693,7 +4702,7 @@ private fun NavigationItem(
     val pressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed) 0.94f else 1f, spring(stiffness = 420f, dampingRatio = 0.78f), label = "navPressScale")
     Column(
-        modifier = modifier.fillMaxWidth().height(62.dp)
+        modifier = modifier.fillMaxWidth().height(54.dp)
             .graphicsLayer(scaleX = scale, scaleY = scale)
             .clip(RoundedCornerShape(12.dp))
             .semantics { this.selected = active }
@@ -4708,7 +4717,7 @@ private fun NavigationItem(
         ) {
             Icon(
                 if (active) destination.selectedIcon ?: destination.icon else destination.icon,
-                contentDescription = destination.label, tint = tint, modifier = Modifier.size(22.dp)
+                contentDescription = destination.label, tint = tint, modifier = Modifier.size(26.dp)
             )
             if (destination.badge > 0) {
                 Box(
@@ -4721,8 +4730,8 @@ private fun NavigationItem(
                 }
             }
         }
-        Spacer(Modifier.height(3.dp))
-        Text(destination.label, color = tint, fontSize = 10.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
+        Spacer(Modifier.height(1.dp))
+        Text(destination.label, color = tint, fontSize = 10.sp, fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
     }
 }
 private fun Modifier.androidxShadow(shape: androidx.compose.ui.graphics.Shape): Modifier =
