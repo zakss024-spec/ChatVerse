@@ -4820,6 +4820,22 @@ internal fun AvatarCircle(url: String, label: String, size: androidx.compose.ui.
     }
 }
 
+/** Loads (and caches) an avatar bitmap, for backdrops that need the picture itself. */
+internal suspend fun loadAvatarBitmap(url: String): android.graphics.Bitmap? {
+    if (url.isBlank()) return null
+    avatarCache[url]?.let { return it }
+    val loaded = withContext(Dispatchers.IO) {
+        runCatching {
+            httpClient.newCall(Request.Builder().url(url).build()).execute().use { response ->
+                if (!response.isSuccessful) null
+                else response.body?.byteStream()?.use { android.graphics.BitmapFactory.decodeStream(it) }
+            }
+        }.getOrNull()
+    }
+    if (loaded != null) avatarCache[url] = loaded
+    return loaded
+}
+
 /** id -> avatar URL for the profiles that have one. Failures just return an empty map. */
 private suspend fun loadAvatarUrls(accessToken: String, ids: List<String>): Map<String, String> {
     val clean = ids.filter { it.isNotBlank() }.distinct()
