@@ -1,11 +1,17 @@
 {
-  "versionCode": 902,
-  "versionName": "0.9.2",
+  "versionCode": 903,
+  "versionName": "0.9.3",
   "minimumSupportedVersionCode": 1,
-  "downloadUrl": "https://github.com/zakss024-spec/ChatVerse/releases/download/v0.9.2/ChatVerse-v0.9.2.apk",
-  "sha256": "8eea0d3bb384675f315edc075941e69ad69eaf5391d156c7db5c52b549e8598f",
+  "downloadUrl": "https://github.com/zakss024-spec/ChatVerse/releases/download/v0.9.3/ChatVerse-v0.9.3.apk",
+  "sha256": "5825f73dce4b9e8782fbd476e9dcd5cb4a63a6da34d911c6b3551a3388dc2523",
   "releaseNotes": [
-    "Halaman login: tulisan ChatVerse kini muncul dengan huruf teracak yang menetap satu per satu menjadi nama aslinya, lalu hanya sesekali glitch, tidak lagi mengikuti tempo lagu.",
-    "Navbar liquid glass dengan pembiasan tepi yang lebih nyata dan pelangi di gelembung tab. Teknik shader diadaptasi dari proyek open source AndroidLiquidGlass (Apache 2.0)."
+    "Profil pengguna dirombak jadi layar penuh: foto latar blur, avatar bercincin, kartu Tentang dan Info, serta tombol aksi liquid glass.",
+    "Tulisan ChatVerse di login kini tiga tahap: huruf teracak lalu menetap, jarak antar huruf melebar sambil glitch lalu terkunci, dan sesudahnya glitch muncul sesekali berulang.",
+    "Navbar dan ikon tab dibuat lebih mirip WhatsApp iPhone: ikon garis saat tidak aktif dan terisi saat aktif, garis tipis di atas bar, label lebih rapi.",
+    "Kunci aplikasi (Pengaturan > Keamanan): minta sidik jari, wajah, atau PIN HP saat ChatVerse dibuka dan setelah ditinggal sebentar. Perlu Android 10 ke atas dan kunci layar aktif.",
+    "Perbaikan chat: layar otomatis turun ke pesan yang baru dikirim, dan centang dua berwarna biru seperti WhatsApp saat pesanmu sudah dibaca, tanpa perlu dibalas.",
+    "Chat baru: pesan berbintang (tekan lama lalu Bintangi) dan Cari pesan di daftar chat untuk mencari isi pesan di semua chat pribadi.",
+    "Pesan terjadwal: tulis pesan, buka menu lampiran, pilih Jadwalkan. Server mengirimnya pada waktunya walau aplikasi tertutup.",
+    "Status: Foto Live dihapus. Musik status kini bisa dicari, didengar dulu, dan kamu pilih sendiri 15 detik bagian lagunya, dengan label musik beranimasi."
   ]
 }
