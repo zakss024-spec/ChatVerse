@@ -113,6 +113,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Fingerprint
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.filled.Settings
@@ -978,6 +979,7 @@ class MainActivity : ComponentActivity() {
         }
         ChatThemes.load(this)
         AppLock.load(this)
+        StarStore.load(this)
         setContent {
             MaterialTheme(
                 typography = chatVerseTypography(),
@@ -2040,6 +2042,13 @@ private fun DirectChatScreen(accessToken: String, conversationId: String, title:
                                 )
                             }
                         }
+                        DropdownMenuItem(
+                            text = { Text(if (StarStore.isStarred(item.id)) "Hapus bintang" else "Bintangi") },
+                            onClick = {
+                                reactionMenuFor = ""
+                                StarStore.toggle(context, StarredMessage(item.id, item.content.ifBlank { "Lampiran" }, shownTitle, item.createdAt))
+                            }
+                        )
                     }
                     if (item.replyContent.isNotBlank()) {
                         Text(
@@ -2091,6 +2100,7 @@ private fun DirectChatScreen(accessToken: String, conversationId: String, title:
                     ) {
                         val metaColor = if (mine) ChatThemes.onOwn.copy(alpha = 0.65f) else Ink.copy(alpha = 0.55f)
                         if (item.edited && !item.isDeleted) Text("diedit", color = metaColor, fontSize = 10.sp)
+                        if (StarStore.isStarred(item.id)) Text("★", color = Color(0xFFFFC83D), fontSize = 11.sp)
                         val clock = formatClock(item.createdAt)
                         if (clock.isNotEmpty()) Text(clock, color = metaColor, fontSize = 11.sp)
                         if (mine && !item.isDeleted) {
@@ -4334,6 +4344,11 @@ private fun ProfileScreen(
         showEmailLink = true
     }
     if (showEmailLink) EmailLinkDialog(accessToken) { showEmailLink = false }
+    var showStarred by remember { mutableStateOf(false) }
+    SettingsRow(Icons.Rounded.Star, Color(0xFFE0A100), "Pesan berbintang", if (StarStore.items.isEmpty()) "Belum ada" else "${StarStore.items.size} pesan") {
+        showStarred = true
+    }
+    if (showStarred) StarredDialog { showStarred = false }
     if (AppLock.supported(profileContext)) {
         SettingsRow(
             Icons.Rounded.Fingerprint, Color(0xFF5B6EE1), "Kunci aplikasi",

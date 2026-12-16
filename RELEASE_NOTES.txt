@@ -7,3 +7,4 @@ Tulisan ChatVerse di login kini tiga tahap: huruf teracak lalu menetap, jarak an
 Navbar dan ikon tab dibuat lebih mirip WhatsApp iPhone: ikon garis saat tidak aktif dan terisi saat aktif, garis tipis di atas bar, label lebih rapi.
 Kunci aplikasi (Pengaturan > Keamanan): minta sidik jari, wajah, atau PIN HP saat ChatVerse dibuka dan setelah ditinggal sebentar. Perlu Android 10 ke atas dan kunci layar aktif.
 Perbaikan chat: layar otomatis turun ke pesan yang baru dikirim, dan centang dua berwarna biru seperti WhatsApp saat pesanmu sudah dibaca, tanpa perlu dibalas.
+Pesan berbintang: tekan lama pesan lalu pilih Bintangi. Daftar semua pesan berbintang ada di Pengaturan.
