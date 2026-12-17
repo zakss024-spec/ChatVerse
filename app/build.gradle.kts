@@ -48,6 +48,8 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = false
+            // Real phones are ARM. x86 / x86_64 are only emulators and Chromebooks and add ~67 MB to the APK.
+            ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
             if (chatVerseKeystorePath != null) {
                 signingConfig = signingConfigs.getByName("release")
             }
