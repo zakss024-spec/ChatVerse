@@ -3,3 +3,4 @@
 # Ubah isi file ini SEBELUM membuat tag versi baru. Kalau tidak ada poin, dipakai kalimat umum.
 Ukuran APK dikecilkan sekitar separuh: versi untuk emulator (x86) tidak lagi ikut dibungkus di APK rilis. HP Android biasa tidak terpengaruh.
 Pesan hilang sendiri: ikon jam di header chat pribadi, pilih 24 jam, 7 hari, atau 90 hari. Pesan yang lebih lama dihapus otomatis.
+Tab bar baru: kapsul kaca melayang dengan pil kaca di tab aktif, mengikuti desain Figma. Kolom cari dan chip filter di daftar chat dirapikan.

@@ -1100,7 +1100,7 @@ private fun ChatVerseAppContent(accessToken: String, onLogout: () -> Unit) {
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(start = 16.dp, end = 16.dp, top = if (chatOpen) 8.dp else if (LiquidGlassState.enabled) 76.dp else 12.dp, bottom = if (chatOpen) 6.dp else if (imeVisible || LiquidGlassState.enabled) 0.dp else 92.dp)
+                        .padding(start = 16.dp, end = 16.dp, top = if (chatOpen) 8.dp else if (LiquidGlassState.enabled) 76.dp else 12.dp, bottom = if (chatOpen) 6.dp else if (imeVisible || LiquidGlassState.enabled) 0.dp else 100.dp)
                 ) {
                 if (!LiquidGlassState.enabled && !chatOpen) Header(onProfileClick = { selectedTab = 4 })
                 val renderTab: @Composable (Int) -> Unit = { tab ->
@@ -1442,8 +1442,8 @@ private fun ChatsHubScreen(
         item {
             // Pill search field like the iOS WhatsApp chat list; Enter on the keyboard runs the search.
             Row(
-                Modifier.fillMaxWidth().height(40.dp).clip(RoundedCornerShape(12.dp))
-                    .background(Ink.copy(alpha = 0.10f)).padding(horizontal = 12.dp),
+                Modifier.fillMaxWidth().height(42.dp).clip(RoundedCornerShape(14.dp))
+                    .background(CV.surfaceHigh).padding(horizontal = 14.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(Icons.Rounded.Search, contentDescription = null, tint = Color(0xFF8A94AD), modifier = Modifier.size(18.dp))
@@ -1494,8 +1494,9 @@ private fun ChatsHubScreen(
                 ).forEach { (label, selected, action) ->
                     Box(
                         Modifier.clip(RoundedCornerShape(50))
-                            .background(if (selected) Mint.copy(alpha = 0.22f) else Ink.copy(alpha = 0.10f))
-                            .clickable(onClick = action).padding(horizontal = 16.dp, vertical = 7.dp)
+                            .background(if (selected) Mint.copy(alpha = 0.18f) else CV.surfaceHigh)
+                            .then(if (selected) Modifier.border(1.dp, Mint.copy(alpha = 0.6f), RoundedCornerShape(50)) else Modifier)
+                            .clickable(onClick = action).padding(horizontal = 14.dp, vertical = 7.dp)
                     ) {
                         Text(label, color = if (selected) Mint else CV.text, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                     }
@@ -4740,12 +4741,29 @@ private fun BottomNavigationBar(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Row(
-        modifier = modifier.fillMaxWidth().background(CV.surface.copy(alpha = 0.97f))
-            .drawBehind { drawLine(Ink.copy(alpha = 0.12f), Offset(0f, 0f), Offset(size.width, 0f), strokeWidth = 0.5.dp.toPx()) },
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Row(Modifier.fillMaxWidth().semantics { selectableGroup() }.padding(top = 6.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+    // Floating glass capsule (matches the v0.9.4 Figma): blurs whatever scrolls underneath it.
+    val shape = RoundedCornerShape(36.dp)
+    Box(modifier = modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 14.dp)) {
+        Row(
+            Modifier.fillMaxWidth()
+                .androidxShadow(shape)
+                .clip(shape)
+                .glassSurface(
+                    shape = shape,
+                    blurRadius = 22.dp,
+                    tint = Color(0xFF1C1C1E).copy(alpha = 0.72f),
+                    saturation = 1.4f,
+                    lens = 0.25f
+                )
+                .border(
+                    1.dp,
+                    Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.30f), Color.White.copy(alpha = 0.04f), Color(0xFF9FE8FF).copy(alpha = 0.18f))),
+                    shape
+                )
+                .semantics { selectableGroup() }
+                .padding(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             destinations.forEachIndexed { i, d -> NavigationItem(d, i, selected, onSelect, Modifier.weight(1f)) }
         }
     }
@@ -4765,9 +4783,11 @@ private fun NavigationItem(
     val pressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed) 0.94f else 1f, spring(stiffness = 420f, dampingRatio = 0.78f), label = "navPressScale")
     Column(
-        modifier = modifier.fillMaxWidth().height(54.dp)
+        modifier = modifier.fillMaxWidth().height(56.dp)
             .graphicsLayer(scaleX = scale, scaleY = scale)
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(28.dp))
+            .background(if (active) Color.White.copy(alpha = 0.13f) else Color.Transparent)
+            .then(if (active) Modifier.border(1.dp, Color.White.copy(alpha = 0.20f), RoundedCornerShape(28.dp)) else Modifier)
             .semantics { this.selected = active }
             .clickable(interactionSource = interactionSource, indication = null, role = Role.Tab) { onSelect(index) },
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -4775,7 +4795,7 @@ private fun NavigationItem(
     ) {
         Box(
             Modifier.clip(RoundedCornerShape(18.dp))
-                .padding(horizontal = 15.dp, vertical = 4.dp),
+                .padding(horizontal = 10.dp, vertical = 2.dp),
             contentAlignment = Alignment.TopEnd
         ) {
             Icon(
