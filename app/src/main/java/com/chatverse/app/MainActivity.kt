@@ -1905,9 +1905,7 @@ private fun DirectChatScreen(accessToken: String, conversationId: String, title:
         Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        IconButton(onClick = onBack, modifier = Modifier.size(36.dp)) {
-            Icon(Icons.Rounded.ChevronLeft, contentDescription = "Kembali", tint = Mint, modifier = Modifier.size(32.dp))
-        }
+        GlassIconButton(Icons.Rounded.ChevronLeft, "Kembali", Modifier.padding(start = 4.dp, end = 8.dp), onClick = onBack)
         Row(
             Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).clickable(enabled = peerUserId.isNotBlank()) { peerProfileOpen = true },
             verticalAlignment = Alignment.CenterVertically
@@ -1923,22 +1921,15 @@ private fun DirectChatScreen(accessToken: String, conversationId: String, title:
             )
         }
         }
-        IconButton(onClick = { chatSearching = !chatSearching; if (!chatSearching) chatQuery = "" }) {
-            Icon(Icons.Rounded.Search, contentDescription = "Cari di chat", tint = Mint)
-        }
-        IconButton(onClick = { showDisappear = true }, modifier = Modifier.size(40.dp)) {
-            Icon(Icons.Rounded.Timer, contentDescription = "Pesan hilang sendiri", tint = if (disappearSeconds > 0) Mint else Color(0xFF8A94AD))
-        }
-        Row(
-            Modifier.padding(start = 4.dp).clip(RoundedCornerShape(22.dp)).background(CV.surfaceHigh).border(1.dp, CV.border, RoundedCornerShape(22.dp)),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(onClick = {
+        GlassCapsule(Modifier.padding(start = 6.dp, end = 4.dp)) {
+            GlassCapsuleIcon(Icons.Rounded.Search, "Cari di chat") { chatSearching = !chatSearching; if (!chatSearching) chatQuery = "" }
+            GlassCapsuleIcon(Icons.Rounded.Timer, "Pesan hilang sendiri", if (disappearSeconds > 0) Mint else Ink) { showDisappear = true }
+            GlassCapsuleIcon(Icons.Rounded.Videocam, "Panggilan video") {
                 scope.launch { CallLauncher.start(accessToken, conversationId, shownTitle, video = true)?.let { status = it } }
-            }) { Icon(Icons.Rounded.Videocam, contentDescription = "Panggilan video", tint = Mint) }
-            IconButton(onClick = {
+            }
+            GlassCapsuleIcon(Icons.Rounded.Call, "Panggilan suara", Mint) {
                 scope.launch { CallLauncher.start(accessToken, conversationId, shownTitle, video = false)?.let { status = it } }
-            }) { Icon(Icons.Rounded.Call, contentDescription = "Panggilan suara", tint = Mint) }
+            }
         }
     }
     Box(Modifier.fillMaxWidth().height(0.5.dp).background(Ink.copy(alpha = 0.12f)))
@@ -1987,12 +1978,16 @@ private fun DirectChatScreen(accessToken: String, conversationId: String, title:
     LaunchedEffect(newestMessage?.id) {
         if (newestMessage != null && myUserId.isNotBlank() && newestMessage.senderId == myUserId) listState.animateScrollToItem(0)
     }
-    LazyColumn(state = listState, modifier = Modifier.fillMaxWidth().weight(1f), reverseLayout = true, contentPadding = PaddingValues(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+    LazyColumn(state = listState, modifier = Modifier.fillMaxWidth().weight(1f), reverseLayout = true, contentPadding = PaddingValues(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         itemsIndexed(shownMessages, key = { _, m -> m.id }) { index, item ->
             val mine = item.senderId == myUserId
             val olderMessage = shownMessages.getOrNull(index + 1)
             val showDay = item.createdAt.isNotBlank() && (olderMessage == null || chatDayKey(olderMessage.createdAt) != chatDayKey(item.createdAt))
-            Column {
+            val sameAsOlderDirect = olderMessage != null && olderMessage.senderId == item.senderId && !showDay
+            val newerMessage = shownMessages.getOrNull(index - 1)
+            val lastInGroupDirect = newerMessage == null || newerMessage.senderId != item.senderId ||
+                (newerMessage.createdAt.isNotBlank() && chatDayKey(newerMessage.createdAt) != chatDayKey(item.createdAt))
+            Column(Modifier.padding(top = if (sameAsOlderDirect) 0.dp else 8.dp)) {
             if (showDay) DaySeparator(formatDayLabel(item.createdAt))
             var dragX by remember { mutableStateOf(0f) }
             val swipeX by animateFloatAsState(dragX, spring(dampingRatio = 0.72f, stiffness = 520f), label = "swipeReply")
@@ -2022,7 +2017,7 @@ private fun DirectChatScreen(accessToken: String, conversationId: String, title:
                 Column(
                     modifier = Modifier
                         .widthIn(max = 300.dp)
-                        .clip(RoundedCornerShape(topStart = 17.dp, topEnd = 17.dp, bottomStart = if (mine) 17.dp else 4.dp, bottomEnd = if (mine) 4.dp else 17.dp))
+                        .clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomStart = if (mine || !lastInGroupDirect) 18.dp else 4.dp, bottomEnd = if (!mine || !lastInGroupDirect) 18.dp else 4.dp))
                         .background(
                             if (item.mediaPath.isNotBlank() && isStickerPath(item.mediaPath)) Color.Transparent
                             else if (mine) ChatThemes.ownBubble else ChatThemes.peerBubble
@@ -3028,6 +3023,9 @@ private fun GroupChatScreen(accessToken: String, conversationId: String, title: 
             val older = messages.getOrNull(index + 1)
             val showDay = message.createdAt.isNotBlank() && (older == null || chatDayKey(older.createdAt) != chatDayKey(message.createdAt))
             val sameAsOlder = older != null && older.senderId == message.senderId && !showDay
+            val newer = messages.getOrNull(index - 1)
+            val lastInGroup = newer == null || newer.senderId != message.senderId ||
+                (newer.createdAt.isNotBlank() && chatDayKey(newer.createdAt) != chatDayKey(message.createdAt))
             val isSticker = message.mediaPath.isNotBlank() && isStickerPath(message.mediaPath)
             Column(Modifier.padding(top = if (sameAsOlder) 0.dp else 6.dp)) {
                 if (showDay) DaySeparator(formatDayLabel(message.createdAt))
@@ -3035,7 +3033,7 @@ private fun GroupChatScreen(accessToken: String, conversationId: String, title: 
                     Column(
                         modifier = Modifier
                             .widthIn(max = 300.dp)
-                            .clip(RoundedCornerShape(topStart = 17.dp, topEnd = 17.dp, bottomStart = if (mine) 17.dp else 4.dp, bottomEnd = if (mine) 4.dp else 17.dp))
+                            .clip(RoundedCornerShape(topStart = 17.dp, topEnd = 17.dp, bottomStart = if (mine || !lastInGroup) 17.dp else 4.dp, bottomEnd = if (!mine || !lastInGroup) 17.dp else 4.dp))
                             .background(if (isSticker) Color.Transparent else if (mine) ChatThemes.ownBubble else ChatThemes.peerBubble)
                             .padding(horizontal = 12.dp, vertical = 7.dp)
                     ) {
@@ -4753,7 +4751,8 @@ private fun BottomNavigationBar(
                     blurRadius = 22.dp,
                     tint = Color(0xFF1C1C1E).copy(alpha = 0.72f),
                     saturation = 1.4f,
-                    lens = 0.25f
+                    lens = 0.55f,
+                    dispersion = 0.45f
                 )
                 .border(
                     1.dp,
