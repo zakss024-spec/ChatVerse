@@ -2232,16 +2232,15 @@ private fun DirectChatScreen(accessToken: String, conversationId: String, title:
             }
         }
     } else Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = { attachMenuOpen = !attachMenuOpen; if (attachMenuOpen) stickerOpen = false }, enabled = !uploadingMedia && !sending) {
-            Icon(
-                Icons.Rounded.Add, contentDescription = "Lampirkan file", tint = Mint,
-                modifier = Modifier.graphicsLayer(rotationZ = if (attachMenuOpen) 45f else 0f)
-            )
-        }
+        GlassIconButton(
+            Icons.Rounded.Add, "Lampirkan file", Modifier.padding(end = 8.dp).graphicsLayer(rotationZ = if (attachMenuOpen) 45f else 0f),
+            size = 40.dp, iconTint = Mint
+        ) { if (!uploadingMedia && !sending) { attachMenuOpen = !attachMenuOpen; if (attachMenuOpen) stickerOpen = false } }
         // One rounded capsule holds the field, sticker and camera, like the newer WhatsApp composer.
         Row(
             Modifier.weight(1f).clip(RoundedCornerShape(26.dp))
-                .background(CV.surfaceHigh).border(1.dp, CV.border, RoundedCornerShape(26.dp)),
+                .glassSurface(shape = RoundedCornerShape(26.dp), blurRadius = 16.dp, tint = Color(0xFF1C1C1E).copy(alpha = 0.60f), saturation = 1.4f, lens = 0.3f)
+                .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.28f), Color.White.copy(alpha = 0.05f), Color(0xFF9FE8FF).copy(alpha = 0.16f))), RoundedCornerShape(26.dp)),
             verticalAlignment = Alignment.CenterVertically
         ) {
             androidx.compose.foundation.text.BasicTextField(
@@ -3098,16 +3097,15 @@ private fun GroupChatScreen(accessToken: String, conversationId: String, title: 
             }
         }
     } else Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = { attachMenuOpen = !attachMenuOpen; if (attachMenuOpen) stickerOpen = false }, enabled = !uploadingMedia && !sending) {
-            Icon(
-                Icons.Rounded.Add, contentDescription = "Lampirkan file", tint = Mint,
-                modifier = Modifier.graphicsLayer(rotationZ = if (attachMenuOpen) 45f else 0f)
-            )
-        }
+        GlassIconButton(
+            Icons.Rounded.Add, "Lampirkan file", Modifier.padding(end = 8.dp).graphicsLayer(rotationZ = if (attachMenuOpen) 45f else 0f),
+            size = 40.dp, iconTint = Mint
+        ) { if (!uploadingMedia && !sending) { attachMenuOpen = !attachMenuOpen; if (attachMenuOpen) stickerOpen = false } }
         // One rounded capsule holds the field, sticker and camera, like the newer WhatsApp composer.
         Row(
             Modifier.weight(1f).clip(RoundedCornerShape(26.dp))
-                .background(CV.surfaceHigh).border(1.dp, CV.border, RoundedCornerShape(26.dp)),
+                .glassSurface(shape = RoundedCornerShape(26.dp), blurRadius = 16.dp, tint = Color(0xFF1C1C1E).copy(alpha = 0.60f), saturation = 1.4f, lens = 0.3f)
+                .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.28f), Color.White.copy(alpha = 0.05f), Color(0xFF9FE8FF).copy(alpha = 0.16f))), RoundedCornerShape(26.dp)),
             verticalAlignment = Alignment.CenterVertically
         ) {
             androidx.compose.foundation.text.BasicTextField(
