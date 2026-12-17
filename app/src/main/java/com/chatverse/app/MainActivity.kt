@@ -113,6 +113,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Fingerprint
@@ -1642,6 +1643,9 @@ private fun DirectChatScreen(accessToken: String, conversationId: String, title:
     var chatSearching by remember { mutableStateOf(false) }
     var chatQuery by remember { mutableStateOf("") }
     var showSchedule by remember { mutableStateOf(false) }
+    var showDisappear by remember { mutableStateOf(false) }
+    var disappearSeconds by remember { mutableStateOf(0) }
+    LaunchedEffect(conversationId) { disappearSeconds = loadDisappearSeconds(accessToken, conversationId) }
     var attachMenuOpen by remember { mutableStateOf(false) }
     var shownTitle by remember(title) { mutableStateOf(title) }
     var peerUserId by remember(conversationId) { mutableStateOf("") }
@@ -1920,6 +1924,9 @@ private fun DirectChatScreen(accessToken: String, conversationId: String, title:
         }
         IconButton(onClick = { chatSearching = !chatSearching; if (!chatSearching) chatQuery = "" }) {
             Icon(Icons.Rounded.Search, contentDescription = "Cari di chat", tint = Mint)
+        }
+        IconButton(onClick = { showDisappear = true }, modifier = Modifier.size(40.dp)) {
+            Icon(Icons.Rounded.Timer, contentDescription = "Pesan hilang sendiri", tint = if (disappearSeconds > 0) Mint else Color(0xFF8A94AD))
         }
         Row(
             Modifier.padding(start = 4.dp).clip(RoundedCornerShape(22.dp)).background(CV.surfaceHigh).border(1.dp, CV.border, RoundedCornerShape(22.dp)),
@@ -2339,6 +2346,9 @@ private fun DirectChatScreen(accessToken: String, conversationId: String, title:
         onSchedule = { attachMenuOpen = false; showSchedule = true },
     )
     if (stickerOpen && !recording) StickerPanel(onSend = { sendSticker(it) }, modifier = Modifier.padding(top = 6.dp))
+    }
+    if (showDisappear) {
+        DisappearingDialog(accessToken, conversationId, disappearSeconds, onChanged = { disappearSeconds = it }, onClose = { showDisappear = false })
     }
     if (showSchedule) {
         ScheduleMessageDialog(
