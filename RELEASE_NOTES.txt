@@ -1,5 +1,5 @@
 # Catatan rilis yang tampil di bagian "What's New" pada dialog update dan di halaman rilis GitHub.
 # Tulis satu poin per baris (maksimal 8 poin, 180 karakter per poin). Baris kosong dan baris berawalan # diabaikan.
 # Ubah isi file ini SEBELUM membuat tag versi baru. Kalau tidak ada poin, dipakai kalimat umum.
-Tampilan chat lebih dekat ke WhatsApp iOS: pesan beruntun dikelompokkan dan ekor bubble hanya di pesan terakhir. Tombol header chat jadi kaca.
-Tab bar kaca punya efek lensa dan tepi pelangi yang lebih kuat di Android 13 ke atas.
+Liquid glass dibuat ulang memakai library open source Kyant0 AndroidLiquidGlass: tab bar bisa digeser, gelembung kaca membiaskan isi di bawahnya.
+Header chat dan kolom pesan memakai kaca; pesan beruntun dikelompokkan ala WhatsApp iOS.

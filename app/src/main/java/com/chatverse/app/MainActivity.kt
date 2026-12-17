@@ -1173,24 +1173,15 @@ private fun ChatVerseAppContent(accessToken: String, onLogout: () -> Unit) {
                 enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
                 exit = slideOutVertically(targetOffsetY = { it }) + fadeOut()
             ) {
-                if (LiquidGlassState.enabled) {
-                    LiquidGlassNavBar(
-                        destinations = navDestinations,
-                        selectedIndex = selectedTab,
-                        onSelect = { selectedTab = it },
-                        accent = AccentThemeState.accent,
-                        backdrop = glassBackdrop,
-                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp),
-                        onPosition = { navPosition.floatValue = it }
-                    )
-                } else {
-                    BottomNavigationBar(
-                        destinations = navDestinations,
-                        selected = selectedTab,
-                        onSelect = { selectedTab = it },
-                        modifier = Modifier.padding(bottom = 0.dp)
-                    )
-                }
+                LiquidGlassNavBar(
+                    destinations = navDestinations,
+                    selectedIndex = selectedTab,
+                    onSelect = { selectedTab = it },
+                    accent = AccentThemeState.accent,
+                    backdrop = glassBackdrop,
+                    modifier = Modifier.padding(start = 28.dp, end = 28.dp, bottom = 14.dp),
+                    onPosition = { navPosition.floatValue = it }
+                )
             }
         }
         }
@@ -4730,90 +4721,6 @@ private fun Modifier.glassPanel(shape: RoundedCornerShape): Modifier = this
         shape = shape
     )
 
-@Composable
-private fun BottomNavigationBar(
-    destinations: List<NavDestination>,
-    selected: Int,
-    onSelect: (Int) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    // Floating glass capsule (matches the v0.9.4 Figma): blurs whatever scrolls underneath it.
-    val shape = RoundedCornerShape(36.dp)
-    Box(modifier = modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 14.dp)) {
-        Row(
-            Modifier.fillMaxWidth()
-                .androidxShadow(shape)
-                .clip(shape)
-                .glassSurface(
-                    shape = shape,
-                    blurRadius = 22.dp,
-                    tint = Color(0xFF1C1C1E).copy(alpha = 0.72f),
-                    saturation = 1.4f,
-                    lens = 0.55f,
-                    dispersion = 0.45f
-                )
-                .border(
-                    1.dp,
-                    Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.30f), Color.White.copy(alpha = 0.04f), Color(0xFF9FE8FF).copy(alpha = 0.18f))),
-                    shape
-                )
-                .semantics { selectableGroup() }
-                .padding(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            destinations.forEachIndexed { i, d -> NavigationItem(d, i, selected, onSelect, Modifier.weight(1f)) }
-        }
-    }
-}
-
-@Composable
-private fun NavigationItem(
-    destination: NavDestination,
-    index: Int,
-    selected: Int,
-    onSelect: (Int) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val active = selected == index
-    val tint by animateColorAsState(if (active) AccentThemeState.accent else CV.muted, tween(220), label = "navTint")
-    val interactionSource = remember { MutableInteractionSource() }
-    val pressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) 0.94f else 1f, spring(stiffness = 420f, dampingRatio = 0.78f), label = "navPressScale")
-    Column(
-        modifier = modifier.fillMaxWidth().height(56.dp)
-            .graphicsLayer(scaleX = scale, scaleY = scale)
-            .clip(RoundedCornerShape(28.dp))
-            .background(if (active) Color.White.copy(alpha = 0.13f) else Color.Transparent)
-            .then(if (active) Modifier.border(1.dp, Color.White.copy(alpha = 0.20f), RoundedCornerShape(28.dp)) else Modifier)
-            .semantics { this.selected = active }
-            .clickable(interactionSource = interactionSource, indication = null, role = Role.Tab) { onSelect(index) },
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Box(
-            Modifier.clip(RoundedCornerShape(18.dp))
-                .padding(horizontal = 10.dp, vertical = 2.dp),
-            contentAlignment = Alignment.TopEnd
-        ) {
-            Icon(
-                if (active) destination.selectedIcon ?: destination.icon else destination.icon,
-                contentDescription = destination.label, tint = tint, modifier = Modifier.size(26.dp)
-            )
-            if (destination.badge > 0) {
-                Box(
-                    Modifier.offset(x = 6.dp, y = (-3).dp).defaultMinSize(minWidth = 16.dp, minHeight = 16.dp)
-                        .clip(RoundedCornerShape(50)).background(AccentThemeState.accent).padding(horizontal = 4.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(if (destination.badge > 99) "99+" else destination.badge.toString(), color = Color(0xFF021417),
-                        fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                }
-            }
-        }
-        Spacer(Modifier.height(1.dp))
-        Text(destination.label, color = tint, fontSize = 10.sp, fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
-    }
-}
 private fun Modifier.androidxShadow(shape: androidx.compose.ui.graphics.Shape): Modifier =
     this.shadow(
         elevation = 14.dp,
