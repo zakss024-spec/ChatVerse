@@ -1,17 +1,12 @@
 {
-  "versionCode": 903,
-  "versionName": "0.9.3",
+  "versionCode": 904,
+  "versionName": "0.9.4",
   "minimumSupportedVersionCode": 1,
-  "downloadUrl": "https://github.com/zakss024-spec/ChatVerse/releases/download/v0.9.3/ChatVerse-v0.9.3.apk",
-  "sha256": "5825f73dce4b9e8782fbd476e9dcd5cb4a63a6da34d911c6b3551a3388dc2523",
+  "downloadUrl": "https://github.com/zakss024-spec/ChatVerse/releases/download/v0.9.4/ChatVerse-v0.9.4.apk",
+  "sha256": "4938dd06047ca16bb6e210aefbe74099d812aea7d5c8ec45c69d798e4009a145",
   "releaseNotes": [
-    "Profil pengguna dirombak jadi layar penuh: foto latar blur, avatar bercincin, kartu Tentang dan Info, serta tombol aksi liquid glass.",
-    "Tulisan ChatVerse di login kini tiga tahap: huruf teracak lalu menetap, jarak antar huruf melebar sambil glitch lalu terkunci, dan sesudahnya glitch muncul sesekali berulang.",
-    "Navbar dan ikon tab dibuat lebih mirip WhatsApp iPhone: ikon garis saat tidak aktif dan terisi saat aktif, garis tipis di atas bar, label lebih rapi.",
-    "Kunci aplikasi (Pengaturan > Keamanan): minta sidik jari, wajah, atau PIN HP saat ChatVerse dibuka dan setelah ditinggal sebentar. Perlu Android 10 ke atas dan kunci layar aktif.",
-    "Perbaikan chat: layar otomatis turun ke pesan yang baru dikirim, dan centang dua berwarna biru seperti WhatsApp saat pesanmu sudah dibaca, tanpa perlu dibalas.",
-    "Chat baru: pesan berbintang (tekan lama lalu Bintangi) dan Cari pesan di daftar chat untuk mencari isi pesan di semua chat pribadi.",
-    "Pesan terjadwal: tulis pesan, buka menu lampiran, pilih Jadwalkan. Server mengirimnya pada waktunya walau aplikasi tertutup.",
-    "Status: Foto Live dihapus. Musik status kini bisa dicari, didengar dulu, dan kamu pilih sendiri 15 detik bagian lagunya, dengan label musik beranimasi."
+    "Ukuran APK dikecilkan sekitar separuh: versi untuk emulator (x86) tidak lagi ikut dibungkus di APK rilis. HP Android biasa tidak terpengaruh.",
+    "Pesan hilang sendiri: ikon jam di header chat pribadi, pilih 24 jam, 7 hari, atau 90 hari. Pesan yang lebih lama dihapus otomatis.",
+    "Tab bar baru: kapsul kaca melayang dengan pil kaca di tab aktif, mengikuti desain Figma. Kolom cari dan chip filter di daftar chat dirapikan."
   ]
 }
