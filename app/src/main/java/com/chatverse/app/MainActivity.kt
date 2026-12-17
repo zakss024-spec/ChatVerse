@@ -884,11 +884,6 @@ private fun hasReadableWhiteText(background: Color): Boolean {
     return luminance <= 0.18f
 }
 
-private fun applyBackgroundColor(context: Context, color: Color) {
-    AppearanceState.background = color
-    context.getSharedPreferences("chatverse_theme", Context.MODE_PRIVATE)
-        .edit().putString("background_hex", accentColorHex(color)).apply()
-}
 internal object AccentThemeState {
     var accent by mutableStateOf(Color(0xFF22E5F0))
     val onAccent: Color
@@ -919,11 +914,6 @@ private fun accentColorHex(color: Color): String {
     return "#%02X%02X%02X".format(red, green, blue)
 }
 
-private fun applyAccentColor(context: Context, color: Color) {
-    AccentThemeState.accent = color
-    context.getSharedPreferences("chatverse_theme", Context.MODE_PRIVATE)
-        .edit().putString("accent_hex", accentColorHex(color)).apply()
-}
 
 class MainActivity : ComponentActivity() {
     override fun onStart() { super.onStart(); AppLock.onStart() }
@@ -980,6 +970,11 @@ class MainActivity : ComponentActivity() {
                 .putBoolean("neon_night_v090", true).apply()
         }
         ChatThemes.load(this)
+        if (!themePrefs.getBoolean("appearance_from_theme_v095", false)) {
+            // Accent and background are no longer separate settings; they follow the chat theme.
+            ChatThemes.apply(this, ChatThemes.current)
+            themePrefs.edit().putBoolean("appearance_from_theme_v095", true).apply()
+        }
         AppLock.load(this)
         StarStore.load(this)
         setContent {
@@ -4384,16 +4379,6 @@ private fun ProfileScreen(
         openSection = if (openSection == "mode") "" else "mode"
     }
     if (openSection == "mode") { Spacer(Modifier.height(8.dp)); AppearanceModeSection() }
-    Spacer(Modifier.height(8.dp))
-    SettingsRow(Icons.Rounded.Palette, Color(0xFF0E7C8A), "Warna aksen", "Warna tombol dan bubble chat") {
-        openSection = if (openSection == "accent") "" else "accent"
-    }
-    if (openSection == "accent") { Spacer(Modifier.height(8.dp)); AccentThemeSection() }
-    Spacer(Modifier.height(8.dp))
-    SettingsRow(Icons.Rounded.Image, Color(0xFFB01E6B), "Latar belakang", "Warna latar aplikasi") {
-        openSection = if (openSection == "background") "" else "background"
-    }
-    if (openSection == "background") { Spacer(Modifier.height(8.dp)); BackgroundThemeSection() }
     SettingsHeading("BANTUAN")
     Card(
         colors = CardDefaults.cardColors(containerColor = Panel),
@@ -4499,199 +4484,6 @@ private fun AppearanceModeSection() {
     }
 }
 
-@Composable
-private fun AccentThemeSection() {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    var customHex by remember { mutableStateOf(accentColorHex(Mint)) }
-    var feedback by remember { mutableStateOf("") }
-    val presets = listOf(
-        "Emerald" to Color(0xFF22E5F0),
-        "Neon" to Color(0xFF39FF14),
-        "Cyan" to Color(0xFF00D5FF),
-        "Ocean" to Color(0xFF168BFF),
-        "Purple" to Color(0xFF8B5CF6),
-        "Violet" to Color(0xFFA78BFA),
-        "Rose" to Color(0xFFFF5DA2),
-        "Red" to Color(0xFFFF5C5C),
-        "Orange" to Color(0xFFFF8A3D),
-        "Amber" to Color(0xFFFFC247),
-        "White" to Color(0xFFF5F5F5)
-    )
-
-    Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Panel).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        Text("Theme & appearance", color = Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-        Text("Pilih warna aksen. Perubahan langsung diterapkan dan disimpan di perangkat.", color = Muted, fontSize = 12.sp)
-        Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            presets.forEach { preset ->
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.clickable {
-                        applyAccentColor(context, preset.second)
-                        customHex = accentColorHex(preset.second)
-                        feedback = "Warna ${preset.first} diterapkan."
-                    }.padding(vertical = 4.dp)
-                ) {
-                    Box(
-                        Modifier.size(34.dp)
-                            .clip(CircleShape)
-                            .background(preset.second)
-                            .border(
-                                if (AccentThemeState.accent == preset.second) 2.dp else 1.dp,
-                                if (AccentThemeState.accent == preset.second) Color.White else Muted,
-                                CircleShape
-                            )
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Text(preset.first, color = Muted, fontSize = 10.sp)
-                }
-            }
-        }
-        OutlinedTextField(
-            value = customHex,
-            onValueChange = { customHex = it.take(7).uppercase() },
-            label = { Text("Custom color HEX") },
-            placeholder = { Text("#8B5CF6") },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-            colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
-                focusedTextColor = Ink,
-                unfocusedTextColor = Ink,
-                focusedBorderColor = Mint,
-                unfocusedBorderColor = Muted.copy(alpha = 0.55f),
-                focusedLabelColor = Mint,
-                unfocusedLabelColor = Muted,
-                cursorColor = Mint
-            )
-        )
-        Button(
-            onClick = {
-                val parsed = parseAccentColor(customHex)
-                if (parsed == null) {
-                    feedback = "Format warna tidak valid. Gunakan #RRGGBB."
-                } else {
-                    applyAccentColor(context, parsed)
-                    customHex = accentColorHex(parsed)
-                    feedback = "Custom color diterapkan."
-                }
-            },
-            modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.buttonColors(containerColor = Mint, contentColor = AccentThemeState.onAccent)
-        ) {
-            Text("Apply custom color", fontWeight = FontWeight.SemiBold)
-        }
-        Card(
-            colors = CardDefaults.cardColors(containerColor = CV.surface),
-            shape = RoundedCornerShape(16.dp)
-        ) {
-            Row(
-                Modifier.fillMaxWidth().padding(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Live preview", color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                    Box(
-                        Modifier.clip(RoundedCornerShape(14.dp)).background(AccentThemeState.accent).padding(horizontal = 12.dp, vertical = 8.dp)
-                    ) {
-                        Text("Chat bubble", color = AccentThemeState.onAccent, fontSize = 12.sp)
-                    }
-                }
-                Icon(Icons.Rounded.ChatBubbleOutline, contentDescription = null, tint = AccentThemeState.accent, modifier = Modifier.size(26.dp))
-            }
-        }
-        if (feedback.isNotBlank()) Text(feedback, color = Mint, fontSize = 11.sp)
-    }
-}
-
-@Composable
-private fun BackgroundThemeSection() {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    var customHex by remember { mutableStateOf(accentColorHex(AppearanceState.background)) }
-    var feedback by remember { mutableStateOf("") }
-    val presets = listOf(
-        "Pure Black" to Color(0xFF000000),
-        "Graphite" to Color(0xFF101214),
-        "Gray" to Color(0xFF30363B),
-        "Emerald" to Color(0xFF073B32),
-        "Navy" to Color(0xFF101B35),
-        "Purple" to Color(0xFF241638)
-    )
-    Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).glassPanel(RoundedCornerShape(20.dp)).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        Text("Background", color = Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-        Text("Pilih warna latar aplikasi. Tampilan memakai panel solid agar tetap jelas dan ringan.", color = Muted, fontSize = 12.sp)
-        Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            presets.forEach { preset ->
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.clickable {
-                        applyBackgroundColor(context, preset.second)
-                        customHex = accentColorHex(preset.second)
-                        feedback = "Background ${preset.first} diterapkan."
-                    }
-                ) {
-                    Box(
-                        Modifier.size(34.dp).clip(CircleShape).background(preset.second)
-                            .border(if (AppearanceState.background == preset.second) 2.dp else 1.dp, Ink.copy(alpha = 0.8f), CircleShape)
-                    )
-                    Text(preset.first, color = Muted, fontSize = 10.sp)
-                }
-            }
-        }
-        OutlinedTextField(
-            value = customHex,
-            onValueChange = { customHex = it.take(7).uppercase() },
-            label = { Text("Custom HEX") },
-            placeholder = { Text("#102030") },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth()
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            Button(
-                onClick = {
-                    val parsed = parseAccentColor(customHex)
-                    if (parsed == null) {
-                        feedback = "Gunakan format #RRGGBB."
-                    } else if (!hasReadableWhiteText(parsed)) {
-                        feedback = "Warna terlalu terang untuk teks putih. Pilih background yang lebih gelap agar tetap terbaca."
-                    } else {
-                        applyBackgroundColor(context, parsed)
-                        customHex = accentColorHex(parsed)
-                        feedback = "Background diterapkan."
-                    }
-                },
-                modifier = Modifier.weight(1f),
-                colors = ButtonDefaults.buttonColors(containerColor = Mint, contentColor = AccentThemeState.onAccent)
-            ) { Text("Apply") }
-            TextButton(onClick = {
-                applyBackgroundColor(context, Night)
-                customHex = accentColorHex(Night)
-                feedback = "Background default dipulihkan."
-            }) { Text("Reset", color = Ink) }
-        }
-        Box(
-            Modifier.fillMaxWidth().height(62.dp).clip(RoundedCornerShape(15.dp))
-                .background(AppearanceState.background).border(1.dp, Ink.copy(alpha = 0.45f), RoundedCornerShape(15.dp)),
-            contentAlignment = Alignment.Center
-        ) {
-            Box(Modifier.fillMaxWidth(0.72f).height(34.dp).glassPanel(RoundedCornerShape(13.dp)), contentAlignment = Alignment.Center) {
-                Text("ChatVerse • Tampilan standar", color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-            }
-        }
-        if (feedback.isNotBlank()) Text(feedback, color = Mint, fontSize = 11.sp)
-    }
-}
 
 @Composable
 private fun FeatureCard(title: String, subtitle: String) {
