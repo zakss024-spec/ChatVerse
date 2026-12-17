@@ -4,6 +4,7 @@ import com.chatverse.app.ui.nav.LiquidGlassNavBar
 import com.chatverse.app.ui.nav.NavDestination
 import com.chatverse.app.ui.nav.tabTransition
 import com.chatverse.app.ui.nav.GlassBackdrop
+import com.smarttoolfactory.bubble.bubble
 import com.chatverse.app.ui.nav.LiquidGlassBackground
 import com.chatverse.app.ui.nav.LocalGlassBackdrop
 import com.chatverse.app.ui.nav.glassSource
@@ -2000,13 +2001,24 @@ private fun DirectChatScreen(accessToken: String, conversationId: String, title:
                 horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start,
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                val directIsSticker = item.mediaPath.isNotBlank() && isStickerPath(item.mediaPath)
+                val directBubbleColor = if (directIsSticker) Color.Transparent else if (mine) ChatThemes.ownBubble else ChatThemes.peerBubble
+                // The tail on the last bubble of a run is drawn by Compose-Bubble (SmartToolFactory, Apache-2.0).
+                val tailState = com.smarttoolfactory.bubble.rememberBubbleState(
+                    cornerRadius = 18.dp,
+                    alignment = if (mine) com.smarttoolfactory.bubble.ArrowAlignment.RightBottom else com.smarttoolfactory.bubble.ArrowAlignment.LeftBottom,
+                    arrowShape = com.smarttoolfactory.bubble.ArrowShape.Curved,
+                    arrowWidth = 8.dp, arrowHeight = 12.dp, arrowOffsetY = (-1).dp
+                )
                 Column(
                     modifier = Modifier
                         .widthIn(max = 300.dp)
-                        .clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomStart = if (mine || !lastInGroupDirect) 18.dp else 4.dp, bottomEnd = if (!mine || !lastInGroupDirect) 18.dp else 4.dp))
-                        .background(
-                            if (item.mediaPath.isNotBlank() && isStickerPath(item.mediaPath)) Color.Transparent
-                            else if (mine) ChatThemes.ownBubble else ChatThemes.peerBubble
+                        .then(
+                            if (lastInGroupDirect && !directIsSticker) Modifier.bubble(tailState, directBubbleColor)
+                            else Modifier
+                                .padding(start = if (!mine && !directIsSticker) 8.dp else 0.dp, end = if (mine && !directIsSticker) 8.dp else 0.dp)
+                                .clip(RoundedCornerShape(18.dp))
+                                .background(directBubbleColor)
                         )
                         .pointerInput(item.id, item.isDeleted) {
                             if (item.isDeleted) return@pointerInput
