@@ -1,12 +1,15 @@
 {
-  "versionCode": 904,
-  "versionName": "0.9.4",
+  "versionCode": 905,
+  "versionName": "0.9.5",
   "minimumSupportedVersionCode": 1,
-  "downloadUrl": "https://github.com/zakss024-spec/ChatVerse/releases/download/v0.9.4/ChatVerse-v0.9.4.apk",
-  "sha256": "4938dd06047ca16bb6e210aefbe74099d812aea7d5c8ec45c69d798e4009a145",
+  "downloadUrl": "https://github.com/zakss024-spec/ChatVerse/releases/download/v0.9.5/ChatVerse-v0.9.5.apk",
+  "sha256": "2db2f9a970a63b0bdfafbd65bf5b81f17488e338b325fe632a49dffd0e3a3825",
   "releaseNotes": [
-    "Ukuran APK dikecilkan sekitar separuh: versi untuk emulator (x86) tidak lagi ikut dibungkus di APK rilis. HP Android biasa tidak terpengaruh.",
-    "Pesan hilang sendiri: ikon jam di header chat pribadi, pilih 24 jam, 7 hari, atau 90 hari. Pesan yang lebih lama dihapus otomatis.",
-    "Tab bar baru: kapsul kaca melayang dengan pil kaca di tab aktif, mengikuti desain Figma. Kolom cari dan chip filter di daftar chat dirapikan."
+    "Liquid glass dibuat ulang memakai library open source Kyant0 AndroidLiquidGlass: tab bar bisa digeser, gelembung kaca membiaskan isi di bawahnya.",
+    "Header chat dan kolom pesan memakai kaca; pesan beruntun dikelompokkan ala WhatsApp iOS.",
+    "Pinggiran pelangi di tepi kaca dihapus; tepi kaca sekarang bersih dengan kilau putih tipis.",
+    "Pengaturan bergaya iOS: baris yang berurutan menyatu dalam satu kelompok dengan garis pemisah tipis.",
+    "Kontak baru ala WhatsApp: tambah lewat nomor ID, beri nama, lalu mulai chat. Pencarian di daftar chat hanya menampilkan kontak yang sudah tersimpan.",
+    "Gelembung tab bar lebih realistis: membiaskan isi di bawahnya saat diam, makin tebal dan bercahaya saat ditekan."
   ]
 }
