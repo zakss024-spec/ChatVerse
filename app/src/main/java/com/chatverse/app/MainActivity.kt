@@ -4362,19 +4362,20 @@ private fun ProfileScreen(
         runCatching { profileContext.startActivity(intent) }
     }
     SettingsHeading("KEAMANAN")
-    SettingsRow(Icons.Rounded.Lock, Color(0xFF0E7C8A), "Tautkan email", "Login baru harus kamu setujui") {
+    SettingsRow(Icons.Rounded.Lock, Color(0xFF0E7C8A), "Tautkan email", "Login baru harus kamu setujui", pos = RowPos.Top) {
         showEmailLink = true
     }
     if (showEmailLink) EmailLinkDialog(accessToken) { showEmailLink = false }
     var showStarred by remember { mutableStateOf(false) }
-    SettingsRow(Icons.Rounded.Star, Color(0xFFE0A100), "Pesan berbintang", if (StarStore.items.isEmpty()) "Belum ada" else "${StarStore.items.size} pesan") {
+    SettingsRow(Icons.Rounded.Star, Color(0xFFE0A100), "Pesan berbintang", if (StarStore.items.isEmpty()) "Belum ada" else "${StarStore.items.size} pesan", pos = if (AppLock.supported(profileContext)) RowPos.Middle else RowPos.Bottom) {
         showStarred = true
     }
     if (showStarred) StarredDialog { showStarred = false }
     if (AppLock.supported(profileContext)) {
         SettingsRow(
             Icons.Rounded.Fingerprint, Color(0xFF5B6EE1), "Kunci aplikasi",
-            if (AppLock.enabled) "Aktif · minta sidik jari atau PIN saat dibuka" else "Minta sidik jari atau PIN HP saat membuka"
+            if (AppLock.enabled) "Aktif · minta sidik jari atau PIN saat dibuka" else "Minta sidik jari atau PIN HP saat membuka",
+            pos = RowPos.Bottom
         ) {
             AppLock.authenticate(profileContext, if (AppLock.enabled) "Matikan kunci aplikasi" else "Aktifkan kunci aplikasi") {
                 AppLock.setEnabled(profileContext, !AppLock.enabled)
@@ -4382,12 +4383,11 @@ private fun ProfileScreen(
         }
     }
     SettingsHeading("TAMPILAN")
-    SettingsRow(Icons.Rounded.Palette, Color(0xFFB01E6B), "Tema chat", ChatThemes.current.name + " · warna dan wallpaper") {
+    SettingsRow(Icons.Rounded.Palette, Color(0xFFB01E6B), "Tema chat", ChatThemes.current.name + " · warna dan wallpaper", pos = RowPos.Top) {
         showChatThemes = true
     }
     if (showChatThemes) ChatThemeDialog { showChatThemes = false }
-    Spacer(Modifier.height(8.dp))
-    SettingsRow(Icons.Rounded.AutoAwesome, Color(0xFFB01E6B), "Mode tampilan", if (LiquidGlassState.enabled) "Liquid Glass" else "Standar") {
+    SettingsRow(Icons.Rounded.AutoAwesome, Color(0xFFB01E6B), "Mode tampilan", if (LiquidGlassState.enabled) "Liquid Glass" else "Standar", pos = RowPos.Bottom) {
         openSection = if (openSection == "mode") "" else "mode"
     }
     if (openSection == "mode") { Spacer(Modifier.height(8.dp)); AppearanceModeSection() }
@@ -4438,30 +4438,50 @@ private fun ProfileScreen(
     }
 }
 
+internal enum class RowPos { Only, Top, Middle, Bottom }
+
+/** Baris pengaturan bergaya iOS: baris yang berurutan menyatu jadi satu kelompok bersudut bulat dengan garis tipis di antaranya. */
 @Composable
 private fun SettingsRow(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     tint: Color,
     title: String,
     subtitle: String,
+    pos: RowPos = RowPos.Only,
     onClick: () -> Unit
 ) {
     val q = SettingsSearch.query.trim()
     if (q.isNotBlank() && !title.contains(q, ignoreCase = true) && !subtitle.contains(q, ignoreCase = true)) return
+    val r = 14.dp
+    val shape = when (pos) {
+        RowPos.Only -> RoundedCornerShape(r)
+        RowPos.Top -> RoundedCornerShape(topStart = r, topEnd = r)
+        RowPos.Middle -> RoundedCornerShape(0.dp)
+        RowPos.Bottom -> RoundedCornerShape(bottomStart = r, bottomEnd = r)
+    }
+    val line = Ink.copy(alpha = 0.10f)
+    val divide = pos == RowPos.Top || pos == RowPos.Middle
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Ink.copy(alpha = 0.07f))
-            .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 12.dp),
+        Modifier.fillMaxWidth().clip(shape).background(Ink.copy(alpha = 0.07f))
+            .clickable(onClick = onClick)
+            .drawBehind {
+                if (divide) {
+                    val inset = 58.dp.toPx()
+                    drawLine(line, androidx.compose.ui.geometry.Offset(inset, size.height - 0.5f), androidx.compose.ui.geometry.Offset(size.width, size.height - 0.5f), strokeWidth = 1f)
+                }
+            }
+            .padding(horizontal = 14.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(Modifier.size(32.dp).clip(RoundedCornerShape(8.dp)).background(tint), contentAlignment = Alignment.Center) {
-            Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(19.dp))
+        Box(Modifier.size(30.dp).clip(RoundedCornerShape(7.dp)).background(tint), contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
         }
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(title, color = Ink, fontSize = 16.sp)
-            Text(subtitle, color = Color(0xFF8A94AD), fontSize = 13.sp)
+            Text(subtitle, color = Color(0xFF8A94AD), fontSize = 12.5.sp, maxLines = 2)
         }
-        Icon(Icons.Rounded.ChevronLeft, contentDescription = null, tint = Color(0xFF8A94AD),
+        Icon(Icons.Rounded.ChevronLeft, contentDescription = null, tint = Color(0xFF5E6880),
             modifier = Modifier.size(20.dp).graphicsLayer(rotationZ = 180f))
     }
 }

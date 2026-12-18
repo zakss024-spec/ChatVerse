@@ -112,7 +112,7 @@ fun Modifier.glassSurface(
     highlight: Float = 1f,
     /** 0 = flat, 1 = strong edge refraction. */
     lens: Float = 0f,
-    /** >0 adds rainbow fringes at the lens rim (Android 13+). */
+    /** Tidak dipakai lagi: tepi kaca tidak diberi pinggiran pelangi. */
     dispersion: Float = 0f,
     rainbow: Float = 0f,
     opaqueFallback: Boolean = true
@@ -133,7 +133,7 @@ fun Modifier.glassSurface(
             if (blurRadius.toPx() > 0f) blur(blurRadius.toPx())
             if (lensOk && lens > 0f) {
                 val h = (size.minDimension / 2f * lens.coerceAtMost(1f)).coerceAtMost(24.dp.toPx())
-                backdropLens(h, h, chromaticAberration = dispersion > 0f)
+                backdropLens(h, h, chromaticAberration = false)
             }
         },
         highlight = if (highlight > 0f) ({ Highlight.Default.copy(alpha = highlight.coerceIn(0f, 1f)) }) else null,
