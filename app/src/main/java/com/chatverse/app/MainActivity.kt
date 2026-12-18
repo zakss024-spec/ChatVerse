@@ -1238,7 +1238,8 @@ private fun ChatsHubScreen(
 ) {
     var query by remember { mutableStateOf("") }
     var results by remember { mutableStateOf(listOf<SearchProfile>()) }
-    var status by remember { mutableStateOf("Cari nomor ID (contoh 62001) atau nama kontak untuk memulai chat.") }
+    var status by remember { mutableStateOf("Cari nama kontak yang sudah kamu simpan.") }
+    var showNewContact by remember { mutableStateOf(false) }
     var searching by remember { mutableStateOf(false) }
     var activeId by remember { mutableStateOf("") }
     var activeTitle by remember { mutableStateOf("") }
@@ -1366,6 +1367,18 @@ private fun ChatsHubScreen(
         return
     }
 
+    if (showNewContact) {
+        NewContactDialog(accessToken, onClose = { showNewContact = false }) { p ->
+            showNewContact = false
+            scope.launch {
+                try {
+                    val response = supabaseCall("/rest/v1/rpc/open_direct_conversation", accessToken, "POST", JSONObject().put("p_other_user", p.id))
+                    if (response.first in 200..299) { activeId = response.second.trim().trim('"'); activeTitle = p.contactName }
+                    else status = "Tidak dapat membuka chat. Pastikan pengguna tidak memblokirmu."
+                } catch (_: Exception) { status = "Gagal membuka chat. Periksa koneksi." }
+            }
+        }
+    }
     if (showMessageSearch) {
         MessageSearchDialog(
             accessToken,
@@ -1392,17 +1405,31 @@ private fun ChatsHubScreen(
         return
     }
 
-    fun runSearch() {
-        if (query.length < 2 || searching) return
+    LaunchedEffect(query) {
+        if (query.isBlank()) { results = emptyList(); return@LaunchedEffect }
+        kotlinx.coroutines.delay(250)
         searching = true
-        status = "Mencari pengguna..."
+        try {
+            if (meId.isBlank()) meId = CallApi.myId(accessToken).orEmpty()
+            val found = ContactApi.search(accessToken, meId, query).map { SearchProfile(it.id, it.number.toString(), it.contactName) }
+            results = found
+            status = if (found.isEmpty()) "Tidak ada kontak tersimpan yang cocok. Tambahkan lewat Kontak baru." else "Pilih kontak untuk membuka chat."
+        } catch (_: Exception) {
+            status = "Tidak dapat mencari kontak. Periksa internet."
+        } finally { searching = false }
+    }
+
+    fun runSearch() {
+        if (query.isBlank() || searching) return
+        searching = true
+        status = "Mencari kontak..."
         scope.launch {
             try {
                 if (meId.isBlank()) meId = CallApi.myId(accessToken).orEmpty()
                 val found = ContactApi.search(accessToken, meId, query).map { SearchProfile(it.id, it.number.toString(), it.contactName) }
                 results = found
-                status = if (found.isEmpty()) "Tidak ditemukan. Cari dengan nomor ID lengkap (contoh 62001) atau nama kontak yang sudah disimpan."
-                else "Pilih pengguna untuk membuka chat."
+                status = if (found.isEmpty()) "Tidak ada kontak tersimpan yang cocok. Tambahkan lewat Kontak baru."
+                else "Pilih kontak untuk membuka chat."
             } catch (_: Exception) {
                 status = "Tidak dapat mencari pengguna. Periksa internet."
             } finally {
@@ -1437,16 +1464,16 @@ private fun ChatsHubScreen(
                 Spacer(Modifier.width(8.dp))
                 androidx.compose.foundation.text.BasicTextField(
                     value = query,
-                    onValueChange = { query = AuthValidation.normalizeUsername(it) },
+                    onValueChange = { query = it.take(40) },
                     modifier = Modifier.weight(1f),
                     singleLine = true,
                     textStyle = androidx.compose.ui.text.TextStyle(color = Ink, fontSize = 16.sp),
                     cursorBrush = androidx.compose.ui.graphics.SolidColor(Mint),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Search),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(onSearch = { runSearch() }),
                     decorationBox = { inner ->
                         Box(contentAlignment = Alignment.CenterStart) {
-                            if (query.isEmpty()) Text("Cari username", color = Color(0xFF8A94AD), fontSize = 16.sp)
+                            if (query.isEmpty()) Text("Cari kontak tersimpan", color = Color(0xFF8A94AD), fontSize = 16.sp)
                             inner()
                         }
                     }
@@ -1464,7 +1491,7 @@ private fun ChatsHubScreen(
                 }
             }
         }
-        if (results.isNotEmpty() || status.startsWith("Pengguna tidak") || status.startsWith("Pencarian gagal") || status.startsWith("Tidak dapat")) {
+        if (results.isNotEmpty() || status.startsWith("Tidak ada kontak") || status.startsWith("Pengguna tidak") || status.startsWith("Pencarian gagal") || status.startsWith("Tidak dapat")) {
             item { Text(status, color = Muted, fontSize = 12.sp, modifier = Modifier.padding(start = 4.dp, top = 8.dp)) }
         }
         item {
@@ -1477,6 +1504,7 @@ private fun ChatsHubScreen(
                     Triple("Semua", chatFilter == "all") { chatFilter = "all" },
                     Triple(if (totalUnread > 0) "Belum dibaca $totalUnread" else "Belum dibaca", chatFilter == "unread") { chatFilter = "unread" },
                     Triple("Cari pesan", false) { showMessageSearch = true },
+                    Triple("+ Kontak baru", false) { showNewContact = true },
                     Triple("Grup ›", false) { showGroups = true }
                 ).forEach { (label, selected, action) ->
                     Box(
@@ -1491,6 +1519,7 @@ private fun ChatsHubScreen(
             }
         }
         val directChats = inbox.filterNot { it.type == "global" || it.type == "group" }
+            .filter { query.isBlank() || it.peerName.contains(query, ignoreCase = true) }
             .filter { chatFilter != "unread" || ((unread[it.id] ?: 0) > 0 && it.id != activeId) }
             .sortedByDescending { it.id in pinned }
         items(if (results.isNotEmpty()) emptyList() else directChats, key = { it.id }) { item ->
@@ -2489,7 +2518,7 @@ private fun GroupsScreen(accessToken: String) {
     Spacer(Modifier.height(12.dp))
     Text("Create a group", color = Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
     OutlinedTextField(value = title, onValueChange = { title = it.take(60) }, label = { Text("Nama grup") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-    OutlinedTextField(value = query, onValueChange = { query = AuthValidation.normalizeUsername(it) },
+    OutlinedTextField(value = query, onValueChange = { query = it.take(40) },
         label = { Text("Cari username teman") }, singleLine = true, modifier = Modifier.fillMaxWidth())
     val groupSearchInteraction = remember { MutableInteractionSource() }
     val groupSearchPressed by groupSearchInteraction.collectIsPressedAsState()
@@ -2505,7 +2534,7 @@ private fun GroupsScreen(accessToken: String) {
                 val me = CallApi.myId(accessToken).orEmpty()
                 val found = ContactApi.search(accessToken, me, query).map { SearchProfile(it.id, it.number.toString(), it.contactName) }
                 results = found
-                status = if (found.isEmpty()) "Tidak ditemukan. Pakai nomor ID lengkap atau nama kontak." else "Ketuk nama untuk memilih anggota."
+                status = if (found.isEmpty()) "Tidak ada kontak tersimpan yang cocok. Simpan dulu lewat Kontak baru." else "Ketuk nama untuk memilih anggota."
             } catch (_: Exception) { status = "Tidak dapat mencari pengguna." }
             finally { busy = false }
         }
@@ -2805,7 +2834,7 @@ private fun GroupChatScreen(accessToken: String, conversationId: String, title: 
                     Text("Tambah anggota", color = Mint, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
                     OutlinedTextField(value = memberSearch, onValueChange = {
                         memberSearch = it.take(40)
-                    }, label = { Text("Nomor ID atau nama kontak") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    }, label = { Text("Nama kontak") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     Button(onClick = {
                         scope.launch {
                             try {
@@ -2813,7 +2842,7 @@ private fun GroupChatScreen(accessToken: String, conversationId: String, title: 
                                     .filter { p -> members.none { it.first == p.id } && p.id != myUserId }
                                     .map { SearchProfile(it.id, it.number.toString(), it.contactName) }
                                 memberSearchResults = found
-                                status = if (found.isEmpty()) "Tidak ada pengguna baru yang cocok. Pakai nomor ID lengkap atau nama kontak." else "Pilih pengguna untuk ditambahkan."
+                                status = if (found.isEmpty()) "Tidak ada kontak tersimpan yang cocok. Simpan dulu lewat Kontak baru." else "Pilih pengguna untuk ditambahkan."
                             } catch (_: Exception) { status = "Tidak dapat mencari pengguna." }
                         }
                     }, enabled = memberSearch.length >= 2, modifier = Modifier.fillMaxWidth()) { Text("Cari pengguna") }
@@ -3546,8 +3575,8 @@ private fun UpdatesScreen(accessToken:String) {
             Icon(if (friendsOpen) Icons.Rounded.KeyboardArrowDown else Icons.Rounded.ChevronRight, contentDescription = null, tint = Color(0xFF8A94AD))
         }
         if (friendsOpen) {
-        OutlinedTextField(value=friendQuery,onValueChange={friendQuery=it.take(40)},label={Text("Nomor ID atau nama kontak")},singleLine=true,modifier=Modifier.fillMaxWidth())
-        Button(enabled=friendQuery.length>=2&&!busy,modifier=Modifier.fillMaxWidth(),onClick={scope.launch{busy=true;try{val found=ContactApi.search(accessToken,myId,friendQuery);friendResults=found.map{Triple(it.id,it.number.toString(),it.contactName)};status=if(friendResults.isEmpty())"Tidak ditemukan. Pakai nomor ID lengkap atau nama kontak." else "Pilih akun untuk menambahkan."}finally{busy=false}}}){Text("Cari teman")}
+        OutlinedTextField(value=friendQuery,onValueChange={friendQuery=it.take(40)},label={Text("Nama kontak")},singleLine=true,modifier=Modifier.fillMaxWidth())
+        Button(enabled=friendQuery.length>=2&&!busy,modifier=Modifier.fillMaxWidth(),onClick={scope.launch{busy=true;try{val found=ContactApi.search(accessToken,myId,friendQuery);friendResults=found.map{Triple(it.id,it.number.toString(),it.contactName)};status=if(friendResults.isEmpty())"Tidak ada kontak tersimpan yang cocok. Simpan dulu lewat Kontak baru." else "Pilih akun untuk menambahkan."}finally{busy=false}}}){Text("Cari teman")}
         friendResults.forEach{f->Row(verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text(f.third.ifBlank{f.second},color=Color.White,fontSize=12.sp);Text(idLabel(f.second),color=Muted,fontSize=10.sp)};TextButton(enabled=!busy&&closeFriends.none{it.first==f.first},onClick={scope.launch{busy=true;try{val r=supabaseCall("/rest/v1/story_close_friends",accessToken,"POST",JSONObject().put("owner_id",myId).put("friend_id",f.first));if(r.first in 200..299){closeFriends=closeFriends+(f.first to f.second);friendResults=friendResults.filterNot{it.first==f.first}}else status="Gagal menambahkan (${r.first})."}finally{busy=false}}}){Text("Tambah",color=Mint)}}}
         closeFriends.forEach{friend->Row(verticalAlignment=Alignment.CenterVertically){Text(friend.second.ifBlank{friend.first.take(8)},color=Color.White,modifier=Modifier.weight(1f));TextButton(enabled=!busy,onClick={scope.launch{busy=true;try{val r=supabaseCall("/rest/v1/story_close_friends?owner_id=eq.$myId&friend_id=eq.${friend.first}",accessToken,"DELETE");if(r.first in 200..299)closeFriends=closeFriends.filterNot{it.first==friend.first}else status="Gagal menghapus (${r.first})."}finally{busy=false}}}){Text("Hapus",color=Color(0xFFFF9A9A))}}}
         val others = stories.filter { it.userId != myId }.groupBy { it.userId }.entries.sortedWith(

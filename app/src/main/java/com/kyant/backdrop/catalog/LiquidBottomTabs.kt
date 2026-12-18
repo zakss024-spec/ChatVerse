@@ -26,6 +26,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
@@ -172,6 +173,8 @@ fun LiquidBottomTabs(
                         blur(8f.dp.toPx())
                         lens(24f.dp.toPx(), 24f.dp.toPx())
                     },
+                    highlight = { Highlight.Default.copy(alpha = 0.75f) },
+                    shadow = { Shadow(alpha = 0.35f) },
                     layerBlock = {
                         val progress = dampedDragAnimation.pressProgress
                         val scale = lerp(1f, 1f + 16f.dp.toPx() / size.width, progress)
@@ -243,26 +246,29 @@ fun LiquidBottomTabs(
                     backdrop = rememberCombinedBackdrop(backdrop, tabsBackdrop),
                     shape = { Capsule() },
                     effects = {
+                        // Gelembung kaca: diam sudah membiaskan sedikit, saat ditekan makin tebal dan membesar.
                         val progress = dampedDragAnimation.pressProgress
+                        val soft = 0.6f.dp.toPx() * (1f - progress)
+                        if (soft > 0.05f) blur(soft)
                         lens(
-                            10f.dp.toPx() * progress,
-                            14f.dp.toPx() * progress,
+                            (6f + 8f * progress).dp.toPx(),
+                            (10f + 10f * progress).dp.toPx(),
                             chromaticAberration = false
                         )
                     },
                     highlight = {
                         val progress = dampedDragAnimation.pressProgress
-                        Highlight.Default.copy(alpha = progress)
+                        Highlight.Default.copy(width = (0.8f + 0.4f * progress).dp, alpha = 0.6f + 0.4f * progress)
                     },
                     shadow = {
                         val progress = dampedDragAnimation.pressProgress
-                        Shadow(alpha = progress)
+                        Shadow(alpha = 0.22f + 0.78f * progress)
                     },
                     innerShadow = {
                         val progress = dampedDragAnimation.pressProgress
                         InnerShadow(
-                            radius = 8f.dp * progress,
-                            alpha = progress
+                            radius = (4f + 6f * progress).dp,
+                            alpha = 0.4f + 0.6f * progress
                         )
                     },
                     layerBlock = {
@@ -275,11 +281,18 @@ fun LiquidBottomTabs(
                     onDrawSurface = {
                         val progress = dampedDragAnimation.pressProgress
                         drawRect(
-                            if (isLightTheme) Color.Black.copy(0.1f)
-                            else Color.White.copy(0.1f),
-                            alpha = 1f - progress
+                            if (isLightTheme) Color.Black.copy(0.07f)
+                            else Color.White.copy(0.08f),
+                            alpha = 1f - progress * 0.8f
                         )
-                        drawRect(Color.Black.copy(alpha = 0.03f * progress))
+                        // kilau lembut di bagian atas supaya terasa seperti kaca tebal
+                        drawRect(
+                            Brush.verticalGradient(
+                                listOf(Color.White.copy(alpha = 0.16f), Color.Transparent),
+                                endY = size.height * 0.55f
+                            ),
+                            alpha = 0.6f + 0.4f * progress
+                        )
                     }
                 )
                 .height(56f.dp)
