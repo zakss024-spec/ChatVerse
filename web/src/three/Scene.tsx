@@ -64,7 +64,7 @@ function Phone() {
   const lightL = useRef<THREE.SpotLight>(null!);
   const lightR = useRef<THREE.SpotLight>(null!);
   const glow = useRef<THREE.PointLight>(null!);
-  const { camera, size } = useThree();
+  const { camera, size, gl } = useThree();
   const screen = useScreenTexture();
   const screenGeo = useMemo(() => {
     const g = new THREE.ShapeGeometry(roundedShape(PW, PH, 0.085), 24);
@@ -87,10 +87,21 @@ function Phone() {
     const mobile = size.width < 820;
     store.mobile = mobile;
     let targetScale = store.mode === "off" ? 0 : 1;
-    const baseY = store.mode === "stage" ? [-0.35, 0.3, -0.2, 0.25, -0.3][store.screen] : -0.5;
-    const tx = store.mode === "stage" ? (mobile ? 0 : 1.05) : mobile ? 0 : 1.3;
-    const ty = mobile ? (store.mode === "stage" ? 0.72 : 0.85) : 0;
-    const sc = (mobile ? (store.mode === "stage" ? 0.66 : 0.64) : (store.mode === "stage" ? 1.12 : 1.22)) * targetScale;
+    const posed = store.mode === "stage" || store.mode === "dock";
+    const baseY = posed ? [-0.35, 0.3, -0.2, 0.25, -0.3][store.screen] : -0.5;
+    let tx = store.mode === "stage" ? (mobile ? 0 : 1.05) : mobile ? 0 : 1.3;
+    let ty = mobile ? (store.mode === "stage" ? 0.72 : 0.85) : 0;
+    let sc = (mobile ? (store.mode === "stage" ? 0.66 : 0.64) : (store.mode === "stage" ? 1.12 : 1.22)) * targetScale;
+    if (store.mode === "dock") {
+      const slot = document.querySelector(".dock-slot");
+      if (slot) {
+        const r = slot.getBoundingClientRect(), cr = gl.domElement.getBoundingClientRect();
+        const upp = (2 * Math.tan((16 * Math.PI) / 180) * 6.2) / size.height;
+        tx = (r.left + r.width / 2 - cr.left - size.width / 2) * upp;
+        ty = -(r.top + r.height / 2 - cr.top - size.height / 2) * upp;
+        sc = Math.min(1.3, (r.height * 0.9 * upp) / BODY_H, (r.width * 0.95 * upp) / BODY_W);
+      } else sc = 0;
+    }
     s.px += (tx - s.px) * Math.min(1, dt * 4);
     s.py += (ty - s.py) * Math.min(1, dt * 4);
     s.scale += (sc - s.scale) * Math.min(1, dt * 5);
@@ -128,7 +139,7 @@ function Phone() {
     for (const hs of HOTSPOTS) {
       const el = hotspotEls.get(hs.id);
       if (!el) continue;
-      const active = store.mode === "stage" && hs.screen === store.screen && g.visible;
+      const active = posed && hs.screen === store.screen && g.visible;
       if (!active) { el.style.opacity = "0"; el.style.pointerEvents = "none"; continue; }
       tmp.set((hs.at[0] - 0.5) * PW, (0.5 - hs.at[1]) * PH, 0.075);
       inner.current.localToWorld(tmp);
@@ -197,7 +208,7 @@ export default function Scene() {
       dpr={[1, 1.75]}
       camera={{ position: [0, 0, 6.2], fov: 32 }}
       gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
-      style={{ position: "fixed", inset: 0, pointerEvents: "none", zIndex: 1 }}
+      style={{ position: "fixed", top: 0, bottom: 0, right: 0, left: "var(--sbw)", width: "auto", height: "auto", pointerEvents: "none", zIndex: 1 }}
     >
       <ambientLight intensity={0.25} />
       <Environment resolution={256} frames={1}>

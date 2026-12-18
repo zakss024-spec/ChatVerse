@@ -61,21 +61,21 @@ export default function Hero() {
   }, []);
 
   return (
-    <header className="hero" ref={ref} id="atas">
+    <header className="hero" ref={ref} id="atas" data-toc="Awal">
       <div className="beams" aria-hidden><i /><i /></div>
       <div className="hero-copy">
         <p className="mono rise">// aplikasi chat untuk android</p>
         <h1 aria-label="ChatVerse">
           {WORD.map((ch, i) => <span className="mask" key={i} aria-hidden><span className="ch">{ch}</span></span>)}
         </h1>
-        <p className="lead rise">Chat yang dikerjakan serius: pesan, status bermusik, panggilan video, dan siaran langsung dalam satu aplikasi. Daftar cukup dengan username, tanpa nomor HP.</p>
+        <p className="lead rise">Aplikasi chat untuk Android. Daftar pakai username dan password, tanpa nomor HP. Ada chat pribadi dan grup, status dengan musik, panggilan video, dan siaran langsung.</p>
         <div className="rise hero-clock">
           <p className="mono">Rilis 20 Desember 2026, 09.00 WIB</p>
           <Countdown />
         </div>
         <div className="rise hero-actions">
           <DownloadButton />
-          <button className="link" onClick={() => scrollToEl("#bedah")}>Bedah aplikasinya ↓</button>
+          <button className="link" onClick={() => scrollToEl("#bedah")}>Lihat isi aplikasi ↓</button>
         </div>
       </div>
       <DragZone className="hero-drag" hint="geser HP-nya" />

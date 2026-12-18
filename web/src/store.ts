@@ -2,7 +2,7 @@
 export const store = {
   screen: 0,           // layar yang tampil di HP
   focus: null as string | null, // id hotspot yang dipilih
-  mode: "hero" as "hero" | "stage" | "off",
+  mode: "hero" as "hero" | "stage" | "dock" | "off",
   stageProgress: 0,
   dragY: 0,            // rotasi tambahan dari geseran (rad)
   dragX: 0,

@@ -121,3 +121,45 @@ export const FAQ: { q: string; a: string }[] = [
   { q: "Apakah pesan hilang sendiri menghapus di semua perangkat?", a: "Pesan dihapus dari server, jadi hilang untuk kedua pihak. Fitur ini bawaannya mati, hanya ada di chat pribadi, dan tidak bisa dipulihkan setelah terhapus." },
   { q: "Pesan terjadwal bisa untuk foto atau grup?", a: "Belum. Saat ini hanya pesan teks di chat pribadi." },
 ];
+
+export type PageKey = "beranda" | "fitur" | "keamanan" | "kaca" | "panduan" | "catatan" | "bantuan" | "unduh" | "tentang";
+export const PAGES: { key: PageKey; path: string; label: string; line: string; group: string; icon: string; dock?: boolean }[] = [
+  { key: "beranda", path: "/", label: "Beranda", line: "HP 3D dan ringkasan", group: "Jelajah", icon: "M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10" },
+  { key: "fitur", path: "/fitur", label: "Fitur", line: "18 fitur, bisa dicari", group: "Jelajah", icon: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z", dock: true },
+  { key: "keamanan", path: "/keamanan", label: "Keamanan", line: "Akun, kunci, pesan hilang", group: "Jelajah", icon: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z", dock: true },
+  { key: "kaca", path: "/kaca", label: "Lab kaca", line: "Lensa kaca yang bisa diatur", group: "Jelajah", icon: "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM8 12a4 4 0 0 1 4-4" },
+  { key: "panduan", path: "/panduan", label: "Panduan", line: "Cara pasang dan cara pakai", group: "Pelajari", icon: "M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 21V5M9 7h6", dock: true },
+  { key: "catatan", path: "/catatan", label: "Catatan rilis", line: "Dari 0.5 sampai 0.9.4", group: "Pelajari", icon: "M5 6h14M5 12h14M5 18h9" },
+  { key: "bantuan", path: "/bantuan", label: "Bantuan", line: "Tanya jawab yang bisa dicari", group: "Pelajari", icon: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 1-1 1.7M12 17h.01" },
+  { key: "unduh", path: "/unduh", label: "Unduh", line: "Hitung mundur, cek perangkat", group: "Ikut serta", icon: "M12 3v12M7 10l5 5 5-5M5 21h14" },
+  { key: "tentang", path: "/tentang", label: "Tentang", line: "Bahan dan kredit", group: "Ikut serta", icon: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 11v6M12 7h.01" },
+];
+
+export const CATS = ["Akun", "Pesan", "Status", "Panggilan", "Keamanan", "Tampilan", "Aplikasi"] as const;
+/** kategori, layar HP yang ditunjukkan, dan titik penjelasan untuk tiap fitur */
+export const FEATURE_META: Record<string, { c: (typeof CATS)[number]; screen: number; hs?: string }> = {
+  "01": { c: "Akun", screen: 3, hs: "id" }, "02": { c: "Pesan", screen: 1 }, "03": { c: "Pesan", screen: 1, hs: "centang" },
+  "04": { c: "Pesan", screen: 1, hs: "ketik" }, "05": { c: "Tampilan", screen: 0, hs: "kaca" }, "06": { c: "Status", screen: 2, hs: "musik" },
+  "07": { c: "Panggilan", screen: 1 }, "08": { c: "Status", screen: 2 }, "09": { c: "Keamanan", screen: 4, hs: "sidik" },
+  "10": { c: "Pesan", screen: 1, hs: "ketik" }, "11": { c: "Pesan", screen: 1 }, "12": { c: "Pesan", screen: 0, hs: "cari" },
+  "13": { c: "Keamanan", screen: 1, hs: "timer" }, "14": { c: "Tampilan", screen: 0 }, "15": { c: "Akun", screen: 3, hs: "cincin" },
+  "16": { c: "Akun", screen: 0 }, "17": { c: "Aplikasi", screen: 0 }, "18": { c: "Aplikasi", screen: 0 },
+};
+
+const FAQ_CATS = ["Akun", "Pemasangan", "Pemasangan", "Perangkat", "Pemasangan", "Perangkat", "Keamanan", "Pesan"];
+export const FAQ_ALL: { q: string; a: string; c: string }[] = [
+  ...FAQ.map((f, i) => ({ ...f, c: FAQ_CATS[i] })),
+  { c: "Perangkat", q: "Android versi berapa yang didukung?", a: "Android 8.0 ke atas. Kunci aplikasi butuh Android 10, blur kaca butuh Android 12, dan pembiasan penuh butuh Android 13." },
+  { c: "Pemasangan", q: "Berapa ukuran APK-nya?", a: "Sekitar 76 MB sejak 0.9.4. Sebelumnya sekitar 144 MB karena versi emulator ikut dibungkus." },
+  { c: "Pesan", q: "Pesan terjadwal bisa dibatalkan?", a: "Bisa. Selama pesannya masih menunggu waktu kirim, kamu dapat membatalkannya." },
+  { c: "Keamanan", q: "Apakah ChatVerse memakai enkripsi ujung ke ujung?", a: "Situs ini tidak mengklaim itu. Pesan disimpan di server agar bisa tersinkron dan agar fitur pesan hilang sendiri bisa menghapusnya. Jangan kirim sesuatu yang tidak boleh sampai ke server mana pun." },
+  { c: "Akun", q: "Bagaimana teman menemukanku?", a: "Lewat ID akun yang tampil di profilmu. ID bisa disalin dari layar profil." },
+  { c: "Keamanan", q: "Kunci aplikasi memakai apa?", a: "Sidik jari atau PIN perangkat. Butuh Android 10 ke atas, dan ada masa tenggang sekitar 20 detik supaya tidak terkunci saat kamu hanya berpindah aplikasi sebentar." },
+  { c: "Panggilan", q: "Apa saja efek panggilan video?", a: "Kaburkan latar belakang, ganti dengan warna polos, atau ganti dengan fotomu. Tombolnya bernama Efek, di layar panggilan." },
+  { c: "Status", q: "Berapa lama musik di status?", a: "Potongannya 15 detik, dan kamu menentukan sendiri bagian lagunya. Penonton mendengarnya berulang selama status diputar." },
+];
+
+export const MILESTONES = [
+  { v: "0.5", t: "Tata letak ala WhatsApp iOS, stiker, voice note" }, { v: "0.7", t: "Panggilan berefek dan siaran langsung" },
+  { v: "0.8", t: "Pengumuman dari admin" }, { v: "0.9", t: "Neon Night, tema chat, profil layar penuh" },
+];

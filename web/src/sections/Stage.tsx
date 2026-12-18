@@ -19,10 +19,10 @@ export default function Stage({ screen, focus, setFocus }: { screen: number; foc
   };
 
   return (
-    <section className="stage-track" id="bedah" ref={track} aria-label="Bedah aplikasi">
+    <section className="stage-track" id="bedah" data-toc="Isi aplikasi" ref={track} aria-label="Isi aplikasi">
       <div className="stage">
         <div className="stage-copy">
-          <p className="mono">// bedah aplikasi · {step.n}/05</p>
+          <p className="mono">// isi aplikasi · {step.n}/05</p>
           <AnimatePresence mode="wait">
             <motion.div key={screen} initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.28 }}>
               <h2>{step.title}</h2>

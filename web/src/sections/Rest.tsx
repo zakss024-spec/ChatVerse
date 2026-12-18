@@ -60,7 +60,7 @@ export function Features() {
   const [open, setOpen] = useState<string | null>("05");
   return (
     <section className="block" id="fitur">
-      <Heading n="02" title="Semua fiturnya, satu per satu" kicker="18 fitur" />
+      <Heading n="02" title="Daftar fitur" kicker="18 fitur" />
       <ol className="index">
         {FEATURES.map((f) => {
           const on = open === f.n;
@@ -88,7 +88,7 @@ export function Features() {
   );
 }
 
-const LENS_TEXT = "Pesanmu tidak perlu terlihat seperti aplikasi chat lain. Isi layar di belakang tombol ikut dibiaskan.";
+const LENS_TEXT = "Teks di belakang tombol ikut membesar dan bergeser warna di tepinya.";
 
 export function Glass() {
   const area = useRef<HTMLDivElement>(null);
@@ -112,8 +112,8 @@ export function Glass() {
   }, []);
 
   return (
-    <section className="block glass-sec" id="kaca">
-      <Heading n="03" title="Kaca cair, coba sendiri" kicker="geser lensnya" />
+    <section className="block glass-sec" id="kaca" data-toc="Lensa kaca">
+      <Heading n="03" title="Lensa kaca" kicker="geser lensnya" />
       <div className="lens-area" ref={area}>
         <p className="bigtext" aria-hidden>{LENS_TEXT}</p>
         <motion.div
@@ -125,7 +125,7 @@ export function Glass() {
           <span className="rim" />
         </motion.div>
       </div>
-      <p className="side-note">Ini tiruan di browser: pembesaran, pergeseran warna di tepi, dan blur. Di app, efek serupa dihitung di GPU pada isi layar yang sebenarnya dan ikut bergerak bersama jarimu. Pembiasan penuh butuh Android 13 ke atas, blur butuh Android 12 ke atas.</p>
+      <p className="side-note">Ini tiruan di browser: pembesaran, pergeseran warna di tepi, dan blur. Di aplikasi, efek serupa dihitung GPU dari isi layar yang sebenarnya. Pembiasan penuh butuh Android 13 ke atas, blur butuh Android 12 ke atas.</p>
     </section>
   );
 }
@@ -136,7 +136,7 @@ export function Changelog() {
   const h = useTransform(scrollYProgress, [0, 1], ["0%", "100%"]);
   return (
     <section className="block" id="catatan">
-      <Heading n="04" title="Perjalanan versi" kicker="catatan rilis" />
+      <Heading n="04" title="Riwayat versi" kicker="catatan rilis" />
       <div className="log" ref={ref}>
         <div className="spine"><motion.i style={{ height: h }} /></div>
         {LOG.map((l) => (
@@ -190,9 +190,9 @@ export function Final() {
     const st = ScrollTrigger.refresh; st();
   }, []);
   return (
-    <section className="final" id="unduh">
-      <p className="mono">// 07 · unduh</p>
-      <h2>Siap ngobrol tanpa nomor HP?</h2>
+    <section className="final" id="unduh" data-toc="Unduh">
+      <p className="mono">// 05 · unduh</p>
+      <h2>Unduh ChatVerse</h2>
       <Countdown big />
       <DownloadButton />
     </section>
