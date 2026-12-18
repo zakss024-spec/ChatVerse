@@ -128,28 +128,24 @@ internal object ContactApi {
     }
 
     /**
-     * Search by exact ID number (digits) or, otherwise, by the custom name of people already saved.
-     * Usernames are deliberately not searchable.
+     * Search only among people the user has saved, like WhatsApp: by custom contact name or by ID number.
+     * People who are not saved never show up here. Use [lookup] to add a new contact by exact ID.
      */
     suspend fun search(token: String, myId: String, query: String): List<PersonLabel> {
-        val q = query.trim()
+        val q = query.trim().lowercase()
         if (q.isEmpty()) return emptyList()
-        return runCatching {
-            if (q.all { it.isDigit() } && q.length <= 12) {
-                val r = supabaseCall("/rest/v1/profiles?user_number=eq.$q&select=id", token)
-                if (r.first !in 200..299) return emptyList()
-                val id = JSONArray(r.second).optJSONObject(0)?.optString("id").orEmpty()
-                if (id.isBlank() || id == myId) emptyList() else listOfNotNull(labels(token, listOf(id))[id])
-            } else {
-                val enc = URLEncoder.encode(q, "UTF-8")
-                val r = supabaseCall("/rest/v1/contacts?contact_name=ilike.*$enc*&select=contact_id&limit=20", token)
-                if (r.first !in 200..299) return emptyList()
-                val a = JSONArray(r.second)
-                val ids = (0 until a.length()).map { a.getJSONObject(it).optString("contact_id") }
-                labels(token, ids).values.toList()
-            }
-        }.getOrDefault(emptyList())
+        return saved(token).filter { it.id != myId && (it.contactName.lowercase().contains(q) || it.number.toString().contains(q)) }
     }
+
+    /** Find one person by their exact ID number, for the "Kontak baru" flow. Returns null when not found or it is yourself. */
+    suspend fun lookup(token: String, myId: String, number: String): PersonLabel? = runCatching {
+        val n = number.trim()
+        if (n.isEmpty() || !n.all { it.isDigit() } || n.length > 12) return null
+        val r = supabaseCall("/rest/v1/profiles?user_number=eq.$n&select=id", token)
+        if (r.first !in 200..299) return null
+        val id = JSONArray(r.second).optJSONObject(0)?.optString("id").orEmpty()
+        if (id.isBlank() || id == myId) null else labels(token, listOf(id))[id]
+    }.getOrNull()
 
     /** All saved contacts, for people pickers. */
     suspend fun saved(token: String): List<PersonLabel> = runCatching {

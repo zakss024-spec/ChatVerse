@@ -1,6 +1,9 @@
 # Catatan rilis yang tampil di bagian "What's New" pada dialog update dan di halaman rilis GitHub.
 # Tulis satu poin per baris (maksimal 8 poin, 180 karakter per poin). Baris kosong dan baris berawalan # diabaikan.
 # Ubah isi file ini SEBELUM membuat tag versi baru. Kalau tidak ada poin, dipakai kalimat umum.
-Ukuran APK dikecilkan sekitar separuh: versi untuk emulator (x86) tidak lagi ikut dibungkus di APK rilis. HP Android biasa tidak terpengaruh.
-Pesan hilang sendiri: ikon jam di header chat pribadi, pilih 24 jam, 7 hari, atau 90 hari. Pesan yang lebih lama dihapus otomatis.
-Tab bar baru: kapsul kaca melayang dengan pil kaca di tab aktif, mengikuti desain Figma. Kolom cari dan chip filter di daftar chat dirapikan.
+Liquid glass dibuat ulang memakai library open source Kyant0 AndroidLiquidGlass: tab bar bisa digeser, gelembung kaca membiaskan isi di bawahnya.
+Header chat dan kolom pesan memakai kaca; pesan beruntun dikelompokkan ala WhatsApp iOS.
+Pinggiran pelangi di tepi kaca dihapus; tepi kaca sekarang bersih dengan kilau putih tipis.
+Pengaturan bergaya iOS: baris yang berurutan menyatu dalam satu kelompok dengan garis pemisah tipis.
+Kontak baru ala WhatsApp: tambah lewat nomor ID, beri nama, lalu mulai chat. Pencarian di daftar chat hanya menampilkan kontak yang sudah tersimpan.
+Gelembung tab bar lebih realistis: membiaskan isi di bawahnya saat diam, makin tebal dan bercahaya saat ditekan.
