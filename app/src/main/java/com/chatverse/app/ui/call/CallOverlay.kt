@@ -62,6 +62,12 @@ import androidx.core.content.ContextCompat
 import io.livekit.android.LiveKit
 import io.livekit.android.events.RoomEvent
 import io.livekit.android.renderer.TextureViewRenderer
+import io.livekit.android.RoomOptions
+import io.livekit.android.room.participant.VideoTrackPublishDefaults
+import io.livekit.android.room.track.LocalVideoTrackOptions
+import io.livekit.android.room.track.VideoPreset169
+import livekit.org.webrtc.VideoFrame
+import livekit.org.webrtc.VideoSink
 import io.livekit.android.room.Room
 import io.livekit.android.room.track.Track
 import io.livekit.android.room.track.VideoTrack
@@ -204,8 +210,31 @@ private fun IncomingCallScreen(call: ActiveCall, onAccept: () -> Unit, onDecline
     }
 }
 
+/**
+ * Phones in the budget range (MediaTek) cannot software-encode 720p with three simulcast layers: the encoder
+ * stalls and the other side only ever gets a black picture while audio keeps working. One 360p layer is enough
+ * for a call or a phone-sized live stream.
+ */
+internal fun callRoomOptions(): RoomOptions = RoomOptions(
+    videoTrackCaptureDefaults = LocalVideoTrackOptions(captureParams = VideoPreset169.H360.capture),
+    videoTrackPublishDefaults = VideoTrackPublishDefaults(videoEncoding = VideoPreset169.H360.encoding, simulcast = false)
+)
+
+/** Counts the frames a track delivers, so a black picture can be told apart from "no frames arrive". */
+internal class FrameProbe : VideoSink {
+    @Volatile var frames = 0
+    @Volatile var width = 0
+    @Volatile var height = 0
+    override fun onFrame(frame: VideoFrame) {
+        frames += 1
+        width = frame.rotatedWidth
+        height = frame.rotatedHeight
+    }
+    fun summary(): String = if (frames == 0) "belum ada frame" else "${width}x$height · $frames frame"
+}
+
 @Composable
-internal fun LiveVideo(room: Room, track: VideoTrack?, modifier: Modifier, mirror: Boolean = false) {
+internal fun LiveVideo(room: Room, track: VideoTrack?, modifier: Modifier, mirror: Boolean = false, probe: FrameProbe? = null) {
     var view by remember { mutableStateOf<TextureViewRenderer?>(null) }
     AndroidView(
         factory = { ctx ->
@@ -227,18 +256,37 @@ internal fun LiveVideo(room: Room, track: VideoTrack?, modifier: Modifier, mirro
         val renderer = view
         if (track != null && renderer != null) {
             runCatching { track.addRenderer(renderer) }
-            onDispose { runCatching { track.removeRenderer(renderer) } }
+            if (probe != null) runCatching { track.addRenderer(probe) }
+            onDispose {
+                runCatching { track.removeRenderer(renderer) }
+                if (probe != null) runCatching { track.removeRenderer(probe) }
+            }
         } else {
             onDispose { }
         }
     }
 }
 
+/** One line under the title: how many frames each side delivers. Shown for video calls and live streams. */
+@Composable
+internal fun VideoStatusLine(local: FrameProbe, remote: FrameProbe?, modifier: Modifier = Modifier) {
+    var text by remember { mutableStateOf("") }
+    LaunchedEffect(Unit) {
+        while (true) {
+            text = "Kamera: ${local.summary()}" + (if (remote != null) " · Lawan: ${remote.summary()}" else "")
+            delay(1000)
+        }
+    }
+    Text(text, color = Color.White.copy(alpha = 0.55f), fontSize = 11.sp, modifier = modifier)
+}
+
 @Composable
 private fun InCallScreen(accessToken: String, call: ActiveCall, onClose: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val room = remember { LiveKit.create(context.applicationContext) }
+    val room = remember { LiveKit.create(context.applicationContext, callRoomOptions()) }
+    val localProbe = remember { FrameProbe() }
+    val remoteProbe = remember { FrameProbe() }
     var phase by remember { mutableStateOf(if (call.outgoing) "Memanggil..." else "Menghubungkan...") }
     var connected by remember { mutableStateOf(false) }
     var finished by remember { mutableStateOf(false) }
@@ -379,7 +427,7 @@ private fun InCallScreen(accessToken: String, call: ActiveCall, onClose: () -> U
 
     CallBackdrop {
         if (call.video && remoteVideo != null) {
-            LiveVideo(room, remoteVideo, Modifier.fillMaxSize())
+            LiveVideo(room, remoteVideo, Modifier.fillMaxSize(), probe = remoteProbe)
         }
         Column(
             Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 24.dp, vertical = 36.dp),
@@ -392,6 +440,7 @@ private fun InCallScreen(accessToken: String, call: ActiveCall, onClose: () -> U
                     if (connected) "%02d:%02d".format(seconds / 60, seconds % 60) else phase,
                     color = Color.White.copy(alpha = 0.8f), fontSize = 14.sp
                 )
+                if (call.video && connected) VideoStatusLine(localProbe, remoteProbe)
             }
             if (!(call.video && remoteVideo != null)) {
                 PulsingAvatar(call.peerName, pulsing = !connected)
@@ -404,7 +453,7 @@ private fun InCallScreen(accessToken: String, call: ActiveCall, onClose: () -> U
                         Modifier.align(Alignment.End).width(96.dp).height(136.dp)
                             .clip(RoundedCornerShape(16.dp))
                             .border(1.dp, Color.White.copy(alpha = 0.3f), RoundedCornerShape(16.dp))
-                    ) { LiveVideo(room, localVideo, Modifier.fillMaxSize(), mirror = true) }
+                    ) { LiveVideo(room, localVideo, Modifier.fillMaxSize(), mirror = true, probe = localProbe) }
                 }
                 if (effectTrayOpen && call.video) {
                     Column(

@@ -6,6 +6,5 @@ Header chat dan kolom pesan memakai kaca; pesan beruntun dikelompokkan ala Whats
 Pinggiran pelangi di tepi kaca dihapus; tepi kaca sekarang bersih dengan kilau putih tipis.
 Pengaturan bergaya iOS: baris yang berurutan menyatu dalam satu kelompok dengan garis pemisah tipis.
 Kontak baru ala WhatsApp: tambah lewat nomor ID, beri nama, lalu mulai chat. Pencarian di daftar chat hanya menampilkan kontak yang sudah tersimpan.
-Gelembung tab bar lebih realistis: membiaskan isi di bawahnya saat diam, makin tebal dan bercahaya saat ditekan.
-Mode Standar kini benar-benar standar: bar bawah biasa tanpa efek kaca, blur, atau shader GPU.
-Crash saat membuka chat atau fitur di Liquid Glass diperbaiki: kaca di dalam layar tidak lagi membaca dirinya sendiri (stack overflow di RenderThread).
+Video call dan live stream: kamera dikirim 360p tanpa simulcast supaya HP kelas menengah tidak macet; ada baris status frame kamera di layar.
+Liquid Glass sedikit lebih cerah: permukaan kaca dan gelembung bar bawah lebih terang.
