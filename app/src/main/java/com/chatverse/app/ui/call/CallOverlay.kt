@@ -53,6 +53,8 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -233,36 +235,85 @@ internal class FrameProbe : VideoSink {
     fun summary(): String = if (frames == 0) "belum ada frame" else "${width}x$height · $frames frame"
 }
 
-@Composable
-internal fun LiveVideo(room: Room, track: VideoTrack?, modifier: Modifier, mirror: Boolean = false, probe: FrameProbe? = null) {
-    var view by remember { mutableStateOf<TextureViewRenderer?>(null) }
-    AndroidView(
-        factory = { ctx ->
-            TextureViewRenderer(ctx).also {
-                room.initVideoRenderer(it)
-                it.setMirror(mirror)
-                view = it
+/**
+ * Draws a video track by converting its frames to bitmaps (about 12 per second) and showing them as a normal
+ * Compose image. The GPU renderers (TextureView/SurfaceView) stayed black on some phones and on mirrored
+ * displays even though frames were arriving, so this path uses no EGL, Surface or TextureView at all.
+ */
+private class BitmapSink(private val mirror: Boolean, private val onBitmap: (ImageBitmap) -> Unit) : VideoSink {
+    private val main = android.os.Handler(android.os.Looper.getMainLooper())
+    private var lastMs = 0L
+    @Volatile private var closed = false
+
+    fun close() { closed = true }
+
+    override fun onFrame(frame: VideoFrame) {
+        val now = android.os.SystemClock.uptimeMillis()
+        if (closed || now - lastMs < 80) return
+        lastMs = now
+        val i420 = runCatching { frame.buffer.toI420() }.getOrNull() ?: return
+        try {
+            val w = i420.width
+            val h = i420.height
+            val cw = (w + 1) / 2
+            val ch = (h + 1) / 2
+            val nv21 = ByteArray(w * h + cw * ch * 2)
+            var p = 0
+            val y = i420.dataY
+            for (r in 0 until h) { y.position(r * i420.strideY); y.get(nv21, p, w); p += w }
+            val u = i420.dataU
+            val v = i420.dataV
+            for (r in 0 until ch) for (c in 0 until cw) {
+                nv21[p++] = v.get(r * i420.strideV + c)
+                nv21[p++] = u.get(r * i420.strideU + c)
             }
-        },
-        modifier = modifier
-    )
-    // Declared before the track effect so it is disposed AFTER the renderer has been detached.
-    // The renderer owns an EGL context; without release() it leaked and could crash once the room was released.
-    DisposableEffect(view) {
-        val renderer = view
-        onDispose { renderer?.let { runCatching { it.release() } } }
+            val jpeg = java.io.ByteArrayOutputStream()
+            android.graphics.YuvImage(nv21, android.graphics.ImageFormat.NV21, w, h, null)
+                .compressToJpeg(android.graphics.Rect(0, 0, w, h), 72, jpeg)
+            val raw = android.graphics.BitmapFactory.decodeByteArray(jpeg.toByteArray(), 0, jpeg.size()) ?: return
+            val m = android.graphics.Matrix()
+            if (frame.rotation != 0) m.postRotate(frame.rotation.toFloat())
+            if (mirror) m.postScale(-1f, 1f)
+            val bmp = if (frame.rotation != 0 || mirror) android.graphics.Bitmap.createBitmap(raw, 0, 0, raw.width, raw.height, m, true) else raw
+            main.post { if (!closed) onBitmap(bmp.asImageBitmap()) }
+        } finally {
+            i420.release()
+        }
     }
-    DisposableEffect(track, view) {
-        val renderer = view
-        if (track != null && renderer != null) {
-            runCatching { track.addRenderer(renderer) }
+}
+
+@Composable
+internal fun LiveVideo(
+    room: Room,
+    track: VideoTrack?,
+    modifier: Modifier,
+    mirror: Boolean = false,
+    probe: FrameProbe? = null,
+    crop: Boolean = false
+) {
+    var picture by remember { mutableStateOf<ImageBitmap?>(null) }
+    DisposableEffect(track, mirror) {
+        if (track == null) {
+            picture = null
+            onDispose { }
+        } else {
+            val sink = BitmapSink(mirror) { picture = it }
+            runCatching { track.addRenderer(sink) }
             if (probe != null) runCatching { track.addRenderer(probe) }
             onDispose {
-                runCatching { track.removeRenderer(renderer) }
+                sink.close()
+                runCatching { track.removeRenderer(sink) }
                 if (probe != null) runCatching { track.removeRenderer(probe) }
             }
-        } else {
-            onDispose { }
+        }
+    }
+    Box(modifier.background(Color.Black)) {
+        picture?.let {
+            androidx.compose.foundation.Image(
+                bitmap = it, contentDescription = null,
+                contentScale = if (crop) androidx.compose.ui.layout.ContentScale.Crop else androidx.compose.ui.layout.ContentScale.Fit,
+                modifier = Modifier.fillMaxSize()
+            )
         }
     }
 }
@@ -453,7 +504,7 @@ private fun InCallScreen(accessToken: String, call: ActiveCall, onClose: () -> U
                         Modifier.align(Alignment.End).width(96.dp).height(136.dp)
                             .clip(RoundedCornerShape(16.dp))
                             .border(1.dp, Color.White.copy(alpha = 0.3f), RoundedCornerShape(16.dp))
-                    ) { LiveVideo(room, localVideo, Modifier.fillMaxSize(), mirror = true, probe = localProbe) }
+                    ) { LiveVideo(room, localVideo, Modifier.fillMaxSize(), mirror = true, probe = localProbe, crop = true) }
                 }
                 if (effectTrayOpen && call.video) {
                     Column(

@@ -84,6 +84,7 @@ fun LiveRoomDialog(accessToken: String, streamId: String, hostName: String, onCl
     var draft by remember { mutableStateOf("") }
     var nextId by remember { mutableStateOf(0L) }
     val chat = remember { mutableStateListOf<LiveChatLine>() }
+    val nameCache = remember { mutableMapOf<String, String>() }
     val hearts = remember { mutableStateListOf<Heart>() }
     val listState = rememberLazyListState()
 
@@ -118,7 +119,17 @@ fun LiveRoomDialog(accessToken: String, streamId: String, hostName: String, onCl
                 is RoomEvent.DataReceived -> {
                     val text = String(event.data, Charsets.UTF_8)
                     when (event.topic) {
-                        "chat" -> chat.add(LiveChatLine(nextId++, event.participant?.name.orEmpty().ifBlank { "Penonton" }, text.take(300)))
+                        "chat" -> {
+                            // Participants are identified by user id; show the name the viewer saved for them.
+                            val who = event.participant
+                            val ident = who?.identity?.value.orEmpty()
+                            val shown = if (ident.isBlank()) who?.name.orEmpty().ifBlank { "Penonton" }
+                            else nameCache.getOrPut(ident) {
+                                com.chatverse.app.ContactApi.labels(accessToken, listOf(ident))[ident]?.title
+                                    ?: who?.name.orEmpty().ifBlank { "Penonton" }
+                            }
+                            chat.add(LiveChatLine(nextId++, shown, text.take(300)))
+                        }
                         "like" -> { likes += 1; addHeart() }
                     }
                 }
