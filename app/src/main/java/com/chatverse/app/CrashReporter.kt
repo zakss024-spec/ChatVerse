@@ -43,6 +43,43 @@ internal object CrashReporter {
             }
             previous?.uncaughtException(thread, error)
         }
+        runCatching { recordSystemExit(app) }
+    }
+
+    /**
+     * Crashes that are not Kotlin exceptions (native/GPU crash, ANR, killed for memory) never reach the handler
+     * above, so the app just "closes by itself" with no report. Android keeps the reason of the last exits; read it
+     * on the next launch so those cases leave a report too.
+     */
+    private fun recordSystemExit(app: Context) {
+        if (android.os.Build.VERSION.SDK_INT < 30) return
+        val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val am = app.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+        val seen = prefs.getLong("exit_seen", 0L)
+        val interesting = setOf(
+            android.app.ApplicationExitInfo.REASON_CRASH_NATIVE,
+            android.app.ApplicationExitInfo.REASON_ANR,
+            android.app.ApplicationExitInfo.REASON_SIGNALED,
+            android.app.ApplicationExitInfo.REASON_LOW_MEMORY,
+            android.app.ApplicationExitInfo.REASON_INITIALIZATION_FAILURE,
+            android.app.ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE,
+            android.app.ApplicationExitInfo.REASON_UNKNOWN
+        )
+        val exits = am.getHistoricalProcessExitReasons(app.packageName, 0, 5).filter { it.timestamp > seen }
+        if (exits.isEmpty()) return
+        prefs.edit().putLong("exit_seen", exits.maxOf { it.timestamp }).apply()
+        val hit = exits.firstOrNull { it.reason in interesting } ?: return
+        if (prefs.getString(KEY, null) != null) return
+        val trace = if (hit.reason == android.app.ApplicationExitInfo.REASON_ANR)
+            runCatching { hit.traceInputStream?.bufferedReader()?.use { it.readText().take(3500) } }.getOrNull()
+        else null
+        val text = "ChatVerse ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})\n" +
+            "Android ${android.os.Build.VERSION.SDK_INT} · ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}\n\n" +
+            "Penutupan oleh sistem (bukan error Kotlin)\n" +
+            "Alasan kode: ${hit.reason}\nStatus/sinyal: ${hit.status}\nKeterangan: ${hit.description}\n" +
+            "Penting: ${hit.importance} · RSS: ${hit.rss / 1024} MB\n" +
+            (if (trace != null) "\n$trace" else "")
+        prefs.edit().putString(KEY, text.take(7000)).apply()
     }
 
     /**
