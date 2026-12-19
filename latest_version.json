@@ -1,17 +1,16 @@
 {
-  "versionCode": 911,
-  "versionName": "0.9.11",
+  "versionCode": 10000,
+  "versionName": "1.0.0",
   "minimumSupportedVersionCode": 1,
-  "downloadUrl": "https://github.com/zakss024-spec/ChatVerse/releases/download/v0.9.11/ChatVerse-v0.9.11.apk",
-  "sha256": "7a30a28e3891fb3d97265c96c6edb2b0fb1f8d9b1d6b6982dfe0c008a23f8cee",
+  "downloadUrl": "https://github.com/zakss024-spec/ChatVerse/releases/download/v1.0.0/ChatVerse-v1.0.0.apk",
+  "sha256": "42cd1af3634c020b9606b9d30571e173aa02507eb1ff46f03b0cf4deda9a9662",
   "releaseNotes": [
     "Liquid glass dibuat ulang memakai library open source Kyant0 AndroidLiquidGlass: tab bar bisa digeser, gelembung kaca membiaskan isi di bawahnya.",
     "Header chat dan kolom pesan memakai kaca; pesan beruntun dikelompokkan ala WhatsApp iOS.",
     "Pinggiran pelangi di tepi kaca dihapus; tepi kaca sekarang bersih dengan kilau putih tipis.",
     "Pengaturan bergaya iOS: baris yang berurutan menyatu dalam satu kelompok dengan garis pemisah tipis.",
     "Kontak baru ala WhatsApp: tambah lewat nomor ID, beri nama, lalu mulai chat. Pencarian di daftar chat hanya menampilkan kontak yang sudah tersimpan.",
-    "Gelembung tab bar lebih realistis: membiaskan isi di bawahnya saat diam, makin tebal dan bercahaya saat ditekan.",
-    "Mode Standar kini benar-benar standar: bar bawah biasa tanpa efek kaca, blur, atau shader GPU.",
-    "Crash saat membuka chat atau fitur di Liquid Glass diperbaiki: kaca di dalam layar tidak lagi membaca dirinya sendiri (stack overflow di RenderThread)."
+    "Video call dan live stream: kamera dikirim 360p tanpa simulcast supaya HP kelas menengah tidak macet; ada baris status frame kamera di layar.",
+    "Liquid Glass sedikit lebih cerah: permukaan kaca dan gelembung bar bawah lebih terang."
   ]
 }
