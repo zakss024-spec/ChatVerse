@@ -1086,7 +1086,7 @@ private fun ChatVerseAppContent(accessToken: String, onLogout: () -> Unit) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .glassSource(glassBackdrop)
+                    .then(if (LiquidGlassState.enabled) Modifier.glassSource(glassBackdrop) else Modifier)
             ) {
                 if (LiquidGlassState.enabled) {
                     LiquidGlassBackground(
@@ -1174,15 +1174,25 @@ private fun ChatVerseAppContent(accessToken: String, onLogout: () -> Unit) {
                 enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
                 exit = slideOutVertically(targetOffsetY = { it }) + fadeOut()
             ) {
-                LiquidGlassNavBar(
-                    destinations = navDestinations,
-                    selectedIndex = selectedTab,
-                    onSelect = { selectedTab = it },
-                    accent = AccentThemeState.accent,
-                    backdrop = glassBackdrop,
-                    modifier = Modifier.padding(start = 28.dp, end = 28.dp, bottom = 14.dp),
-                    onPosition = { navPosition.floatValue = it }
-                )
+                if (LiquidGlassState.enabled) {
+                    LiquidGlassNavBar(
+                        destinations = navDestinations,
+                        selectedIndex = selectedTab,
+                        onSelect = { selectedTab = it },
+                        accent = AccentThemeState.accent,
+                        backdrop = glassBackdrop,
+                        modifier = Modifier.padding(start = 28.dp, end = 28.dp, bottom = 14.dp),
+                        onPosition = { navPosition.floatValue = it }
+                    )
+                } else {
+                    com.chatverse.app.ui.nav.StandardNavBar(
+                        destinations = navDestinations,
+                        selectedIndex = selectedTab,
+                        onSelect = { selectedTab = it },
+                        accent = AccentThemeState.accent,
+                        background = CV.surface
+                    )
+                }
             }
         }
         }

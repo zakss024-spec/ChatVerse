@@ -120,7 +120,8 @@ fun Modifier.glassSurface(
     // A backdrop recorded in the main window has the wrong coordinates inside a Dialog window.
     val myRoot = androidx.compose.ui.platform.LocalView.current.rootView
     val usable = if (backdrop != null && backdrop.window != null && backdrop.window !== myRoot) null else backdrop
-    if (usable == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+    // Mode Standar never runs backdrop/blur/shader effects, wherever a glass helper is used.
+    if (!com.chatverse.app.LiquidGlassState.enabled || usable == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
         val solid = if (opaqueFallback) tint.copy(alpha = maxOf(tint.alpha, 0.88f)) else tint
         return this.clip(shape).background(solid)
     }
