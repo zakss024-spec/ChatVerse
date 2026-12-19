@@ -70,14 +70,31 @@ internal object CrashReporter {
         prefs.edit().putLong("exit_seen", exits.maxOf { it.timestamp }).apply()
         val hit = exits.firstOrNull { it.reason in interesting } ?: return
         if (prefs.getString(KEY, null) != null) return
-        val trace = if (hit.reason == android.app.ApplicationExitInfo.REASON_ANR)
-            runCatching { hit.traceInputStream?.bufferedReader()?.use { it.readText().take(3500) } }.getOrNull()
-        else null
+        val isNative = hit.reason == android.app.ApplicationExitInfo.REASON_CRASH_NATIVE
+        val trace = when {
+            hit.reason == android.app.ApplicationExitInfo.REASON_ANR ->
+                runCatching { hit.traceInputStream?.bufferedReader()?.use { it.readText().take(3500) } }.getOrNull()
+            // Android 12+ gives the native tombstone as protobuf; pull out the readable names (threads, libraries, functions).
+            isNative -> runCatching { hit.traceInputStream?.use { nativeStrings(it.readBytes()) } }.getOrNull()
+            else -> null
+        }
+        // The user cannot reach the settings screen to switch modes once every tap crashes, so any native crash
+        // while Liquid Glass is on turns it off. The report still says what happened; it can be turned back on.
+        val graphics = isNative
+        var fallback = false
+        if (graphics) {
+            val theme = app.getSharedPreferences("chatverse_theme", Context.MODE_PRIVATE)
+            if (theme.getBoolean("liquid_glass_enabled", false)) {
+                theme.edit().putBoolean("liquid_glass_enabled", false).apply()
+                fallback = true
+            }
+        }
         val text = "ChatVerse ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})\n" +
             "Android ${android.os.Build.VERSION.SDK_INT} · ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}\n\n" +
             "Penutupan oleh sistem (bukan error Kotlin)\n" +
             "Alasan kode: ${hit.reason}\nStatus/sinyal: ${hit.status}\nKeterangan: ${hit.description}\n" +
             "Penting: ${hit.importance} · RSS: ${hit.rss / 1024} MB\n" +
+            (if (fallback) "\nAplikasi crash di tingkat sistem saat Liquid Glass aktif, jadi Mode tampilan dikembalikan ke Standar. Bisa diaktifkan lagi di Pengaturan.\n" else "") +
             (if (trace != null) "\n$trace" else "")
         prefs.edit().putString(KEY, text.take(7000)).apply()
     }
@@ -96,6 +113,21 @@ internal object CrashReporter {
         out.append("Frame ChatVerse:\n").append(if (own.isEmpty()) "(tidak ada)" else own.joinToString("\n")).append("\n\n")
         out.append("Awal stack trace:\n").append(lines.take(25).joinToString("\n"))
         return out.toString().take(7000)
+    }
+
+    private fun nativeStrings(bytes: ByteArray): String {
+        val out = LinkedHashSet<String>()
+        val cur = StringBuilder()
+        fun flush() {
+            if (cur.length >= 6 && (cur.contains('/') || cur.contains("::") || cur.startsWith("lib") || cur.contains("Thread") || cur.contains("_Z"))) out.add(cur.toString())
+            cur.setLength(0)
+        }
+        for (b in bytes) {
+            val c = b.toInt() and 0xFF
+            if (c in 0x20..0x7E) cur.append(c.toChar()) else flush()
+        }
+        flush()
+        return out.take(70).joinToString("\n") { it.take(120) }
     }
 
     fun pending(context: Context): String? =
