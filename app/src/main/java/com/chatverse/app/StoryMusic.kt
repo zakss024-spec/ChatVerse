@@ -45,23 +45,11 @@ import androidx.compose.ui.window.Dialog
 /** Music attached to a status. Either a bundled original loop or an audio file from the phone. */
 data class StoryMusic(val title: String, val builtinRes: Int = 0, val uri: Uri? = null, val startMs: Int = 0)
 
-/** Original instrumental loops made for ChatVerse (royalty free). */
-val builtinStoryMusic = listOf(
-    StoryMusic("Senja", R.raw.sm_senja),
-    StoryMusic("Hujan", R.raw.sm_hujan),
-    StoryMusic("Pagi Cerah", R.raw.sm_pagi),
-    StoryMusic("Malam", R.raw.sm_malam),
-    StoryMusic("Pantai", R.raw.sm_pantai),
-    StoryMusic("Semangat", R.raw.sm_semangat),
-    StoryMusic("Santai", R.raw.sm_santai),
-    StoryMusic("Nostalgia", R.raw.sm_nostalgia)
-)
+/** Status music now only comes from audio files on the phone; the generated loops were removed. */
+val builtinStoryMusic: List<StoryMusic> = emptyList()
 
-private val builtinNames = mapOf(
-    "sm_senja" to R.raw.sm_senja, "sm_hujan" to R.raw.sm_hujan, "sm_pagi" to R.raw.sm_pagi,
-    "sm_malam" to R.raw.sm_malam, "sm_pantai" to R.raw.sm_pantai, "sm_semangat" to R.raw.sm_semangat,
-    "sm_santai" to R.raw.sm_santai, "sm_nostalgia" to R.raw.sm_nostalgia
-)
+/** Old statuses may still point at "builtin:<name>"; those loops no longer exist, so they simply play nothing. */
+private val builtinNames: Map<String, Int> = emptyMap()
 
 /** Value stored in stories.music_path for a bundled loop. */
 fun StoryMusic.builtinKey(): String? =
@@ -188,7 +176,7 @@ fun MusicPickerDialog(
                             }) { Text("Pilih", color = Mint, fontWeight = FontWeight.Bold) }
                         }
                     }
-                    if (shown.isEmpty()) item { Text("Tidak ada musik yang cocok.", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(8.dp)) }
+                    if (shown.isEmpty()) item { Text(if (query.isBlank()) "Pilih lagu dari file di HP-mu dengan tombol di bawah." else "Tidak ada musik yang cocok.", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(8.dp)) }
                 }
                 androidx.compose.material3.Button(
                     onClick = { filePicker.launch("audio/*") }, modifier = Modifier.fillMaxWidth(),
