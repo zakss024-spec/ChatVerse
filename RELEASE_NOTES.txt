@@ -7,6 +7,5 @@ Pinggiran pelangi di tepi kaca dihapus; tepi kaca sekarang bersih dengan kilau p
 Pengaturan bergaya iOS: baris yang berurutan menyatu dalam satu kelompok dengan garis pemisah tipis.
 Kontak baru ala WhatsApp: tambah lewat nomor ID, beri nama, lalu mulai chat. Pencarian di daftar chat hanya menampilkan kontak yang sudah tersimpan.
 Gelembung tab bar lebih realistis: membiaskan isi di bawahnya saat diam, makin tebal dan bercahaya saat ditekan.
-Perbaikan crash "LayoutNode should be attached" saat berpindah tab: halaman tab sekarang memakai pager bawaan Compose.
+Perbaikan beberapa crash tab bar kaca: saat pindah tab, saat ganti mode standar ke Liquid Glass, dan error "Size is unspecified" saat tampilan dibuat ulang.
 Laporan crash kini menyimpan penyebab utama dan baris kode ChatVerse, supaya mudah dilacak.
-Perbaikan crash saat mengganti mode tampilan standar ke Liquid Glass: tampilan dibangun ulang dengan bersih.
