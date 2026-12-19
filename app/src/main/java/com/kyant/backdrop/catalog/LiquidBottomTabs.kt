@@ -282,13 +282,13 @@ fun LiquidBottomTabs(
                         val progress = dampedDragAnimation.pressProgress
                         drawRect(
                             if (isLightTheme) Color.Black.copy(0.07f)
-                            else Color.White.copy(0.08f),
+                            else Color.White.copy(0.15f),
                             alpha = 1f - progress * 0.8f
                         )
                         // kilau lembut di bagian atas supaya terasa seperti kaca tebal
                         drawRect(
                             Brush.verticalGradient(
-                                listOf(Color.White.copy(alpha = 0.16f), Color.Transparent),
+                                listOf(Color.White.copy(alpha = 0.26f), Color.Transparent),
                                 endY = size.height * 0.55f
                             ),
                             alpha = 0.6f + 0.4f * progress

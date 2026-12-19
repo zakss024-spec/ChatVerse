@@ -71,7 +71,8 @@ private class Heart(val id: Long, val dx: Float)
 fun LiveRoomDialog(accessToken: String, streamId: String, hostName: String, onClose: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val room = remember { LiveKit.create(context.applicationContext) }
+    val room = remember { LiveKit.create(context.applicationContext, com.chatverse.app.ui.call.callRoomOptions()) }
+    val probe = remember { com.chatverse.app.ui.call.FrameProbe() }
     var creds by remember { mutableStateOf<LiveCredentials?>(null) }
     var phase by remember { mutableStateOf("Menghubungkan...") }
     var connected by remember { mutableStateOf(false) }
@@ -169,7 +170,7 @@ fun LiveRoomDialog(accessToken: String, streamId: String, hostName: String, onCl
     Dialog(onDismissRequest = { leave() }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Box(Modifier.fillMaxSize().background(Color(0xFF0A0C12)).imePadding()) {
             val shown = if (isHost) localVideo else remoteVideo
-            if (shown != null && !ended) LiveVideo(room, shown, Modifier.fillMaxSize(), mirror = isHost)
+            if (shown != null && !ended) LiveVideo(room, shown, Modifier.fillMaxSize(), mirror = isHost, probe = probe)
             else Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text(if (ended) phase else if (connected) "Menunggu host..." else phase, color = Color.White, fontSize = 15.sp)
             }
@@ -191,6 +192,10 @@ fun LiveRoomDialog(accessToken: String, streamId: String, hostName: String, onCl
                 Spacer(Modifier.width(8.dp))
                 Button(onClick = { leave() }, shape = RoundedCornerShape(50)) { Text(if (isHost && !ended) "Akhiri" else "Tutup") }
             }
+
+            if (connected) com.chatverse.app.ui.call.VideoStatusLine(
+                probe, null, Modifier.align(Alignment.TopStart).statusBarsPadding().padding(start = 14.dp, top = 54.dp)
+            )
 
             // Floating hearts
             hearts.forEach { h -> key(h.id) { FloatingHeart(h) { hearts.remove(h) } } }

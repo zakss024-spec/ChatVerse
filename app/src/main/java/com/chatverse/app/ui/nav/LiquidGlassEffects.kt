@@ -107,7 +107,7 @@ fun Modifier.glassSurface(
     shape: Shape,
     backdrop: GlassBackdrop? = LocalGlassBackdrop.current,
     blurRadius: Dp = 18.dp,
-    tint: Color = Color.White.copy(alpha = 0.10f),
+    tint: Color = Color.White.copy(alpha = 0.16f),
     saturation: Float = 1.35f,
     highlight: Float = 1f,
     /** 0 = flat, 1 = strong edge refraction. */
@@ -130,7 +130,7 @@ fun Modifier.glassSurface(
         backdrop = usable.layer,
         shape = { shape },
         effects = {
-            colorControls(saturation = saturation)
+            colorControls(saturation = saturation, brightness = 0.05f)
             if (blurRadius.toPx() > 0f) blur(blurRadius.toPx())
             if (lensOk && lens > 0f) {
                 val h = (size.minDimension / 2f * lens.coerceAtMost(1f)).coerceAtMost(24.dp.toPx())
