@@ -78,10 +78,9 @@ internal object CrashReporter {
             isNative -> runCatching { hit.traceInputStream?.use { nativeStrings(it.readBytes()) } }.getOrNull()
             else -> null
         }
-        // A crash inside the graphics stack means the glass effects broke on this phone: fall back to the standard
-        // mode so the app does not crash again, instead of leaving the user in a crash loop.
-        val graphics = isNative && trace != null &&
-            Regex("libhwui|libskia|RenderThread|libGLES|libEGL|libvulkan|vulkan|mali|adreno|gralloc|libagsl|SkSL", RegexOption.IGNORE_CASE).containsMatchIn(trace)
+        // The user cannot reach the settings screen to switch modes once every tap crashes, so any native crash
+        // while Liquid Glass is on turns it off. The report still says what happened; it can be turned back on.
+        val graphics = isNative
         var fallback = false
         if (graphics) {
             val theme = app.getSharedPreferences("chatverse_theme", Context.MODE_PRIVATE)
@@ -95,7 +94,7 @@ internal object CrashReporter {
             "Penutupan oleh sistem (bukan error Kotlin)\n" +
             "Alasan kode: ${hit.reason}\nStatus/sinyal: ${hit.status}\nKeterangan: ${hit.description}\n" +
             "Penting: ${hit.importance} · RSS: ${hit.rss / 1024} MB\n" +
-            (if (fallback) "\nCrash ada di sistem grafis HP ini, jadi Mode tampilan dikembalikan ke Standar. Bisa diaktifkan lagi di Pengaturan.\n" else "") +
+            (if (fallback) "\nAplikasi crash di tingkat sistem saat Liquid Glass aktif, jadi Mode tampilan dikembalikan ke Standar. Bisa diaktifkan lagi di Pengaturan.\n" else "") +
             (if (trace != null) "\n$trace" else "")
         prefs.edit().putString(KEY, text.take(7000)).apply()
     }

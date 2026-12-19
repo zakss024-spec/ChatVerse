@@ -8,4 +8,4 @@ Pengaturan bergaya iOS: baris yang berurutan menyatu dalam satu kelompok dengan 
 Kontak baru ala WhatsApp: tambah lewat nomor ID, beri nama, lalu mulai chat. Pencarian di daftar chat hanya menampilkan kontak yang sudah tersimpan.
 Gelembung tab bar lebih realistis: membiaskan isi di bawahnya saat diam, makin tebal dan bercahaya saat ditekan.
 Perbaikan beberapa crash tab bar kaca: saat pindah tab, saat ganti mode standar ke Liquid Glass, dan error "Size is unspecified" saat tampilan dibuat ulang.
-Jika HP crash di sistem grafis, Mode tampilan otomatis kembali ke Standar dan laporan crash memuat jejak native.
+Jika aplikasi crash di tingkat sistem saat Liquid Glass aktif, Mode tampilan otomatis kembali ke Standar; laporan crash memuat jejak native.
