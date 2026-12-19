@@ -168,12 +168,14 @@ fun LiveRoomDialog(accessToken: String, streamId: String, hostName: String, onCl
         }
     }
     LaunchedEffect(chat.size) { if (chat.isNotEmpty()) listState.animateScrollToItem(chat.lastIndex) }
-    DisposableEffect(Unit) { onDispose { runCatching { room.disconnect() }; runCatching { room.release() } } }
+    val tornDown = remember { java.util.concurrent.atomic.AtomicBoolean(false) }
+    fun tearDown() { if (tornDown.compareAndSet(false, true)) com.chatverse.app.ui.call.teardownRoom(room) }
+    DisposableEffect(Unit) { onDispose { tearDown() } }
 
     fun leave() {
         scope.launch {
             if (isHost) LiveApi.end(accessToken, streamId)
-            runCatching { room.disconnect() }
+            tearDown()
             onClose()
         }
     }

@@ -385,20 +385,25 @@ private fun InCallScreen(accessToken: String, call: ActiveCall, onClose: () -> U
         permissionAsked = true
     }
 
+    val tornDown = remember { java.util.concurrent.atomic.AtomicBoolean(false) }
+    fun tearDown() {
+        if (tornDown.compareAndSet(false, true)) teardownRoom(room, effects)
+    }
+
     fun hangUp(label: String) {
         if (finished) return
         finished = true
         phase = label
         scope.launch {
             CallApi.setStatus(accessToken, call.callId, "ended")
-            runCatching { room.disconnect() }
+            tearDown()
             delay(700)
             onClose()
         }
     }
 
     DisposableEffect(Unit) {
-        onDispose { effects.release(); runCatching { room.disconnect() }; runCatching { room.release() } }
+        onDispose { tearDown() }
     }
 
     LaunchedEffect(Unit) {
@@ -571,5 +576,19 @@ private fun InCallScreen(accessToken: String, call: ActiveCall, onClose: () -> U
                 }
             }
         }
+    }
+}
+
+private val teardownScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default)
+
+/**
+ * Menutup room di thread latar. Room.disconnect() memblokir sampai kamera berhenti; di thread utama itu
+ * bisa membuat ANR. Urutannya penting: disconnect (menghentikan capturer) dulu, baru efek latar dilepas.
+ */
+internal fun teardownRoom(room: io.livekit.android.room.Room, effects: CallEffects? = null) {
+    teardownScope.launch {
+        runCatching { room.disconnect() }
+        effects?.let { runCatching { it.release() } }
+        runCatching { room.release() }
     }
 }
