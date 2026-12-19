@@ -8,4 +8,4 @@ Pengaturan bergaya iOS: baris yang berurutan menyatu dalam satu kelompok dengan 
 Kontak baru ala WhatsApp: tambah lewat nomor ID, beri nama, lalu mulai chat. Pencarian di daftar chat hanya menampilkan kontak yang sudah tersimpan.
 Gelembung tab bar lebih realistis: membiaskan isi di bawahnya saat diam, makin tebal dan bercahaya saat ditekan.
 Mode Standar kini benar-benar standar: bar bawah biasa tanpa efek kaca, blur, atau shader GPU.
-Jika aplikasi crash di tingkat sistem saat Liquid Glass aktif, mode kembali ke Standar; laporan crash menyebut fungsi tempat crash.
+Crash saat membuka chat atau fitur di Liquid Glass diperbaiki: kaca di dalam layar tidak lagi membaca dirinya sendiri (stack overflow di RenderThread).

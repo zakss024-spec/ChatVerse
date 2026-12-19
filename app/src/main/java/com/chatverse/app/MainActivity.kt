@@ -1105,7 +1105,12 @@ private fun ChatVerseAppContent(accessToken: String, onLogout: () -> Unit) {
                         .padding(start = 16.dp, end = 16.dp, top = if (chatOpen) 8.dp else if (LiquidGlassState.enabled) 76.dp else 12.dp, bottom = if (chatOpen) 6.dp else if (imeVisible || LiquidGlassState.enabled) 0.dp else 100.dp)
                 ) {
                 if (!LiquidGlassState.enabled && !chatOpen) Header(onProfileClick = { selectedTab = 4 })
+                // Layar berada DI DALAM lapisan sumber kaca. Permukaan kaca di dalamnya tidak boleh membaca lapisan
+                // yang sama (lapisan itu berisi dirinya sendiri), karena pohon render jadi berulang tanpa henti dan
+                // RenderThread kehabisan stack (SIGSEGV di RenderNode::prepareTreeImpl). Di dalam layar, kaca
+                // jadi permukaan solid; hanya bar bawah dan header di luar sumber yang memakai backdrop.
                 val renderTab: @Composable (Int) -> Unit = { tab ->
+                    CompositionLocalProvider(LocalGlassBackdrop provides null) {
                     when (tab) {
                         3 -> ChatsHubScreen(
                             accessToken = accessToken,
@@ -1124,6 +1129,7 @@ private fun ChatVerseAppContent(accessToken: String, onLogout: () -> Unit) {
                                 selectedTab = 3
                             }
                         )
+                    }
                     }
                 }
                 if (LiquidGlassState.enabled) {
