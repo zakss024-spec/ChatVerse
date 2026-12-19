@@ -1,16 +1,12 @@
 {
-  "versionCode": 10000,
-  "versionName": "1.0.0",
+  "versionCode": 10001,
+  "versionName": "1.0.1",
   "minimumSupportedVersionCode": 1,
-  "downloadUrl": "https://github.com/zakss024-spec/ChatVerse/releases/download/v1.0.0/ChatVerse-v1.0.0.apk",
-  "sha256": "42cd1af3634c020b9606b9d30571e173aa02507eb1ff46f03b0cf4deda9a9662",
+  "downloadUrl": "https://github.com/zakss024-spec/ChatVerse/releases/download/v1.0.1/ChatVerse-v1.0.1.apk",
+  "sha256": "4790042ba96210c3aedd225849064d8ce1e423e8d3847f69c9bebe2f54bab82f",
   "releaseNotes": [
-    "Liquid glass dibuat ulang memakai library open source Kyant0 AndroidLiquidGlass: tab bar bisa digeser, gelembung kaca membiaskan isi di bawahnya.",
-    "Header chat dan kolom pesan memakai kaca; pesan beruntun dikelompokkan ala WhatsApp iOS.",
-    "Pinggiran pelangi di tepi kaca dihapus; tepi kaca sekarang bersih dengan kilau putih tipis.",
-    "Pengaturan bergaya iOS: baris yang berurutan menyatu dalam satu kelompok dengan garis pemisah tipis.",
-    "Kontak baru ala WhatsApp: tambah lewat nomor ID, beri nama, lalu mulai chat. Pencarian di daftar chat hanya menampilkan kontak yang sudah tersimpan.",
-    "Video call dan live stream: kamera dikirim 360p tanpa simulcast supaya HP kelas menengah tidak macet; ada baris status frame kamera di layar.",
-    "Liquid Glass sedikit lebih cerah: permukaan kaca dan gelembung bar bawah lebih terang."
+    "Video call dan live stream: gambar kini digambar langsung dari frame video, tidak lagi layar hitam. Kamera 360p supaya ringan.",
+    "Komentar di live menampilkan nama kontak yang kamu simpan, bukan nomor ID.",
+    "Musik status: 8 lagu bawaan dihapus. Pilih lagu dari file di HP-mu lewat tombol di pemilih musik."
   ]
 }
