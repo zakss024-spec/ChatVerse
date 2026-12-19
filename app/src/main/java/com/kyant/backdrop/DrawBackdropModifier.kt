@@ -1,5 +1,6 @@
 package com.kyant.backdrop
 
+import androidx.compose.ui.geometry.isUnspecified
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -361,6 +362,8 @@ private class DrawBackdropNode(
 
     private fun updateEffects() {
         if (!isRenderEffectSupported()) return
+        // Saat onAttach ukuran belum diketahui; efek dijalankan ulang di draw() begitu ukuran ada.
+        if (effectScope.size.isUnspecified) return
 
         effectScope.apply(effects)
         graphicsLayer?.renderEffect = effectScope.renderEffect
