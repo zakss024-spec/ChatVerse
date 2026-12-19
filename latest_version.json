@@ -1,15 +1,17 @@
 {
-  "versionCode": 905,
-  "versionName": "0.9.5",
+  "versionCode": 906,
+  "versionName": "0.9.6",
   "minimumSupportedVersionCode": 1,
-  "downloadUrl": "https://github.com/zakss024-spec/ChatVerse/releases/download/v0.9.5/ChatVerse-v0.9.5.apk",
-  "sha256": "2db2f9a970a63b0bdfafbd65bf5b81f17488e338b325fe632a49dffd0e3a3825",
+  "downloadUrl": "https://github.com/zakss024-spec/ChatVerse/releases/download/v0.9.6/ChatVerse-v0.9.6.apk",
+  "sha256": "d0a0570a82868f69964d54e567cdd83abd2f7acc7a1fd228dc28b7d555a1eff2",
   "releaseNotes": [
     "Liquid glass dibuat ulang memakai library open source Kyant0 AndroidLiquidGlass: tab bar bisa digeser, gelembung kaca membiaskan isi di bawahnya.",
     "Header chat dan kolom pesan memakai kaca; pesan beruntun dikelompokkan ala WhatsApp iOS.",
     "Pinggiran pelangi di tepi kaca dihapus; tepi kaca sekarang bersih dengan kilau putih tipis.",
     "Pengaturan bergaya iOS: baris yang berurutan menyatu dalam satu kelompok dengan garis pemisah tipis.",
     "Kontak baru ala WhatsApp: tambah lewat nomor ID, beri nama, lalu mulai chat. Pencarian di daftar chat hanya menampilkan kontak yang sudah tersimpan.",
-    "Gelembung tab bar lebih realistis: membiaskan isi di bawahnya saat diam, makin tebal dan bercahaya saat ditekan."
+    "Gelembung tab bar lebih realistis: membiaskan isi di bawahnya saat diam, makin tebal dan bercahaya saat ditekan.",
+    "Perbaikan crash \"LayoutNode should be attached\" saat berpindah tab: halaman tab sekarang memakai pager bawaan Compose.",
+    "Laporan crash kini menyimpan penyebab utama dan baris kode ChatVerse, supaya mudah dilacak."
   ]
 }
