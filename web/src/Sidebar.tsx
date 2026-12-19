@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { motion } from "motion/react";
-import { PAGES } from "./content";
+import { PAGES, APP_VERSION } from "./content";
 import { Link } from "./router";
 import { audio } from "./audio";
 import { scrollToEl } from "./smooth";
@@ -90,7 +90,7 @@ export default function Sidebar({ path, open, setOpen, min, setMin, onSearch }: 
             <span className="mono">{c.done ? "Rilis" : "Rilis 20 Des, 09.00 WIB"}</span>
             <b>{left}</b>
           </Link>
-          <div className="sb-row"><SoundButton /><span className="mono ver">v0.9.4</span></div>
+          <div className="sb-row"><SoundButton /><span className="mono ver">v{APP_VERSION}</span></div>
         </div>
       </aside>
     </>

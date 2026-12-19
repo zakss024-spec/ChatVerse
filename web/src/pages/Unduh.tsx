@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { STEPS } from "../content";
+import { STEPS, APP_VERSION } from "../content";
 import { Countdown, DownloadButton } from "../sections/Hero";
 import { Link } from "../router";
 import { PageHero, Sec } from "./common";
@@ -26,7 +26,7 @@ export default function Unduh() {
         <p className="mono">Rilis 20 Desember 2026, 09.00 WIB</p>
         <Countdown big />
         <DownloadButton />
-        <p className="mono spec">Android 8.0+ · sekitar 76 MB · versi 0.9.4</p>
+        <p className="mono spec">Android 8.0+ · sekitar 76 MB · versi {APP_VERSION}</p>
       </section>
       <Sec id="cek" toc="Cek perangkat" n="01" title="Cek perangkat">
         {d.kind === "other" && <p>Kamu membuka situs ini bukan dari HP Android, jadi tidak ada yang bisa dicek. Buka halaman ini dari HP yang akan dipakai, atau lihat tabel di <Link to="/panduan#syarat" className="link">Panduan</Link>.</p>}

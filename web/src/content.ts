@@ -93,7 +93,10 @@ export const FEATURES: { n: string; title: string; line: string; detail: string;
     detail: "Sejak 0.9.4 versi emulator tidak lagi ikut dibungkus, jadi ukuran turun dari sekitar 144 MB menjadi sekitar 76 MB. HP Android biasa tidak terpengaruh." },
 ];
 
+export const APP_VERSION = "1.0.0";
+
 export const LOG: { v: string; title: string; items: string[] }[] = [
+  { v: "1.0.0", title: "Kaca baru dan kontak", items: ["Liquid Glass dibuat ulang dengan library open source; tab bar bisa digeser, gelembung kaca lebih tebal", "Tepi kaca tanpa pinggiran pelangi", "Kontak baru: tambah lewat nomor ID, beri nama, lalu mulai chat; pencarian chat hanya di kontak tersimpan", "Pengaturan bergaya iOS dengan baris berkelompok", "Mode Standar tanpa efek kaca sama sekali", "Beberapa crash di mode Liquid Glass diperbaiki, laporan crash lebih rinci"] },
   { v: "0.9.4", title: "Lebih ringan, bisa menghilang", items: ["APK turun dari sekitar 144 MB ke sekitar 76 MB", "Pesan hilang sendiri di chat pribadi", "Tab bar kaca melayang dengan pil kaca di tab aktif"] },
   { v: "0.9.3", title: "Profil baru dan keamanan", items: ["Profil layar penuh dengan tombol kaca", "Kunci aplikasi dengan sidik jari atau PIN", "Pesan berbintang, terjadwal, dan pencarian lintas chat", "Pemilih musik status yang baru", "Centang biru dan layar turun sendiri setelah kirim"] },
   { v: "0.9.2", title: "Wordmark dan pembiasan", items: ["Wordmark login: acak, merenggang, lalu terkunci dengan glitch", "Pembiasan kaca berbasis bentuk (SDF)"] },
@@ -129,7 +132,7 @@ export const PAGES: { key: PageKey; path: string; label: string; line: string; g
   { key: "keamanan", path: "/keamanan", label: "Keamanan", line: "Akun, kunci, pesan hilang", group: "Jelajah", icon: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z", dock: true },
   { key: "kaca", path: "/kaca", label: "Lab kaca", line: "Lensa kaca yang bisa diatur", group: "Jelajah", icon: "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM8 12a4 4 0 0 1 4-4" },
   { key: "panduan", path: "/panduan", label: "Panduan", line: "Cara pasang dan cara pakai", group: "Pelajari", icon: "M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 21V5M9 7h6", dock: true },
-  { key: "catatan", path: "/catatan", label: "Catatan rilis", line: "Dari 0.5 sampai 0.9.4", group: "Pelajari", icon: "M5 6h14M5 12h14M5 18h9" },
+  { key: "catatan", path: "/catatan", label: "Catatan rilis", line: "Dari 0.5 sampai 1.0.0", group: "Pelajari", icon: "M5 6h14M5 12h14M5 18h9" },
   { key: "bantuan", path: "/bantuan", label: "Bantuan", line: "Tanya jawab yang bisa dicari", group: "Pelajari", icon: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 1-1 1.7M12 17h.01" },
   { key: "unduh", path: "/unduh", label: "Unduh", line: "Hitung mundur, cek perangkat", group: "Ikut serta", icon: "M12 3v12M7 10l5 5 5-5M5 21h14" },
   { key: "tentang", path: "/tentang", label: "Tentang", line: "Bahan dan kredit", group: "Ikut serta", icon: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 11v6M12 7h.01" },
