@@ -36,6 +36,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.runtime.snapshotFlow
+import kotlin.math.roundToInt
+import kotlinx.coroutines.flow.collectLatest
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.slideOutHorizontally
@@ -1076,6 +1079,9 @@ private fun ChatVerseAppContent(accessToken: String, onLogout: () -> Unit) {
         color = AppearanceState.background
     ) {
         CompositionLocalProvider(LocalGlassBackdrop provides glassBackdrop) {
+        // Ganti mode (standar <-> liquid glass) membangun ulang seluruh tampilan, bukan mengubahnya di tempat:
+        // mengubah cabang tata letak sambil mengukur memicu "LayoutNode should be attached to an owner".
+        androidx.compose.runtime.key(LiquidGlassState.enabled) {
         Box(modifier = Modifier.fillMaxSize()) {
             Box(
                 modifier = Modifier
@@ -1121,25 +1127,24 @@ private fun ChatVerseAppContent(accessToken: String, onLogout: () -> Unit) {
                     }
                 }
                 if (LiquidGlassState.enabled) {
-                    // Live pager: pages follow the glass bubble frame by frame, so dragging the
-                    // tab bar slides the pages along with it. Only pages within one screen of the
-                    // bubble are composed.
-                    val visiblePages by remember {
-                        derivedStateOf {
-                            (0 until 5).filter { it == selectedTab || kotlin.math.abs(it - navPosition.floatValue) < 1f }
+                    // Halaman mengikuti gelembung kaca frame demi frame. Memakai HorizontalPager bawaan
+                    // Compose (lazy layout) supaya halaman dipasang dan dilepas dengan aman; sebelumnya
+                    // dirakit manual dan bisa memicu "LayoutNode should be attached to an owner".
+                    val pagerState = androidx.compose.foundation.pager.rememberPagerState(initialPage = selectedTab.coerceIn(0, 4)) { 5 }
+                    LaunchedEffect(pagerState) {
+                        snapshotFlow { navPosition.floatValue }.collectLatest { pos ->
+                            val clamped = pos.coerceIn(0f, 4f)
+                            val page = clamped.roundToInt().coerceIn(0, 4)
+                            pagerState.scrollToPage(page, (clamped - page).coerceIn(-0.5f, 0.5f))
                         }
                     }
-                    Box(Modifier.weight(1f).fillMaxWidth()) {
-                        visiblePages.forEach { page ->
-                            androidx.compose.runtime.key(page) {
-                                Box(
-                                    Modifier.fillMaxSize().graphicsLayer {
-                                        translationX = (page - navPosition.floatValue) * size.width
-                                    }
-                                ) { renderTab(page) }
-                            }
-                        }
-                    }
+                    androidx.compose.foundation.pager.HorizontalPager(
+                        state = pagerState,
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        userScrollEnabled = false,
+                        beyondViewportPageCount = 0,
+                        key = { it }
+                    ) { page -> renderTab(page) }
                 } else {
                     AnimatedContent(
                         targetState = selectedTab,
@@ -1179,6 +1184,7 @@ private fun ChatVerseAppContent(accessToken: String, onLogout: () -> Unit) {
                     onPosition = { navPosition.floatValue = it }
                 )
             }
+        }
         }
         }
     }

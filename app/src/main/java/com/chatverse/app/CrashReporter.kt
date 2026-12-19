@@ -38,11 +38,27 @@ internal object CrashReporter {
             runCatching {
                 val text = "ChatVerse ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})\n" +
                     "Android ${android.os.Build.VERSION.SDK_INT} · ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}\n" +
-                    "Thread: ${thread.name}\n\n" + error.stackTraceToString().take(6000)
+                    "Thread: ${thread.name}\n\n" + summarize(error)
                 app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, text).commit()
             }
             previous?.uncaughtException(thread, error)
         }
+    }
+
+    /**
+     * The first frames of a Compose crash are all library code; the frame that points at ChatVerse is far
+     * below and used to be cut off. Keep the root cause, the top frames, and every com.chatverse frame.
+     */
+    private fun summarize(error: Throwable): String {
+        var root: Throwable = error
+        while (root.cause != null && root.cause !== root) root = root.cause!!
+        val lines = error.stackTraceToString().lines()
+        val own = lines.filter { it.contains("com.chatverse") }.take(30)
+        val out = StringBuilder()
+        out.append("Penyebab: ").append(root.javaClass.name).append(": ").append(root.message).append("\n\n")
+        out.append("Frame ChatVerse:\n").append(if (own.isEmpty()) "(tidak ada)" else own.joinToString("\n")).append("\n\n")
+        out.append("Awal stack trace:\n").append(lines.take(25).joinToString("\n"))
+        return out.toString().take(7000)
     }
 
     fun pending(context: Context): String? =
