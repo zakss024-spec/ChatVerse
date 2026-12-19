@@ -1,11 +1,6 @@
 # Catatan rilis yang tampil di bagian "What's New" pada dialog update dan di halaman rilis GitHub.
 # Tulis satu poin per baris (maksimal 8 poin, 180 karakter per poin). Baris kosong dan baris berawalan # diabaikan.
 # Ubah isi file ini SEBELUM membuat tag versi baru. Kalau tidak ada poin, dipakai kalimat umum.
-Liquid glass dibuat ulang memakai library open source Kyant0 AndroidLiquidGlass: tab bar bisa digeser, gelembung kaca membiaskan isi di bawahnya.
-Header chat dan kolom pesan memakai kaca; pesan beruntun dikelompokkan ala WhatsApp iOS.
-Pinggiran pelangi di tepi kaca dihapus; tepi kaca sekarang bersih dengan kilau putih tipis.
-Pengaturan bergaya iOS: baris yang berurutan menyatu dalam satu kelompok dengan garis pemisah tipis.
-Kontak baru ala WhatsApp: tambah lewat nomor ID, beri nama, lalu mulai chat. Pencarian di daftar chat hanya menampilkan kontak yang sudah tersimpan.
-Video call dan live stream: gambar kini digambar langsung dari frame video (tidak lagi layar hitam), kamera 360p supaya ringan.
-Komentar live menampilkan nama kontak yang kamu simpan, bukan nomor ID.
-Musik status: lagu bawaan buatan sendiri dihapus; pilih lagu dari file di HP.
+Video call dan live stream: gambar kini digambar langsung dari frame video, tidak lagi layar hitam. Kamera 360p supaya ringan.
+Komentar di live menampilkan nama kontak yang kamu simpan, bukan nomor ID.
+Musik status: 8 lagu bawaan dihapus. Pilih lagu dari file di HP-mu lewat tombol di pemilih musik.
