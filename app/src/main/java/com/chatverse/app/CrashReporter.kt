@@ -75,7 +75,7 @@ internal object CrashReporter {
             hit.reason == android.app.ApplicationExitInfo.REASON_ANR ->
                 runCatching { hit.traceInputStream?.bufferedReader()?.use { it.readText().take(3500) } }.getOrNull()
             // Android 12+ gives the native tombstone as protobuf; pull out the readable names (threads, libraries, functions).
-            isNative -> runCatching { hit.traceInputStream?.use { nativeStrings(it.readBytes()) } }.getOrNull()
+            isNative -> runCatching { hit.traceInputStream?.use { val raw = it.readBytes(); runCatching { crashingThread(raw) }.getOrNull() ?: nativeStrings(raw) } }.getOrNull()
             else -> null
         }
         // The user cannot reach the settings screen to switch modes once every tap crashes, so any native crash
@@ -115,6 +115,56 @@ internal object CrashReporter {
         return out.toString().take(7000)
     }
 
+    // --- Minimal protobuf reader for the Android native tombstone (only what is needed to name the crashing frames). ---
+    private class Pb(val b: ByteArray, var i: Int = 0, val end: Int = b.size) {
+        fun more() = i < end
+        fun varint(): Long { var r = 0L; var s = 0; while (true) { val x = b[i++].toInt() and 0xFF; r = r or ((x and 0x7F).toLong() shl s); if (x < 0x80) return r; s += 7 } }
+        /** Returns field number to payload (Long for varints, ByteArray for length-delimited), or null at the end. */
+        fun next(): Pair<Int, Any>? {
+            if (!more()) return null
+            val key = varint().toInt(); val f = key ushr 3
+            return when (key and 7) {
+                0 -> f to varint()
+                1 -> { i += 8; f to 0L }
+                2 -> { val n = varint().toInt(); val v = b.copyOfRange(i, i + n); i += n; f to v }
+                5 -> { i += 4; f to 0L }
+                else -> throw IllegalStateException("wire")
+            }
+        }
+    }
+    private fun fields(bytes: ByteArray): List<Pair<Int, Any>> { val r = Pb(bytes); val out = ArrayList<Pair<Int, Any>>(); while (true) out.add(r.next() ?: break); return out }
+    private fun str(v: Any?) = (v as? ByteArray)?.toString(Charsets.UTF_8).orEmpty()
+
+    /** Signal, fault address and the stack of the thread that crashed, or null if the tombstone cannot be read. */
+    private fun crashingThread(raw: ByteArray): String? {
+        val top = fields(raw)
+        val tid = (top.firstOrNull { it.first == 6 }?.second as? Long) ?: return null
+        val out = StringBuilder()
+        top.firstOrNull { it.first == 10 }?.let { sig ->
+            val f = fields(sig.second as ByteArray)
+            out.append("Sinyal: ").append(str(f.firstOrNull { it.first == 2 }?.second))
+                .append(" / ").append(str(f.firstOrNull { it.first == 4 }?.second))
+            (f.firstOrNull { it.first == 9 }?.second as? Long)?.let { out.append(" · alamat 0x").append(java.lang.Long.toHexString(it)) }
+            out.append("\n")
+        }
+        top.filter { it.first == 14 }.forEach { out.append("Pesan abort: ").append(str(it.second).take(200)).append("\n") }
+        top.filter { it.first == 15 }.forEach { c -> fields(c.second as ByteArray).firstOrNull { it.first == 1 }?.let { out.append("Sebab: ").append(str(it.second).take(200)).append("\n") } }
+        for ((fn, v) in top) {
+            if (fn != 16) continue
+            val entry = fields(v as ByteArray)
+            if ((entry.firstOrNull { it.first == 1 }?.second as? Long) != tid) continue
+            val th = fields(entry.first { it.first == 2 }.second as ByteArray)
+            out.append("Thread crash: ").append(str(th.firstOrNull { it.first == 2 }?.second)).append(" (").append(tid).append(")\n")
+            th.filter { it.first == 4 }.take(30).forEach { fr ->
+                val f = fields(fr.second as ByteArray)
+                val fnName = str(f.firstOrNull { it.first == 4 }?.second).take(100).ifBlank { "?" }
+                val file = str(f.firstOrNull { it.first == 6 }?.second).substringAfterLast('/')
+                out.append("  ").append(fnName).append("  ").append(file).append("\n")
+            }
+        }
+        return out.toString().ifBlank { null }
+    }
+
     private fun nativeStrings(bytes: ByteArray): String {
         val out = LinkedHashSet<String>()
         val cur = StringBuilder()
@@ -127,7 +177,7 @@ internal object CrashReporter {
             if (c in 0x20..0x7E) cur.append(c.toChar()) else flush()
         }
         flush()
-        return out.take(70).joinToString("\n") { it.take(120) }
+        return out.take(40).joinToString("\n") { it.take(120) }
     }
 
     fun pending(context: Context): String? =
