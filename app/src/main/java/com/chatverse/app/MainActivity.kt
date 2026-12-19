@@ -1079,6 +1079,9 @@ private fun ChatVerseAppContent(accessToken: String, onLogout: () -> Unit) {
         color = AppearanceState.background
     ) {
         CompositionLocalProvider(LocalGlassBackdrop provides glassBackdrop) {
+        // Ganti mode (standar <-> liquid glass) membangun ulang seluruh tampilan, bukan mengubahnya di tempat:
+        // mengubah cabang tata letak sambil mengukur memicu "LayoutNode should be attached to an owner".
+        androidx.compose.runtime.key(LiquidGlassState.enabled) {
         Box(modifier = Modifier.fillMaxSize()) {
             Box(
                 modifier = Modifier
@@ -1181,6 +1184,7 @@ private fun ChatVerseAppContent(accessToken: String, onLogout: () -> Unit) {
                     onPosition = { navPosition.floatValue = it }
                 )
             }
+        }
         }
         }
     }
