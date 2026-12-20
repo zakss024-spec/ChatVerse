@@ -142,6 +142,7 @@ internal object CallApi {
 object CallLauncher {
     /** Returns a user-facing error message, or null when the call screen was opened. */
     suspend fun start(accessToken: String, conversationId: String, peerName: String, video: Boolean): String? {
+        if (!com.chatverse.app.RemoteConfig.enabled("calls")) return com.chatverse.app.RemoteConfig.DISABLED_MESSAGE
         if (CallCenter.active != null || CallCenter.incoming != null) return "Selesaikan panggilan yang sedang berjalan dulu."
         val me = CallApi.myId(accessToken) ?: return "Sesi perlu diperbarui. Coba lagi."
         val peer = CallApi.peerOf(accessToken, conversationId, me)

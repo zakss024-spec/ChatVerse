@@ -151,16 +151,21 @@ private fun sha256Of(file: File): String {
  * so a truncated or altered download is reported clearly instead of as Android's generic
  * "package appears to be invalid".
  */
-private suspend fun downloadUpdateApk(
+internal suspend fun downloadUpdateApk(
     context: Context,
     update: ChatVerseUpdateInfo,
     onProgress: (Int) -> Unit
 ): Result<File> = withContext(Dispatchers.IO) {
     runCatching {
         val directory = File(context.cacheDir, "updates").apply { mkdirs() }
+        val target = File(directory, "ChatVerse-${update.versionName}.apk")
+        val expectedHash = update.sha256.trim().lowercase()
+        if (target.exists() && expectedHash.length == 64 && sha256Of(target) == expectedHash) {
+            onProgress(100)
+            return@runCatching target
+        }
         directory.listFiles()?.forEach { it.delete() }
         val partial = File(directory, "ChatVerse-update.part")
-        val target = File(directory, "ChatVerse-${update.versionName}.apk")
         val request = Request.Builder().url(update.downloadUrl).build()
         downloadHttpClient.newCall(request).execute().use { response ->
             if (!response.isSuccessful) error("Server menjawab HTTP ${response.code}.")
@@ -364,6 +369,7 @@ class ChatVerseUpdateWorker(
 ) : CoroutineWorker(appContext, workerParams) {
     override suspend fun doWork(): Result {
         val update = checkChatVerseUpdate() ?: return Result.success()
+        if (AutoUpdate.tryInstall(applicationContext, update)) return Result.success()
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(
                 applicationContext,

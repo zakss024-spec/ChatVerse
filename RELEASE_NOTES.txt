@@ -1,10 +1,7 @@
 # Catatan rilis yang tampil di bagian "What's New" pada dialog update dan di halaman rilis GitHub.
 # Tulis satu poin per baris (maksimal 8 poin, 180 karakter per poin). Baris kosong dan baris berawalan # diabaikan.
 # Ubah isi file ini SEBELUM membuat tag versi baru. Kalau tidak ada poin, dipakai kalimat umum.
-Notifikasi pesan menampilkan isi pesan, dan bisa dibalas langsung dari notifikasi.
-Nada dering telepon dan nada notifikasi bisa dipilih di Pengaturan: Asek, Awas ombak, Your phone, Klontar, Fahh, atau file audio dari HP-mu.
-Panggilan masuk sekarang berbunyi saat aplikasi terbuka, memakai nada pilihanmu.
-Notifikasi memakai nama kontak yang kamu simpan.
-Memperbaiki layar macet dan aplikasi tertutup sendiri saat mengakhiri panggilan video atau live stream.
-Live stream: kolom komentar, tombol kirim, dan tombol like tidak lagi terpotong di bawah layar.
-Baris angka frame kamera di video call dan live dihapus.
+Pembaruan kecil (misalnya 1.0.3 ke 1.0.4) bisa terpasang sendiri di latar belakang lewat Wi-Fi. Bisa dimatikan di Pengaturan, Pembaruan kecil otomatis.
+Rilis besar tetap muncul sebagai dialog update seperti biasa.
+Fitur yang bermasalah (panggilan, live, pesan terjadwal) kini bisa dimatikan sementara dari server tanpa perlu update aplikasi.
+Dering panggilan masuk lewat notifikasi memakai jalur baru, supaya nama penelepon dan nada pilihanmu ikut tampil.

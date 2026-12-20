@@ -82,6 +82,7 @@ internal fun ScheduleMessageDialog(
 
     fun schedule(at: ZonedDateTime) {
         if (busy || text.isEmpty() || myUserId.isBlank()) return
+        if (!RemoteConfig.enabled("scheduled")) { status = RemoteConfig.DISABLED_MESSAGE; return }
         if (!at.isAfter(ZonedDateTime.now(zone).plusSeconds(30))) { status = "Pilih waktu yang lebih nanti."; return }
         busy = true; status = ""
         scope.launch {
