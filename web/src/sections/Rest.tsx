@@ -60,7 +60,7 @@ export function Features() {
   const [open, setOpen] = useState<string | null>("05");
   return (
     <section className="block" id="fitur">
-      <Heading n="02" title="Daftar fitur" kicker="20 fitur" />
+      <Heading n="02" title="Daftar fitur" kicker="21 fitur" />
       <ol className="index">
         {FEATURES.map((f) => {
           const on = open === f.n;
