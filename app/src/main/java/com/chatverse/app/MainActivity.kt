@@ -69,6 +69,7 @@ import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
@@ -923,6 +924,7 @@ private fun accentColorHex(color: Color): String {
 class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch { RemoteConfig.refresh(applicationContext) }
         AppLock.onStart()
         com.chatverse.app.push.AppForeground.started = true
         runCatching {
@@ -939,6 +941,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         ChatVerseUpdateNotifications.schedule(this)
+        RemoteConfig.load(this)
         val themePrefs = getSharedPreferences("chatverse_theme", Context.MODE_PRIVATE)
         LiquidGlassState.enabled = themePrefs.getBoolean("liquid_glass_enabled", false)
         if (LiquidGlassState.enabled) {
@@ -3510,6 +3513,7 @@ private fun UpdatesScreen(accessToken:String) {
                 Button(onClick = {
                     liveTitleOpen = false
                     scope.launch {
+                        if (!RemoteConfig.enabled("live")) { status = RemoteConfig.DISABLED_MESSAGE; return@launch }
                         val id = com.chatverse.app.ui.live.LiveApi.create(accessToken, liveTitle.trim())
                         if (id == null) status = "Live gagal dimulai. Coba lagi."
                         else { liveTitle = ""; liveRoom = Triple(id, "Kamu", true) }
@@ -4430,8 +4434,13 @@ private fun ProfileScreen(
     SettingsRow(Icons.Rounded.Call, Color(0xFF30A46C), ToneKind.CALL.title, "Sekarang: " + Tones.label(profileContext, ToneKind.CALL) + if (toneTick < 0) "" else "", pos = RowPos.Middle) {
         toneKind = ToneKind.CALL
     }
-    SettingsRow(Icons.Rounded.MusicNote, Color(0xFFE0A100), ToneKind.MESSAGE.title, "Sekarang: " + Tones.label(profileContext, ToneKind.MESSAGE) + if (toneTick < 0) "" else "", pos = RowPos.Bottom) {
+    SettingsRow(Icons.Rounded.MusicNote, Color(0xFFE0A100), ToneKind.MESSAGE.title, "Sekarang: " + Tones.label(profileContext, ToneKind.MESSAGE) + if (toneTick < 0) "" else "", pos = RowPos.Middle) {
         toneKind = ToneKind.MESSAGE
+    }
+    var autoUpdateOn by remember { mutableStateOf(AutoUpdate.enabled(profileContext)) }
+    SettingsRow(Icons.Rounded.Download, Color(0xFF3B82F6), "Pembaruan kecil otomatis", if (autoUpdateOn) "Aktif: dipasang sendiri lewat Wi-Fi" else "Mati: kamu yang memasang", pos = RowPos.Bottom) {
+        autoUpdateOn = !autoUpdateOn
+        AutoUpdate.setEnabled(profileContext, autoUpdateOn)
     }
     toneKind?.let { kind -> TonePickerDialog(kind) { toneKind = null; toneTick++ } }
     SettingsHeading("KEAMANAN")
