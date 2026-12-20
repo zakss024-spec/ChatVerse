@@ -69,6 +69,42 @@ internal object IncomingNotifications {
         }.getOrNull()
     }
 
+    fun chatBuilder(
+        context: Context,
+        channelId: String,
+        conversationId: String,
+        notificationId: Int,
+        title: CharSequence,
+        text: CharSequence,
+        style: NotificationCompat.MessagingStyle
+    ): NotificationCompat.Builder {
+        val replyIntent = Intent(context, ReplyReceiver::class.java)
+            .setAction(ACTION_REPLY)
+            .putExtra(EXTRA_CONVERSATION, conversationId)
+            .putExtra(EXTRA_NOTIFICATION_ID, notificationId)
+        val replyFlags = PendingIntent.FLAG_UPDATE_CURRENT or
+            (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0)
+        val replyPending = PendingIntent.getBroadcast(context, notificationId, replyIntent, replyFlags)
+        val remoteInput = RemoteInput.Builder(REPLY_KEY).setLabel("Balas").build()
+        val replyAction = NotificationCompat.Action.Builder(R.drawable.ic_notification, "Balas", replyPending)
+            .addRemoteInput(remoteInput)
+            .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_REPLY)
+            .setShowsUserInterface(false)
+            .setAllowGeneratedReplies(true)
+            .build()
+        return NotificationCompat.Builder(context, channelId)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setColor(0xFF22E5F0.toInt())
+            .setStyle(style)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setAutoCancel(true)
+            .setContentIntent(openAppIntent(context))
+            .addAction(replyAction)
+    }
+
     fun showChat(context: Context, data: Map<String, String>) {
         if (AppForeground.started) return
         val conversationId = data["conversation_id"].orEmpty()
@@ -86,33 +122,7 @@ internal object IncomingNotifications {
             ?: NotificationCompat.MessagingStyle(me)
         style.addMessage(text, System.currentTimeMillis(), sender)
 
-        val replyIntent = Intent(context, ReplyReceiver::class.java)
-            .setAction(ACTION_REPLY)
-            .putExtra(EXTRA_CONVERSATION, conversationId)
-            .putExtra(EXTRA_NOTIFICATION_ID, notificationId)
-        val replyFlags = PendingIntent.FLAG_UPDATE_CURRENT or
-            (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0)
-        val replyPending = PendingIntent.getBroadcast(context, notificationId, replyIntent, replyFlags)
-        val remoteInput = RemoteInput.Builder(REPLY_KEY).setLabel("Balas").build()
-        val replyAction = NotificationCompat.Action.Builder(R.drawable.ic_notification, "Balas", replyPending)
-            .addRemoteInput(remoteInput)
-            .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_REPLY)
-            .setShowsUserInterface(false)
-            .setAllowGeneratedReplies(true)
-            .build()
-
-        val notification = NotificationCompat.Builder(context, channelId)
-            .setSmallIcon(R.drawable.ic_notification)
-            .setColor(0xFF22E5F0.toInt())
-            .setStyle(style)
-            .setContentTitle(title)
-            .setContentText(text)
-            .setCategory(NotificationCompat.CATEGORY_MESSAGE)
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setAutoCancel(true)
-            .setContentIntent(openAppIntent(context))
-            .addAction(replyAction)
-            .build()
+        val notification = chatBuilder(context, channelId, conversationId, notificationId, title, text, style).build()
         runCatching { manager.notify(notificationId, notification) }
     }
 
@@ -156,7 +166,7 @@ class ReplyReceiver : BroadcastReceiver() {
                 false
             }
             try {
-                finish(app, notificationId, reply, sent)
+                finish(app, conversationId, notificationId, reply, sent)
             } finally {
                 pending.finish()
             }
@@ -185,15 +195,17 @@ class ReplyReceiver : BroadcastReceiver() {
         return true
     }
 
-    private fun finish(context: Context, notificationId: Int, text: String, sent: Boolean) {
+    private fun finish(context: Context, conversationId: String, notificationId: Int, text: String, sent: Boolean) {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
         val active = manager.activeNotifications.firstOrNull { it.id == notificationId }?.notification
         if (active != null) {
             val style = NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(active)
             if (style != null) {
                 if (sent) style.addMessage(text, System.currentTimeMillis(), null as Person?)
-                val rebuilt = NotificationCompat.Builder.recoverBuilder(context, active)
-                    .setStyle(style)
+                val title = active.extras.getCharSequence(Notification.EXTRA_TITLE) ?: "Pesan"
+                val last = active.extras.getCharSequence(Notification.EXTRA_TEXT) ?: ""
+                val rebuilt = IncomingNotifications
+                    .chatBuilder(context, active.channelId, conversationId, notificationId, title, if (sent) text else last, style)
                     .setOnlyAlertOnce(true)
                     .build()
                 manager.notify(notificationId, rebuilt)
