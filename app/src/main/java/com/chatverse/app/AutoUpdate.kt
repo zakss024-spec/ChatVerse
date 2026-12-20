@@ -44,7 +44,7 @@ internal object AutoUpdate {
         if (!enabled(context) || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false
         if (update.isMandatory || !isSmall(update) || !update.hasVerifiedReleaseUrl) return false
         if (!context.packageManager.canRequestPackageInstalls()) return false
-        if (AppForeground.started || com.chatverse.app.ui.call.CallCenter.active != null) return false
+        if (com.chatverse.app.push.AppForeground.started || com.chatverse.app.ui.call.CallCenter.active != null) return false
         if (metered(context)) return false
         val tries = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(KEY_TRIES + update.versionCode, 0)
         return tries < MAX_TRIES
@@ -57,7 +57,7 @@ internal object AutoUpdate {
         val triesKey = KEY_TRIES + update.versionCode
         prefs.edit().putInt(triesKey, prefs.getInt(triesKey, 0) + 1).apply()
         val apk = downloadUpdateApk(context, update) { }.getOrNull() ?: return false
-        if (AppForeground.started) return false
+        if (com.chatverse.app.push.AppForeground.started) return false
         return runCatching { commit(context, apk) }.getOrDefault(false)
     }
 
