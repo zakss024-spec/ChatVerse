@@ -1,12 +1,16 @@
 {
-  "versionCode": 10001,
-  "versionName": "1.0.1",
+  "versionCode": 10002,
+  "versionName": "1.0.2",
   "minimumSupportedVersionCode": 1,
-  "downloadUrl": "https://github.com/zakss024-spec/ChatVerse/releases/download/v1.0.1/ChatVerse-v1.0.1.apk",
-  "sha256": "4790042ba96210c3aedd225849064d8ce1e423e8d3847f69c9bebe2f54bab82f",
+  "downloadUrl": "https://github.com/zakss024-spec/ChatVerse/releases/download/v1.0.2/ChatVerse-v1.0.2.apk",
+  "sha256": "d06a043d8ddcdadef33e6c91993dc39bd0191fbf2215a8d6ac0173fa32b9cfd3",
   "releaseNotes": [
-    "Video call dan live stream: gambar kini digambar langsung dari frame video, tidak lagi layar hitam. Kamera 360p supaya ringan.",
-    "Komentar di live menampilkan nama kontak yang kamu simpan, bukan nomor ID.",
-    "Musik status: 8 lagu bawaan dihapus. Pilih lagu dari file di HP-mu lewat tombol di pemilih musik."
+    "Notifikasi pesan menampilkan isi pesan, dan bisa dibalas langsung dari notifikasi.",
+    "Nada dering telepon dan nada notifikasi bisa dipilih di Pengaturan: Asek, Awas ombak, Your phone, Klontar, Fahh, atau file audio dari HP-mu.",
+    "Panggilan masuk sekarang berbunyi saat aplikasi terbuka, memakai nada pilihanmu.",
+    "Notifikasi memakai nama kontak yang kamu simpan.",
+    "Memperbaiki layar macet dan aplikasi tertutup sendiri saat mengakhiri panggilan video atau live stream.",
+    "Live stream: kolom komentar, tombol kirim, dan tombol like tidak lagi terpotong di bawah layar.",
+    "Baris angka frame kamera di video call dan live dihapus."
   ]
 }
