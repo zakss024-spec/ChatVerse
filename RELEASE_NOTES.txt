@@ -1,6 +1,6 @@
 # Catatan rilis yang tampil di bagian "What's New" pada dialog update dan di halaman rilis GitHub.
 # Tulis satu poin per baris (maksimal 8 poin, 180 karakter per poin). Baris kosong dan baris berawalan # diabaikan.
 # Ubah isi file ini SEBELUM membuat tag versi baru. Kalau tidak ada poin, dipakai kalimat umum.
-Video call dan live stream: gambar kini digambar langsung dari frame video, tidak lagi layar hitam. Kamera 360p supaya ringan.
-Komentar di live menampilkan nama kontak yang kamu simpan, bukan nomor ID.
-Musik status: 8 lagu bawaan dihapus. Pilih lagu dari file di HP-mu lewat tombol di pemilih musik.
+Memperbaiki layar macet dan aplikasi tertutup sendiri saat mengakhiri panggilan video atau live stream.
+Live stream: kolom komentar, tombol kirim, dan tombol like tidak lagi terpotong di bawah layar.
+Baris angka frame kamera di video call dan live dihapus.

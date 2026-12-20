@@ -168,17 +168,19 @@ fun LiveRoomDialog(accessToken: String, streamId: String, hostName: String, onCl
         }
     }
     LaunchedEffect(chat.size) { if (chat.isNotEmpty()) listState.animateScrollToItem(chat.lastIndex) }
-    DisposableEffect(Unit) { onDispose { runCatching { room.disconnect() }; runCatching { room.release() } } }
+    val tornDown = remember { java.util.concurrent.atomic.AtomicBoolean(false) }
+    fun tearDown() { if (tornDown.compareAndSet(false, true)) com.chatverse.app.ui.call.teardownRoom(room) }
+    DisposableEffect(Unit) { onDispose { tearDown() } }
 
     fun leave() {
         scope.launch {
             if (isHost) LiveApi.end(accessToken, streamId)
-            runCatching { room.disconnect() }
+            tearDown()
             onClose()
         }
     }
 
-    Dialog(onDismissRequest = { leave() }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    Dialog(onDismissRequest = { leave() }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Box(Modifier.fillMaxSize().background(Color(0xFF0A0C12)).imePadding()) {
             val shown = if (isHost) localVideo else remoteVideo
             if (shown != null && !ended) LiveVideo(room, shown, Modifier.fillMaxSize(), mirror = isHost, probe = probe)
@@ -203,10 +205,6 @@ fun LiveRoomDialog(accessToken: String, streamId: String, hostName: String, onCl
                 Spacer(Modifier.width(8.dp))
                 Button(onClick = { leave() }, shape = RoundedCornerShape(50)) { Text(if (isHost && !ended) "Akhiri" else "Tutup") }
             }
-
-            if (connected) com.chatverse.app.ui.call.VideoStatusLine(
-                probe, null, Modifier.align(Alignment.TopStart).statusBarsPadding().padding(start = 14.dp, top = 54.dp)
-            )
 
             // Floating hearts
             hearts.forEach { h -> key(h.id) { FloatingHeart(h) { hearts.remove(h) } } }
