@@ -90,6 +90,17 @@ async function createFirebaseAccessToken(serviceAccount: any): Promise<string> {
   return result.access_token;
 }
 
+function previewOf(message: any): string {
+  const type = String(message?.message_type ?? "text");
+  const content = String(message?.content ?? "").replace(/\s+/g, " ").trim();
+  const mime = String(message?.media_mime_type ?? "");
+  if (type === "text") return (content || "Pesan baru").slice(0, 200);
+  if (type === "image") return content === "Stiker" ? "Stiker" : "Foto";
+  if (type === "video") return "Video";
+  if (mime.startsWith("audio/")) return "Pesan suara";
+  return content ? `Dokumen: ${content}`.slice(0, 200) : "Dokumen";
+}
+
 Deno.serve(async (request: Request) => {
   if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (request.method !== "POST") return json({ error: "Method not allowed." }, 405);
@@ -118,7 +129,7 @@ Deno.serve(async (request: Request) => {
     }
 
     const messages = await adminGet(
-      `messages?select=id,conversation_id,sender_id,deleted_at&id=eq.${encodeURIComponent(messageId)}&conversation_id=eq.${encodeURIComponent(conversationId)}&limit=1`,
+      `messages?select=id,conversation_id,sender_id,deleted_at,message_type,content,media_mime_type&id=eq.${encodeURIComponent(messageId)}&conversation_id=eq.${encodeURIComponent(conversationId)}&limit=1`,
     );
     const message = messages[0];
     if (!message || message.sender_id !== senderId || message.deleted_at) {
@@ -145,7 +156,7 @@ Deno.serve(async (request: Request) => {
 
     const inFilter = recipientIds.map((id) => `"${id}"`).join(",");
     const tokenRows = await adminGet(
-      `device_push_tokens?select=user_id,token&platform=eq.android&user_id=in.(${encodeURIComponent(inFilter)})&limit=200`,
+      `device_push_tokens?select=user_id,token,data_push&platform=eq.android&user_id=in.(${encodeURIComponent(inFilter)})&limit=200`,
     );
     if (!tokenRows.length) return json({ ok: true, sent: 0, reason: "no_registered_devices" });
 
@@ -163,6 +174,7 @@ Deno.serve(async (request: Request) => {
     );
     const senderName = String(senderProfiles[0]?.display_name || senderProfiles[0]?.username || "Pesan baru").slice(0, 80);
     const accessToken = await createFirebaseAccessToken(serviceAccount);
+    const preview = previewOf(message);
     let sent = 0;
     let failed = 0;
     let removed = 0;
@@ -176,19 +188,26 @@ Deno.serve(async (request: Request) => {
           method: "POST",
           headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
           body: JSON.stringify({
-            message: {
-              token,
-              notification: {
-                title: senderName,
-                body: "Mengirim pesan baru. Buka ChatVerse untuk melihatnya.",
+            message: row.data_push
+              ? {
+                // Aplikasi versi baru menyusun notifikasinya sendiri (isi pesan, tombol balas, nada pilihan).
+                token,
+                data: {
+                  type: "chat_message",
+                  conversation_id: conversationId,
+                  message_id: messageId,
+                  sender_id: senderId,
+                  title: senderName,
+                  body: preview,
+                },
+                android: { priority: "HIGH" },
+              }
+              : {
+                token,
+                notification: { title: senderName, body: preview },
+                data: { type: "chat_message", conversation_id: conversationId, message_id: messageId },
+                android: { priority: "HIGH", notification: { channel_id: "chatverse_messages" } },
               },
-              data: {
-                type: "chat_message",
-                conversation_id: conversationId,
-                message_id: messageId,
-              },
-              android: { priority: "HIGH", notification: { channel_id: "chatverse_messages" } },
-            },
           }),
         },
       );
