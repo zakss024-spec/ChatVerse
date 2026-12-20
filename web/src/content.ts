@@ -52,6 +52,7 @@ export const STORY = [
 export const MARQUEE = [
   "Tanpa nomor HP", "Kaca cair", "Status bermusik", "Pesan hilang sendiri", "Panggilan video berefek",
   "Siaran langsung", "Kunci aplikasi", "Pesan terjadwal", "Pesan berbintang", "Cari ke semua chat",
+  "Balas dari notifikasi", "Nada dering pilihan",
 ];
 
 export const FEATURES: { n: string; title: string; line: string; detail: string; since: string }[] = [
@@ -91,11 +92,16 @@ export const FEATURES: { n: string; title: string; line: string; detail: string;
     detail: "Saat ada versi baru, aplikasi menampilkan bagian What's New dan kamu bisa memasangnya langsung dari sana." },
   { n: "18", title: "APK yang ringan", line: "Sekitar 76 MB.", since: "0.9.4",
     detail: "Sejak 0.9.4 versi emulator tidak lagi ikut dibungkus, jadi ukuran turun dari sekitar 144 MB menjadi sekitar 76 MB. HP Android biasa tidak terpengaruh." },
+  { n: "19", title: "Balas dari notifikasi", line: "Jawab tanpa membuka aplikasi.", since: "1.0.2",
+    detail: "Notifikasi menampilkan isi pesan. Tekan Balas, ketik, kirim. Saat aplikasi sedang terbuka, notifikasi tidak muncul." },
+  { n: "20", title: "Nada dering pilihan", line: "Lima bawaan, atau file dari HP.", since: "1.0.2",
+    detail: "Di Pengaturan, Notifikasi, pilih nada untuk telepon dan untuk pesan secara terpisah. Bawaannya Asek, Awas ombak, Your phone, Klontar, dan Fahh; kamu juga bisa memilih file audio sendiri." },
 ];
 
-export const APP_VERSION = "1.0.0";
+export const APP_VERSION = "1.0.2";
 
 export const LOG: { v: string; title: string; items: string[] }[] = [
+  { v: "1.0.2", title: "Notifikasi dan nada dering", items: ["Notifikasi menampilkan isi pesan dan bisa dibalas langsung dari bayangan notifikasi", "Nada dering telepon dan nada notifikasi bisa dipilih: Asek, Awas ombak, Your phone, Klontar, Fahh, atau file dari HP", "Panggilan masuk berdering di aplikasi dan di notifikasi", "Nama kontak tersimpan tampil di notifikasi", "Perbaikan aplikasi macet saat menutup panggilan atau siaran langsung", "Kolom komentar dan tombol suka di siaran langsung tidak lagi terpotong"] },
   { v: "1.0.0", title: "Kaca baru dan kontak", items: ["Liquid Glass dibuat ulang dengan library open source; tab bar bisa digeser, gelembung kaca lebih tebal", "Tepi kaca tanpa pinggiran pelangi", "Kontak baru: tambah lewat nomor ID, beri nama, lalu mulai chat; pencarian chat hanya di kontak tersimpan", "Pengaturan bergaya iOS dengan baris berkelompok", "Mode Standar tanpa efek kaca sama sekali", "Beberapa crash di mode Liquid Glass diperbaiki, laporan crash lebih rinci"] },
   { v: "0.9.4", title: "Lebih ringan, bisa menghilang", items: ["APK turun dari sekitar 144 MB ke sekitar 76 MB", "Pesan hilang sendiri di chat pribadi", "Tab bar kaca melayang dengan pil kaca di tab aktif"] },
   { v: "0.9.3", title: "Profil baru dan keamanan", items: ["Profil layar penuh dengan tombol kaca", "Kunci aplikasi dengan sidik jari atau PIN", "Pesan berbintang, terjadwal, dan pencarian lintas chat", "Pemilih musik status yang baru", "Centang biru dan layar turun sendiri setelah kirim"] },
