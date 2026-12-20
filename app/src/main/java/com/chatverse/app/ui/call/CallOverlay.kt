@@ -496,7 +496,6 @@ private fun InCallScreen(accessToken: String, call: ActiveCall, onClose: () -> U
                     if (connected) "%02d:%02d".format(seconds / 60, seconds % 60) else phase,
                     color = Color.White.copy(alpha = 0.8f), fontSize = 14.sp
                 )
-                if (call.video && connected) VideoStatusLine(localProbe, remoteProbe)
             }
             if (!(call.video && remoteVideo != null)) {
                 PulsingAvatar(call.peerName, pulsing = !connected)
