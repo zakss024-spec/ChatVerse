@@ -373,6 +373,7 @@ private suspend fun registerPushToken(context: Context, accessToken: String) {
             .put("token", token)
             .put("device_id", deviceId)
             .put("platform", "android")
+            .put("data_push", true)
             .put("updated_at", java.time.Instant.now().toString())
         val result = supabaseCall("/rest/v1/device_push_tokens?on_conflict=user_id,device_id", accessToken, "UPSERT", body)
         if (result.first !in 200..299) {
@@ -920,8 +921,20 @@ private fun accentColorHex(color: Color): String {
 
 
 class MainActivity : ComponentActivity() {
-    override fun onStart() { super.onStart(); AppLock.onStart() }
-    override fun onStop() { AppLock.onStop(); super.onStop() }
+    override fun onStart() {
+        super.onStart()
+        AppLock.onStart()
+        com.chatverse.app.push.AppForeground.started = true
+        runCatching {
+            getSystemService(android.app.NotificationManager::class.java)
+                ?.cancel(com.chatverse.app.push.ChatVersePush.CALL_NOTIFICATION_ID)
+        }
+    }
+    override fun onStop() {
+        com.chatverse.app.push.AppForeground.started = false
+        AppLock.onStop()
+        super.onStop()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -4406,12 +4419,21 @@ private fun ProfileScreen(
         }
     }
     SettingsHeading("UMUM")
-    SettingsRow(Icons.Rounded.Notifications, Color(0xFFB01E6B), "Notifikasi", "Pesan dan panggilan masuk") {
+    var toneKind by remember { mutableStateOf<ToneKind?>(null) }
+    var toneTick by remember { mutableStateOf(0) }
+    SettingsRow(Icons.Rounded.Notifications, Color(0xFFB01E6B), "Notifikasi", "Pesan dan panggilan masuk", pos = RowPos.Top) {
         val intent = Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
             .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, profileContext.packageName)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         runCatching { profileContext.startActivity(intent) }
     }
+    SettingsRow(Icons.Rounded.Call, Color(0xFF30A46C), ToneKind.CALL.title, "Sekarang: " + Tones.label(profileContext, ToneKind.CALL) + if (toneTick < 0) "" else "", pos = RowPos.Middle) {
+        toneKind = ToneKind.CALL
+    }
+    SettingsRow(Icons.Rounded.MusicNote, Color(0xFFE0A100), ToneKind.MESSAGE.title, "Sekarang: " + Tones.label(profileContext, ToneKind.MESSAGE) + if (toneTick < 0) "" else "", pos = RowPos.Bottom) {
+        toneKind = ToneKind.MESSAGE
+    }
+    toneKind?.let { kind -> TonePickerDialog(kind) { toneKind = null; toneTick++ } }
     SettingsHeading("KEAMANAN")
     SettingsRow(Icons.Rounded.Lock, Color(0xFF0E7C8A), "Tautkan email", "Login baru harus kamu setujui", pos = RowPos.Top) {
         showEmailLink = true

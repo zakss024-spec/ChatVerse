@@ -121,7 +121,7 @@ Deno.serve(async (request: Request) => {
     }
 
     const tokenRows = await adminGet(
-      `device_push_tokens?select=token&platform=eq.android&user_id=eq.${encodeURIComponent(String(call.callee_id))}&limit=20`,
+      `device_push_tokens?select=token,data_push&platform=eq.android&user_id=eq.${encodeURIComponent(String(call.callee_id))}&limit=20`,
     );
     if (!tokenRows.length) return json({ ok: true, sent: 0, reason: "no_registered_devices" });
 
@@ -150,15 +150,21 @@ Deno.serve(async (request: Request) => {
           method: "POST",
           headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
           body: JSON.stringify({
-            message: {
-              token,
-              notification: {
-                title: video ? "Panggilan video masuk" : "Panggilan suara masuk",
-                body: `${callerName} sedang memanggil kamu`,
+            message: row.data_push
+              ? {
+                token,
+                data: { type: "call", call_id: callId, video: String(video), caller: callerName, caller_id: callerId },
+                android: { priority: "HIGH", ttl: "30s" },
+              }
+              : {
+                token,
+                notification: {
+                  title: video ? "Panggilan video masuk" : "Panggilan suara masuk",
+                  body: `${callerName} sedang memanggil kamu`,
+                },
+                data: { type: "call", call_id: callId, video: String(video) },
+                android: { priority: "HIGH", ttl: "30s", notification: { channel_id: "chatverse_calls" } },
               },
-              data: { type: "call", call_id: callId, video: String(video) },
-              android: { priority: "HIGH", ttl: "30s", notification: { channel_id: "chatverse_calls" } },
-            },
           }),
         },
       );

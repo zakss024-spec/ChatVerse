@@ -190,6 +190,12 @@ private fun RoundAction(
 
 @Composable
 private fun IncomingCallScreen(call: ActiveCall, onAccept: () -> Unit, onDecline: () -> Unit) {
+    val ringContext = androidx.compose.ui.platform.LocalContext.current
+    androidx.compose.runtime.DisposableEffect(call.callId) {
+        val ring = com.chatverse.app.TonePlayer(ringContext)
+        ring.playChosen(com.chatverse.app.ToneKind.CALL, true)
+        onDispose { ring.stop() }
+    }
     CallBackdrop {
         Column(
             Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 24.dp, vertical = 48.dp),
