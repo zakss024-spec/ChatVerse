@@ -111,6 +111,13 @@ class InstallResultReceiver : BroadcastReceiver() {
             .setContentIntent(tap)
             .setAutoCancel(true)
             .build()
-        runCatching { NotificationManagerCompat.from(context).notify(AutoUpdate.NOTIFICATION_ID, notification) }
+        if (Build.VERSION.SDK_INT >= 33 &&
+            androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) !=
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) return
+        try {
+            NotificationManagerCompat.from(context).notify(AutoUpdate.NOTIFICATION_ID, notification)
+        } catch (_: SecurityException) {
+        }
     }
 }
