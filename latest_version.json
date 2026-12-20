@@ -1,16 +1,13 @@
 {
-  "versionCode": 10002,
-  "versionName": "1.0.2",
+  "versionCode": 10003,
+  "versionName": "1.0.3",
   "minimumSupportedVersionCode": 1,
-  "downloadUrl": "https://github.com/zakss024-spec/ChatVerse/releases/download/v1.0.2/ChatVerse-v1.0.2.apk",
-  "sha256": "d06a043d8ddcdadef33e6c91993dc39bd0191fbf2215a8d6ac0173fa32b9cfd3",
+  "downloadUrl": "https://github.com/zakss024-spec/ChatVerse/releases/download/v1.0.3/ChatVerse-v1.0.3.apk",
+  "sha256": "a6a8c22afa96b53c15fdce211cbec3a960eb7da423a0db73224b2992957a3bad",
   "releaseNotes": [
-    "Notifikasi pesan menampilkan isi pesan, dan bisa dibalas langsung dari notifikasi.",
-    "Nada dering telepon dan nada notifikasi bisa dipilih di Pengaturan: Asek, Awas ombak, Your phone, Klontar, Fahh, atau file audio dari HP-mu.",
-    "Panggilan masuk sekarang berbunyi saat aplikasi terbuka, memakai nada pilihanmu.",
-    "Notifikasi memakai nama kontak yang kamu simpan.",
-    "Memperbaiki layar macet dan aplikasi tertutup sendiri saat mengakhiri panggilan video atau live stream.",
-    "Live stream: kolom komentar, tombol kirim, dan tombol like tidak lagi terpotong di bawah layar.",
-    "Baris angka frame kamera di video call dan live dihapus."
+    "Pembaruan kecil (misalnya 1.0.3 ke 1.0.4) bisa terpasang sendiri di latar belakang lewat Wi-Fi. Bisa dimatikan di Pengaturan, Pembaruan kecil otomatis.",
+    "Rilis besar tetap muncul sebagai dialog update seperti biasa.",
+    "Fitur yang bermasalah (panggilan, live, pesan terjadwal) kini bisa dimatikan sementara dari server tanpa perlu update aplikasi.",
+    "Dering panggilan masuk lewat notifikasi memakai jalur baru, supaya nama penelepon dan nada pilihanmu ikut tampil."
   ]
 }
