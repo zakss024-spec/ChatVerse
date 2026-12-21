@@ -1,0 +1,39 @@
+name: Auto release patch
+
+# Kalau judul commit di main memuat "[rilis]", workflow ini menaikkan angka patch dari tag terakhir
+# (v1.0.3 -> v1.0.4), membuat tag, lalu menjalankan release.yml untuk tag itu.
+# Rilis minor/mayor (1.1.0, 2.0.0) tetap dibuat manual lewat GitHub Releases.
+on:
+  push:
+    branches: [ main ]
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: chatverse-auto-release
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    if: contains(github.event.head_commit.message, '[rilis]') && !startsWith(github.event.head_commit.message, 'Release v')
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Create next patch tag and start the release
+        run: |
+          latest=$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -1)
+          if [ -z "$latest" ]; then echo "::error::Belum ada tag versi."; exit 1; fi
+          IFS=. read -r major minor patch <<< "${latest#v}"
+          next="v${major}.${minor}.$((patch + 1))"
+          echo "Tag terakhir $latest, tag baru $next"
+          git tag "$next"
+          git push origin "$next"
+          gh workflow run release.yml --ref "$next"

@@ -5,6 +5,8 @@ name: Release APK
 on:
   push:
     tags: [ "v*" ]
+  # Dipanggil oleh auto-release.yml dengan --ref <tag> (tag yang dibuat oleh GITHUB_TOKEN tidak memicu push-tag).
+  workflow_dispatch:
 
 permissions:
   contents: write
