@@ -1,9 +1,9 @@
 {
-  "versionCode": 10005,
-  "versionName": "1.0.5",
+  "versionCode": 10006,
+  "versionName": "1.0.6",
   "minimumSupportedVersionCode": 1,
-  "downloadUrl": "https://github.com/zakss024-spec/ChatVerse/releases/download/v1.0.5/ChatVerse-v1.0.5.apk",
-  "sha256": "ab943df9a16aa322101935bc108a442dc72db7b11a19add0f7996117c0c23b28",
+  "downloadUrl": "https://github.com/zakss024-spec/ChatVerse/releases/download/v1.0.6/ChatVerse-v1.0.6.apk",
+  "sha256": "1e81e7eb166a47f5d2f62f581e1757590cc5563206b70540b480e9fbfbc973d1",
   "releaseNotes": [
     "Pengaturan kaca kini punya pratinjau langsung di atas latar berwarna, jadi perubahan slider Keburaman dan Kerealistisan langsung kelihatan.",
     "Kerealistisan dibuat lebih terasa: pembiasan di tepi kaca lebih kuat."
