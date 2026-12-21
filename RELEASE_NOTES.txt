@@ -1,7 +1,6 @@
 # Catatan rilis yang tampil di bagian "What's New" pada dialog update dan di halaman rilis GitHub.
 # Tulis satu poin per baris (maksimal 8 poin, 180 karakter per poin). Baris kosong dan baris berawalan # diabaikan.
 # Ubah isi file ini SEBELUM membuat tag versi baru. Kalau tidak ada poin, dipakai kalimat umum.
-Pembaruan kecil (misalnya 1.0.3 ke 1.0.4) bisa terpasang sendiri di latar belakang lewat Wi-Fi. Bisa dimatikan di Pengaturan, Pembaruan kecil otomatis.
-Rilis besar tetap muncul sebagai dialog update seperti biasa.
-Fitur yang bermasalah (panggilan, live, pesan terjadwal) kini bisa dimatikan sementara dari server tanpa perlu update aplikasi.
-Dering panggilan masuk lewat notifikasi memakai jalur baru, supaya nama penelepon dan nada pilihanmu ikut tampil.
+Liquid Glass: slider Keburaman di Pengaturan, Mode tampilan, untuk mengatur seberapa buram kaca (0 sampai 200%).
+Liquid Glass: slider Kerealistisan menambah pembiasan di tepi kaca, membuat kaca lebih bening, dan menajamkan kilau. Bawaannya 0%, tampilan tidak berubah kalau tidak disentuh.
+Tombol Kembalikan ke bawaan untuk mengatur ulang keduanya.

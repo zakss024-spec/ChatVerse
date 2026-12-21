@@ -860,6 +860,21 @@ internal object AppearanceState {
 }
 internal object LiquidGlassState {
     var enabled by mutableStateOf(false)
+    /** Pengali keburaman kaca: 0 = tanpa blur, 1 = bawaan, 2 = dua kali lebih buram. */
+    var blurScale by mutableStateOf(1f)
+    /** 0 = tampilan bawaan, 1 = paling realistis (pembiasan tepi lebih kuat, kaca lebih bening, kilau lebih tajam). */
+    var realism by mutableStateOf(0f)
+
+    fun load(context: Context) {
+        val p = context.getSharedPreferences("chatverse_theme", Context.MODE_PRIVATE)
+        blurScale = p.getFloat("glass_blur_scale", 1f).coerceIn(0f, 2f)
+        realism = p.getFloat("glass_realism", 0f).coerceIn(0f, 1f)
+    }
+
+    fun save(context: Context) {
+        context.getSharedPreferences("chatverse_theme", Context.MODE_PRIVATE).edit()
+            .putFloat("glass_blur_scale", blurScale).putFloat("glass_realism", realism).apply()
+    }
 }
 private fun applyLiquidGlassPalette(context: Context, enabled: Boolean) {
     LiquidGlassState.enabled = enabled
@@ -944,6 +959,7 @@ class MainActivity : ComponentActivity() {
         RemoteConfig.load(this)
         val themePrefs = getSharedPreferences("chatverse_theme", Context.MODE_PRIVATE)
         LiquidGlassState.enabled = themePrefs.getBoolean("liquid_glass_enabled", false)
+        LiquidGlassState.load(this)
         if (LiquidGlassState.enabled) {
             AppearanceState.background = Color(0xFF0A0C12)
             AccentThemeState.accent = Color(0xFF22E5F0)
@@ -4595,6 +4611,29 @@ private fun AppearanceModeSection() {
             ) { Text(if (LiquidGlassState.enabled) "✓ Liquid Glass" else "Liquid Glass") }
         }
         Text("Aktif: " + if (LiquidGlassState.enabled) "Liquid Glass Mode" else "Mode Standar", color = Mint, fontSize = 11.sp)
+        if (LiquidGlassState.enabled) {
+            val sliderColors = androidx.compose.material3.SliderDefaults.colors(thumbColor = Mint, activeTrackColor = Mint)
+            Text("Keburaman: ${(LiquidGlassState.blurScale * 100).roundToInt()}%", color = Ink, fontSize = 14.sp)
+            androidx.compose.material3.Slider(
+                value = LiquidGlassState.blurScale,
+                onValueChange = { LiquidGlassState.blurScale = it },
+                onValueChangeFinished = { LiquidGlassState.save(context) },
+                valueRange = 0f..2f,
+                colors = sliderColors
+            )
+            Text("Kerealistisan: ${(LiquidGlassState.realism * 100).roundToInt()}%", color = Ink, fontSize = 14.sp)
+            androidx.compose.material3.Slider(
+                value = LiquidGlassState.realism,
+                onValueChange = { LiquidGlassState.realism = it },
+                onValueChangeFinished = { LiquidGlassState.save(context) },
+                valueRange = 0f..1f,
+                colors = sliderColors
+            )
+            Text("Kerealistisan menambah pembiasan di tepi kaca, membuat kaca lebih bening, dan menajamkan kilau.", color = Muted, fontSize = 11.sp)
+            TextButton(onClick = { LiquidGlassState.blurScale = 1f; LiquidGlassState.realism = 0f; LiquidGlassState.save(context) }) {
+                Text("Kembalikan ke bawaan", color = Mint)
+            }
+        }
     }
 }
 
