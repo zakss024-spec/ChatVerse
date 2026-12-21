@@ -98,11 +98,14 @@ export const FEATURES: { n: string; title: string; line: string; detail: string;
     detail: "Di Pengaturan, Notifikasi, pilih nada untuk telepon dan untuk pesan secara terpisah. Bawaannya Asek, Awas ombak, Your phone, Klontar, dan Fahh; kamu juga bisa memilih file audio sendiri." },
   { n: "21", title: "Update kecil otomatis", line: "Patch kecil terpasang sendiri lewat Wi-Fi.", since: "1.0.3",
     detail: "Hanya untuk update yang naik di angka terakhir, dan hanya Android 12 ke atas. Tidak berjalan saat aplikasi terbuka atau sedang ada panggilan. Kalau Android meminta konfirmasi, muncul notifikasi untuk diketuk. Bisa dimatikan di Pengaturan." },
+  { n: "22", title: "Atur keburaman kaca", line: "Dua slider untuk Liquid Glass.", since: "1.0.4",
+    detail: "Di Pengaturan, Mode tampilan, saat Liquid Glass aktif: Keburaman mengatur blur dari 0 sampai 200 persen, Kerealistisan menambah pembiasan tepi, kejernihan, dan kilau. Bawaannya tidak mengubah tampilan, dan ada tombol untuk mengembalikannya." },
 ];
 
-export const APP_VERSION = "1.0.3";
+export const APP_VERSION = "1.0.4";
 
 export const LOG: { v: string; title: string; items: string[] }[] = [
+  { v: "1.0.4", title: "Atur kaca sendiri", items: ["Slider Keburaman untuk mengatur seberapa buram kaca", "Slider Kerealistisan menambah pembiasan di tepi kaca, membuat kaca lebih bening, dan menajamkan kilau", "Tombol Kembalikan ke bawaan"] },
   { v: "1.0.3", title: "Update kecil otomatis", items: ["Pembaruan kecil, misalnya 1.0.3 ke 1.0.4, bisa terpasang sendiri di latar belakang lewat Wi-Fi; bisa dimatikan di Pengaturan", "Rilis besar tetap muncul sebagai dialog update", "Fitur yang bermasalah (panggilan, live, pesan terjadwal) bisa dimatikan sementara dari server tanpa update aplikasi", "Dering panggilan lewat notifikasi memakai nada pilihanmu"] },
   { v: "1.0.2", title: "Notifikasi dan nada dering", items: ["Notifikasi menampilkan isi pesan dan bisa dibalas langsung dari bayangan notifikasi", "Nada dering telepon dan nada notifikasi bisa dipilih: Asek, Awas ombak, Your phone, Klontar, Fahh, atau file dari HP", "Panggilan masuk berdering di aplikasi dan di notifikasi", "Nama kontak tersimpan tampil di notifikasi", "Perbaikan aplikasi macet saat menutup panggilan atau siaran langsung", "Kolom komentar dan tombol suka di siaran langsung tidak lagi terpotong"] },
   { v: "1.0.0", title: "Kaca baru dan kontak", items: ["Liquid Glass dibuat ulang dengan library open source; tab bar bisa digeser, gelembung kaca lebih tebal", "Tepi kaca tanpa pinggiran pelangi", "Kontak baru: tambah lewat nomor ID, beri nama, lalu mulai chat; pencarian chat hanya di kontak tersimpan", "Pengaturan bergaya iOS dengan baris berkelompok", "Mode Standar tanpa efek kaca sama sekali", "Beberapa crash di mode Liquid Glass diperbaiki, laporan crash lebih rinci"] },
