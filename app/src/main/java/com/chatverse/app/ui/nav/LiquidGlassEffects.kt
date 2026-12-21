@@ -126,20 +126,27 @@ fun Modifier.glassSurface(
         return this.clip(shape).background(solid)
     }
     val lensOk = shape is CornerBasedShape
+    // Pengaturan pengguna: keburaman dan kerealistisan (0 = tampilan bawaan).
+    val realism = com.chatverse.app.LiquidGlassState.realism
+    val blurPx = blurRadius * com.chatverse.app.LiquidGlassState.blurScale
+    val lensEff = (lens * (1f + realism) + realism * 0.35f).coerceAtMost(1f)
+    val highlightEff = highlight * (1f + realism * 0.8f)
+    val saturationEff = saturation + realism * 0.25f
+    val tintEff = tint.copy(alpha = tint.alpha * (1f - 0.45f * realism))
     return this.drawBackdrop(
         backdrop = usable.layer,
         shape = { shape },
         effects = {
-            colorControls(saturation = saturation, brightness = 0.05f)
-            if (blurRadius.toPx() > 0f) blur(blurRadius.toPx())
-            if (lensOk && lens > 0f) {
-                val h = (size.minDimension / 2f * lens.coerceAtMost(1f)).coerceAtMost(24.dp.toPx())
+            colorControls(saturation = saturationEff, brightness = 0.05f)
+            if (blurPx.toPx() > 0f) blur(blurPx.toPx())
+            if (lensOk && lensEff > 0f) {
+                val h = (size.minDimension / 2f * lensEff).coerceAtMost(24.dp.toPx())
                 backdropLens(h, h, chromaticAberration = false)
             }
         },
-        highlight = if (highlight > 0f) ({ Highlight.Default.copy(alpha = highlight.coerceIn(0f, 1f)) }) else null,
+        highlight = if (highlightEff > 0f) ({ Highlight.Default.copy(alpha = highlightEff.coerceIn(0f, 1f)) }) else null,
         shadow = null,
-        onDrawSurface = { drawRect(tint) }
+        onDrawSurface = { drawRect(tintEff) }
     )
 }
 
