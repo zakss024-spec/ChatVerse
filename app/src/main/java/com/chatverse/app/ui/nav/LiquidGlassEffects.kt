@@ -129,7 +129,7 @@ fun Modifier.glassSurface(
     // Pengaturan pengguna: keburaman dan kerealistisan (0 = tampilan bawaan).
     val realism = com.chatverse.app.LiquidGlassState.realism
     val blurPx = blurRadius * com.chatverse.app.LiquidGlassState.blurScale
-    val lensEff = (lens * (1f + realism) + realism * 0.35f).coerceAtMost(1f)
+    val lensEff = (lens * (1f + realism) + realism * 0.55f).coerceAtMost(1f)
     val highlightEff = highlight * (1f + realism * 0.8f)
     val saturationEff = saturation + realism * 0.25f
     val tintEff = tint.copy(alpha = tint.alpha * (1f - 0.45f * realism))

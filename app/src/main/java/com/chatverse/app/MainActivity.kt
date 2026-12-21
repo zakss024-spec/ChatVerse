@@ -4612,6 +4612,29 @@ private fun AppearanceModeSection() {
         }
         Text("Aktif: " + if (LiquidGlassState.enabled) "Liquid Glass Mode" else "Mode Standar", color = Mint, fontSize = 11.sp)
         if (LiquidGlassState.enabled) {
+            // Pratinjau: kaca di atas latar berwarna dengan tulisan tajam, supaya blur dan pembiasan kelihatan langsung.
+            val previewBackdrop = com.chatverse.app.ui.nav.rememberGlassBackdrop()
+            Box(Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(16.dp))) {
+                Column(
+                    Modifier.matchParentSize()
+                        .glassSource(previewBackdrop)
+                        .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFFFF6B6B), Color(0xFFFFD93D), Color(0xFF22E5F0), Color(0xFF7C5CFF))))
+                        .padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    repeat(4) { i ->
+                        Text("ChatVerse  62001  Liquid Glass  ${i + 1}", color = Color.Black, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+                Box(
+                    Modifier.align(Alignment.Center).size(width = 230.dp, height = 64.dp)
+                        .glassSurface(
+                            shape = RoundedCornerShape(32.dp), backdrop = previewBackdrop, blurRadius = 16.dp,
+                            tint = Color(0xFF1C1C1E).copy(alpha = 0.35f), saturation = 1.4f, lens = 0.45f
+                        ),
+                    contentAlignment = Alignment.Center
+                ) { Text("Pratinjau kaca", color = Color.White, fontWeight = FontWeight.SemiBold) }
+            }
             val sliderColors = androidx.compose.material3.SliderDefaults.colors(thumbColor = Mint, activeTrackColor = Mint)
             Text("Keburaman: ${(LiquidGlassState.blurScale * 100).roundToInt()}%", color = Ink, fontSize = 14.sp)
             androidx.compose.material3.Slider(
