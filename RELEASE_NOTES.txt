@@ -1,6 +1,5 @@
 # Catatan rilis yang tampil di bagian "What's New" pada dialog update dan di halaman rilis GitHub.
 # Tulis satu poin per baris (maksimal 8 poin, 180 karakter per poin). Baris kosong dan baris berawalan # diabaikan.
 # Ubah isi file ini SEBELUM membuat tag versi baru. Kalau tidak ada poin, dipakai kalimat umum.
-Liquid Glass: slider Keburaman di Pengaturan, Mode tampilan, untuk mengatur seberapa buram kaca (0 sampai 200%).
-Liquid Glass: slider Kerealistisan menambah pembiasan di tepi kaca, membuat kaca lebih bening, dan menajamkan kilau. Bawaannya 0%, tampilan tidak berubah kalau tidak disentuh.
-Tombol Kembalikan ke bawaan untuk mengatur ulang keduanya.
+Pengaturan kaca kini punya pratinjau langsung di atas latar berwarna, jadi perubahan slider Keburaman dan Kerealistisan langsung kelihatan.
+Kerealistisan dibuat lebih terasa: pembiasan di tepi kaca lebih kuat.
