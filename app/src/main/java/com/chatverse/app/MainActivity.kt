@@ -667,6 +667,7 @@ private fun AuthGate() {
                                     .put("username", username.trim())
                                     .put("password", password)
                                     .put("device", android.os.Build.MODEL.orEmpty())
+                                    .put("device_id", DeviceIdentity.id(context))
                                 val request = Request.Builder()
                                     .url(BuildConfig.SUPABASE_URL + "/functions/v1/username-auth")
                                     .addHeader("apikey", BuildConfig.SUPABASE_PUBLISHABLE_KEY)
@@ -1069,6 +1070,8 @@ private fun ChatVerseApp(accessToken: String, onLogout: () -> Unit) {
         ChatVerseAppContent(accessToken, onLogout)
         CallOverlay(accessToken)
         LoginApprovalWatcher(accessToken)
+        val deviceContext = androidx.compose.ui.platform.LocalContext.current
+        LaunchedEffect(accessToken) { DeviceIdentity.registerCurrent(deviceContext, accessToken) }
     }
 }
 
@@ -4460,10 +4463,15 @@ private fun ProfileScreen(
     }
     toneKind?.let { kind -> TonePickerDialog(kind) { toneKind = null; toneTick++ } }
     SettingsHeading("KEAMANAN")
-    SettingsRow(Icons.Rounded.Lock, Color(0xFF0E7C8A), "Tautkan email", "Login baru harus kamu setujui", pos = RowPos.Top) {
+    SettingsRow(Icons.Rounded.Lock, Color(0xFF0E7C8A), "Tautkan email", "Pulihkan akun lewat email", pos = RowPos.Top) {
         showEmailLink = true
     }
     if (showEmailLink) EmailLinkDialog(accessToken) { showEmailLink = false }
+    var showDevices by remember { mutableStateOf(false) }
+    SettingsRow(Icons.Rounded.Fingerprint, Color(0xFF0E7C8A), "Perangkat terdaftar", "Lihat dan cabut perangkat yang bisa masuk", pos = RowPos.Middle) {
+        showDevices = true
+    }
+    if (showDevices) DevicesDialog(accessToken) { showDevices = false }
     var showStarred by remember { mutableStateOf(false) }
     SettingsRow(Icons.Rounded.Star, Color(0xFFE0A100), "Pesan berbintang", if (StarStore.items.isEmpty()) "Belum ada" else "${StarStore.items.size} pesan", pos = if (AppLock.supported(profileContext)) RowPos.Middle else RowPos.Bottom) {
         showStarred = true
