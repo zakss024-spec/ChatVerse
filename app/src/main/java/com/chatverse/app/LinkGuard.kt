@@ -2,7 +2,7 @@ package com.chatverse.app
 
 /** Memeriksa tautan di pesan dari orang lain dan memberi peringatan ringan. Tidak memblokir apa pun. */
 object LinkGuard {
-    private val urlRegex = Regex("""(?i)\b((?:https?://|www\.)[^\s<>"']+|[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|net|org|id|co\.id|xyz|top|click|icu|cfd|sbs|buzz|tk|ml|ga|cf|gq|link|site|online|shop|vip|app|apk)(?:/[^\s<>"']*)?)""")
+    private val urlRegex = Regex("""(?i)\b((?:https?://|www\.)[^\s<>"']+|[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|net|org|id|co\.id|xyz|top|click|icu|cfd|sbs|buzz|tk|ml|ga|cf|gq|link|site|online|shop|vip|app|apk|ly|gl|cc|is|at)(?:/[^\s<>"']*)?)""")
     private val shorteners = setOf("bit.ly", "tinyurl.com", "t.co", "s.id", "cutt.ly", "is.gd", "rb.gy", "shorturl.at", "tiny.cc", "ow.ly", "linktr.ee")
     private val riskyTlds = setOf("xyz", "top", "click", "icu", "cfd", "sbs", "buzz", "tk", "ml", "ga", "cf", "gq", "vip")
     private val brands = mapOf(
