@@ -1022,6 +1022,7 @@ class MainActivity : ComponentActivity() {
         }
         AppLock.load(this)
         StarStore.load(this)
+        A11yState.load(this)
         setContent {
             MaterialTheme(
                 typography = chatVerseTypography(),
@@ -1062,10 +1063,15 @@ class MainActivity : ComponentActivity() {
                         controller.isAppearanceLightNavigationBars = Light.on
                     }
                 }
-                Box(Modifier.fillMaxSize().safeDrawingPadding()) {
-                    AuthGate()
-                    CrashReportDialog()
-                    if (AppLock.locked) AppLockScreen()
+                val baseDensity = androidx.compose.ui.platform.LocalDensity.current
+                androidx.compose.runtime.CompositionLocalProvider(
+                    androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(baseDensity.density, baseDensity.fontScale * A11yState.textScale)
+                ) {
+                    Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+                        AuthGate()
+                        CrashReportDialog()
+                        if (AppLock.locked) AppLockScreen()
+                    }
                 }
             }
         }
@@ -2184,6 +2190,13 @@ private fun DirectChatScreen(accessToken: String, conversationId: String, title:
                         }
                     } else {
                         Text(if (item.isDeleted) "Pesan telah dihapus" else item.content, color = if (item.isDeleted) Muted else if (mine) ChatThemes.onOwn else Ink, fontSize = 15.sp)
+                        if (!item.isDeleted && !mine) {
+                            val linkWarnings = remember(item.content) { LinkGuard.warnings(item.content) }
+                            if (linkWarnings.isNotEmpty()) {
+                                Spacer(Modifier.height(4.dp))
+                                Text("Hati-hati: " + linkWarnings.first() + ". Jangan masukkan kata sandi atau kode OTP.", color = Color(0xFFB3261E), fontSize = 12.sp)
+                            }
+                        }
                     }
                     val reactionList = reactions[item.id].orEmpty()
                     if (reactionList.isNotEmpty()) {
@@ -4515,6 +4528,16 @@ private fun ProfileScreen(
         showChatThemes = true
     }
     if (showChatThemes) ChatThemeDialog { showChatThemes = false }
+    var showTextSize by remember { mutableStateOf(false) }
+    var showStorage by remember { mutableStateOf(false) }
+    SettingsRow(Icons.Rounded.Palette, Color(0xFFB01E6B), "Ukuran teks", "${(A11yState.textScale * 100).toInt()}% · lebih besar atau lebih kecil", pos = RowPos.Middle) {
+        showTextSize = true
+    }
+    if (showTextSize) TextSizeDialog { showTextSize = false }
+    SettingsRow(Icons.Rounded.Palette, Color(0xFFB01E6B), "Penyimpanan", "Lihat dan bersihkan file sementara", pos = RowPos.Middle) {
+        showStorage = true
+    }
+    if (showStorage) StorageDialog { showStorage = false }
     SettingsRow(Icons.Rounded.AutoAwesome, Color(0xFFB01E6B), "Mode tampilan", if (LiquidGlassState.enabled) "Liquid Glass" else "Standar", pos = RowPos.Bottom) {
         openSection = if (openSection == "mode") "" else "mode"
     }
