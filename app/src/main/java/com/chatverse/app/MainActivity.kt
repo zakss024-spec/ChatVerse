@@ -4550,6 +4550,15 @@ private fun ProfileScreen(
             }
         }
     }
+    val isAppAdmin = rememberIsAppAdmin(accessToken)
+    if (isAppAdmin) {
+        var showAdminPanel by remember { mutableStateOf(false) }
+        SettingsHeading("ADMIN")
+        SettingsRow(Icons.Rounded.Lock, Color(0xFF8A3FFC), "Panel admin", "Tambah dan cabut admin", pos = RowPos.Bottom) {
+            showAdminPanel = true
+        }
+        if (showAdminPanel) AdminPanelDialog(accessToken, userId) { showAdminPanel = false }
+    }
     SettingsHeading("TAMPILAN")
     SettingsRow(Icons.Rounded.Palette, Color(0xFFB01E6B), "Tema chat", ChatThemes.current.name + " · warna dan wallpaper", pos = RowPos.Top) {
         showChatThemes = true
