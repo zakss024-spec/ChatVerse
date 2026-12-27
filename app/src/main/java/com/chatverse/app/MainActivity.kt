@@ -69,6 +69,7 @@ import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -954,10 +955,17 @@ class MainActivity : ComponentActivity() {
         super.onStop()
     }
 
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        InviteState.handle(intent)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         ChatVerseUpdateNotifications.schedule(this)
         RemoteConfig.load(this)
+        InviteState.handle(intent)
         val themePrefs = getSharedPreferences("chatverse_theme", Context.MODE_PRIVATE)
         LiquidGlassState.enabled = themePrefs.getBoolean("liquid_glass_enabled", false)
         LiquidGlassState.load(this)
@@ -1070,6 +1078,7 @@ private fun ChatVerseApp(accessToken: String, onLogout: () -> Unit) {
         ChatVerseAppContent(accessToken, onLogout)
         CallOverlay(accessToken)
         LoginApprovalWatcher(accessToken)
+        if (InviteState.pendingCode.isNotBlank()) InviteJoinDialog(accessToken, InviteState.pendingCode) { InviteState.pendingCode = "" }
         val deviceContext = androidx.compose.ui.platform.LocalContext.current
         LaunchedEffect(accessToken) { DeviceIdentity.registerCurrent(deviceContext, accessToken) }
     }
@@ -2672,6 +2681,7 @@ private fun GroupChatScreen(accessToken: String, conversationId: String, title: 
     var addingMemberId by remember { mutableStateOf("") }
     var groupTitle by remember { mutableStateOf(title) }
     var showRenameDialog by remember { mutableStateOf(false) }
+    var showGroupInvite by remember { mutableStateOf(false) }
     var renameDraft by remember { mutableStateOf(title) }
     var pendingRoleChange by remember { mutableStateOf<Triple<String, String, String>?>(null) }
     var changingRole by remember { mutableStateOf(false) }
@@ -2830,6 +2840,9 @@ private fun GroupChatScreen(accessToken: String, conversationId: String, title: 
             }
             DropdownMenu(expanded = headerMenuOpen, onDismissRequest = { headerMenuOpen = false }) {
                 DropdownMenuItem(text = { Text("Info grup") }, onClick = { headerMenuOpen = false; showMembers = true })
+                if (isAdmin) DropdownMenuItem(text = { Text("Link undangan") }, onClick = {
+                    headerMenuOpen = false; showGroupInvite = true
+                })
                 if (isAdmin) DropdownMenuItem(text = { Text("Ubah nama") }, onClick = {
                     headerMenuOpen = false; renameDraft = groupTitle; showRenameDialog = true
                 })
@@ -2930,6 +2943,7 @@ private fun GroupChatScreen(accessToken: String, conversationId: String, title: 
         }
         Spacer(Modifier.height(6.dp))
     }
+    if (showGroupInvite) ShareInviteDialog(accessToken, "group", conversationId, "Undang ke $groupTitle") { showGroupInvite = false }
     if (showRenameDialog) {
         AlertDialog(
             onDismissRequest = { showRenameDialog = false },
@@ -3992,6 +4006,9 @@ private fun CommunitiesScreen(accessToken: String) {
                     }
                 }
                 if (roles[current.id] == "owner" || roles[current.id] == "admin") {
+                    var showCommunityInvite by remember(current.id) { mutableStateOf(false) }
+                    TextButton(onClick = { showCommunityInvite = true }) { Text("Link undangan komunitas", color = Cyan) }
+                    if (showCommunityInvite) ShareInviteDialog(accessToken, "community", current.id, "Undang ke ${current.name}") { showCommunityInvite = false }
                     OutlinedTextField(value = channelName, onValueChange = { channelName = it.take(40) },
                         label = { Text("Nama channel baru") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -4472,6 +4489,11 @@ private fun ProfileScreen(
         showDevices = true
     }
     if (showDevices) DevicesDialog(accessToken) { showDevices = false }
+    var showMyInvite by remember { mutableStateOf(false) }
+    SettingsRow(Icons.Rounded.Share, Color(0xFF3B82F6), "Undang teman", "Link dan kode QR milikmu, atau pindai kode teman", pos = RowPos.Middle) {
+        showMyInvite = true
+    }
+    if (showMyInvite) ShareInviteDialog(accessToken, "friend", null, "Undang teman") { showMyInvite = false }
     var showStarred by remember { mutableStateOf(false) }
     SettingsRow(Icons.Rounded.Star, Color(0xFFE0A100), "Pesan berbintang", if (StarStore.items.isEmpty()) "Belum ada" else "${StarStore.items.size} pesan", pos = if (AppLock.supported(profileContext)) RowPos.Middle else RowPos.Bottom) {
         showStarred = true
