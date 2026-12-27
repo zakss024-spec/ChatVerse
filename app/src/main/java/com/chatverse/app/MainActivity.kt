@@ -1023,6 +1023,7 @@ class MainActivity : ComponentActivity() {
         AppLock.load(this)
         StarStore.load(this)
         A11yState.load(this)
+        ChatLocks.load(this)
         setContent {
             MaterialTheme(
                 typography = chatVerseTypography(),
@@ -1630,7 +1631,7 @@ private fun ChatsHubScreen(
                         Spacer(Modifier.height(2.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                item.lastMessage.ifBlank { "Mulai percakapan" },
+                                if (ChatLocks.isLocked(item.id)) "Chat terkunci" else item.lastMessage.ifBlank { "Mulai percakapan" },
                                 color = if (unreadCount > 0) CV.text else Color(0xFF8A94AD),
                                 fontSize = 15.sp, maxLines = 2, modifier = Modifier.weight(1f)
                             )
@@ -1719,6 +1720,15 @@ private fun ChatsHubScreen(
 
 @Composable
 private fun DirectChatScreen(accessToken: String, conversationId: String, title: String, onBack: () -> Unit = {}, avatarUrl: String = "") {
+    if (ChatLocks.needsUnlock(conversationId)) {
+        ChatLockGate(conversationId, title, onBack)
+        return
+    }
+    DirectChatScreenInner(accessToken, conversationId, title, onBack, avatarUrl)
+}
+
+@Composable
+private fun DirectChatScreenInner(accessToken: String, conversationId: String, title: String, onBack: () -> Unit = {}, avatarUrl: String = "") {
     var messages by remember { mutableStateOf(listOf<GlobalMessage>()) }
     var myUserId by remember { mutableStateOf("") }
     var draft by remember { mutableStateOf("") }
@@ -2012,6 +2022,18 @@ private fun DirectChatScreen(accessToken: String, conversationId: String, title:
         }
         GlassCapsule(Modifier.padding(start = 6.dp, end = 4.dp)) {
             GlassCapsuleIcon(Icons.Rounded.Search, "Cari di chat") { chatSearching = !chatSearching; if (!chatSearching) { chatQuery = ""; chatFilter = "Semua" } }
+            val chatLockContext = androidx.compose.ui.platform.LocalContext.current
+            GlassCapsuleIcon(Icons.Rounded.Lock, if (ChatLocks.isLocked(conversationId)) "Buka kunci chat ini" else "Kunci chat ini", if (ChatLocks.isLocked(conversationId)) Mint else Ink) {
+                if (!AppLock.supported(chatLockContext)) {
+                    status = "Kunci chat butuh PIN, pola, atau sidik jari di HP."
+                } else if (ChatLocks.isLocked(conversationId)) {
+                    AppLock.authenticate(chatLockContext, "Lepas kunci chat") { ChatLocks.set(chatLockContext, conversationId, false) }
+                } else {
+                    ChatLocks.set(chatLockContext, conversationId, true)
+                    ChatLocks.markUnlocked(conversationId)
+                    status = "Chat ini dikunci. Akan minta sidik jari atau PIN saat dibuka lagi."
+                }
+            }
             GlassCapsuleIcon(Icons.Rounded.Timer, "Pesan hilang sendiri", if (disappearSeconds > 0) Mint else Ink) { showDisappear = true }
             GlassCapsuleIcon(Icons.Rounded.Videocam, "Panggilan video") {
                 scope.launch { CallLauncher.start(accessToken, conversationId, shownTitle, video = true)?.let { status = it } }
