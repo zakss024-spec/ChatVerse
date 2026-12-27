@@ -2242,8 +2242,9 @@ private fun DirectChatScreenInner(accessToken: String, conversationId: String, t
                         val pollId = if (item.isDeleted) null else PollMarker.idOf(item.content)
                         if (pollId != null) {
                             PollCard(accessToken, pollId, myUserId, PollMarker.title(item.content), if (mine) ChatThemes.onOwn else Ink)
-                        } else
-                        Text(if (item.isDeleted) "Pesan telah dihapus" else item.content, color = if (item.isDeleted) Muted else if (mine) ChatThemes.onOwn else Ink, fontSize = 15.sp)
+                        } else {
+                            Text(if (item.isDeleted) "Pesan telah dihapus" else item.content, color = if (item.isDeleted) Muted else if (mine) ChatThemes.onOwn else Ink, fontSize = 15.sp)
+                        }
                         if (!item.isDeleted && !mine) {
                             val linkWarnings = remember(item.content) { LinkGuard.warnings(item.content) }
                             if (linkWarnings.isNotEmpty()) {
