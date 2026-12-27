@@ -2770,6 +2770,7 @@ private fun GroupChatScreen(accessToken: String, conversationId: String, title: 
     val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
     var uploadingMedia by remember { mutableStateOf(false) }
     var attachMenuOpen by remember { mutableStateOf(false) }
+    var showPollCreate by remember { mutableStateOf(false) }
     var stickerOpen by remember { mutableStateOf(false) }
     var headerMenuOpen by remember { mutableStateOf(false) }
     val recorder = remember { VoiceRecorder(context) }
@@ -3228,10 +3229,15 @@ private fun GroupChatScreen(accessToken: String, conversationId: String, title: 
                             )
                             }
                         } else {
-                            Text(
-                                if (message.isDeleted) "Pesan telah dihapus" else message.content,
-                                color = if (message.isDeleted) Muted else if (mine) ChatThemes.onOwn else Ink, fontSize = 15.sp
-                            )
+                            val groupPollId = if (message.isDeleted) null else PollMarker.idOf(message.content)
+                            if (groupPollId != null) {
+                                PollCard(accessToken, groupPollId, myUserId, PollMarker.title(message.content), if (mine) ChatThemes.onOwn else Ink)
+                            } else {
+                                Text(
+                                    if (message.isDeleted) "Pesan telah dihapus" else message.content,
+                                    color = if (message.isDeleted) Muted else if (mine) ChatThemes.onOwn else Ink, fontSize = 15.sp
+                                )
+                            }
                         }
                         val clock = formatClock(message.createdAt)
                         if (clock.isNotEmpty()) {
@@ -3357,7 +3363,11 @@ private fun GroupChatScreen(accessToken: String, conversationId: String, title: 
         onPhoto = { attachMenuOpen = false; mediaPicker.launch(arrayOf("image/jpeg", "image/png", "image/webp", "video/mp4")) },
         onDocument = { attachMenuOpen = false; mediaPicker.launch(arrayOf("application/pdf")) },
         onSticker = { attachMenuOpen = false; stickerOpen = true },
+        onPoll = { attachMenuOpen = false; showPollCreate = true },
     )
+    if (showPollCreate) {
+        PollCreateDialog(accessToken, conversationId, onCreated = { id -> scope.launch { notifyConversationMembers(accessToken, conversationId, id) } }, onClose = { showPollCreate = false })
+    }
     if (stickerOpen && !recording) StickerPanel(onSend = { sendSticker(it) }, modifier = Modifier.padding(top = 6.dp))
 }
 
