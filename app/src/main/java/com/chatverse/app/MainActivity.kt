@@ -4554,7 +4554,7 @@ private fun ProfileScreen(
     if (isAppAdmin) {
         var showAdminPanel by remember { mutableStateOf(false) }
         SettingsHeading("ADMIN")
-        SettingsRow(Icons.Rounded.Lock, Color(0xFF8A3FFC), "Panel admin", "Tambah dan cabut admin", pos = RowPos.Bottom) {
+        SettingsRow(Icons.Rounded.Lock, Color(0xFF8A3FFC), "Panel admin", "Tambah dan cabut admin", pos = RowPos.Only) {
             showAdminPanel = true
         }
         if (showAdminPanel) AdminPanelDialog(accessToken, userId) { showAdminPanel = false }
