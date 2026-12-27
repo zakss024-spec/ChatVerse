@@ -1631,7 +1631,7 @@ private fun ChatsHubScreen(
                         Spacer(Modifier.height(2.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                if (ChatLocks.isLocked(item.id)) "Chat terkunci" else item.lastMessage.ifBlank { "Mulai percakapan" },
+                                if (ChatLocks.isLocked(item.id)) "Chat terkunci" else if (PollMarker.idOf(item.lastMessage) != null) "📊 " + PollMarker.title(item.lastMessage) else item.lastMessage.ifBlank { "Mulai percakapan" },
                                 color = if (unreadCount > 0) CV.text else Color(0xFF8A94AD),
                                 fontSize = 15.sp, maxLines = 2, modifier = Modifier.weight(1f)
                             )
@@ -1743,6 +1743,7 @@ private fun DirectChatScreenInner(accessToken: String, conversationId: String, t
     var chatQuery by remember { mutableStateOf("") }
     var chatFilter by remember { mutableStateOf("Semua") }
     var showSchedule by remember { mutableStateOf(false) }
+    var showPollCreate by remember { mutableStateOf(false) }
     var showDisappear by remember { mutableStateOf(false) }
     var disappearSeconds by remember { mutableStateOf(0) }
     LaunchedEffect(conversationId) { disappearSeconds = loadDisappearSeconds(accessToken, conversationId) }
@@ -2238,6 +2239,10 @@ private fun DirectChatScreenInner(accessToken: String, conversationId: String, t
                         )
                         }
                     } else {
+                        val pollId = if (item.isDeleted) null else PollMarker.idOf(item.content)
+                        if (pollId != null) {
+                            PollCard(accessToken, pollId, myUserId, PollMarker.title(item.content), if (mine) ChatThemes.onOwn else Ink)
+                        } else
                         Text(if (item.isDeleted) "Pesan telah dihapus" else item.content, color = if (item.isDeleted) Muted else if (mine) ChatThemes.onOwn else Ink, fontSize = 15.sp)
                         if (!item.isDeleted && !mine) {
                             val linkWarnings = remember(item.content) { LinkGuard.warnings(item.content) }
@@ -2494,11 +2499,15 @@ private fun DirectChatScreenInner(accessToken: String, conversationId: String, t
         onDocument = { attachMenuOpen = false; mediaPicker.launch(arrayOf("application/pdf")) },
         onSticker = { attachMenuOpen = false; stickerOpen = true },
         onSchedule = { attachMenuOpen = false; showSchedule = true },
+        onPoll = { attachMenuOpen = false; showPollCreate = true },
     )
     if (stickerOpen && !recording) StickerPanel(onSend = { sendSticker(it) }, modifier = Modifier.padding(top = 6.dp))
     }
     if (showDisappear) {
         DisappearingDialog(accessToken, conversationId, disappearSeconds, onChanged = { disappearSeconds = it }, onClose = { showDisappear = false })
+    }
+    if (showPollCreate) {
+        PollCreateDialog(accessToken, conversationId, onCreated = { id -> scope.launch { notifyConversationMembers(accessToken, conversationId, id) } }, onClose = { showPollCreate = false })
     }
     if (showSchedule) {
         ScheduleMessageDialog(
@@ -5417,7 +5426,7 @@ private fun StoryViewer(
 
 /** WhatsApp-style attachment tray: coloured tiles in a grid instead of a dropdown. */
 @Composable
-private fun AttachTray(onPhoto: () -> Unit, onDocument: () -> Unit, onSticker: () -> Unit, onSchedule: (() -> Unit)? = null) {
+private fun AttachTray(onPhoto: () -> Unit, onDocument: () -> Unit, onSticker: () -> Unit, onSchedule: (() -> Unit)? = null, onPoll: (() -> Unit)? = null) {
     Row(
         Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(20.dp)).background(CV.surface)
             .border(1.dp, CV.border, RoundedCornerShape(20.dp)).padding(vertical = 14.dp),
@@ -5428,6 +5437,7 @@ private fun AttachTray(onPhoto: () -> Unit, onDocument: () -> Unit, onSticker: (
             Triple("Dokumen", Icons.Rounded.Description to Color(0xFFFF8A3D), onDocument),
             Triple("Stiker", Icons.Rounded.EmojiEmotions to Color(0xFFFF2E97), onSticker),
             onSchedule?.let { Triple("Jadwalkan", Icons.Rounded.Schedule to Color(0xFF7B61FF), it) },
+            onPoll?.let { Triple("Jajak", Icons.Rounded.Description to Color(0xFF30A46C), it) },
         ).forEach { (label, iconColor, action) ->
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
