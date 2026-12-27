@@ -1731,6 +1731,7 @@ private fun DirectChatScreen(accessToken: String, conversationId: String, title:
     var reactionMenuFor by remember { mutableStateOf("") }
     var chatSearching by remember { mutableStateOf(false) }
     var chatQuery by remember { mutableStateOf("") }
+    var chatFilter by remember { mutableStateOf("Semua") }
     var showSchedule by remember { mutableStateOf(false) }
     var showDisappear by remember { mutableStateOf(false) }
     var disappearSeconds by remember { mutableStateOf(0) }
@@ -2010,7 +2011,7 @@ private fun DirectChatScreen(accessToken: String, conversationId: String, title:
         }
         }
         GlassCapsule(Modifier.padding(start = 6.dp, end = 4.dp)) {
-            GlassCapsuleIcon(Icons.Rounded.Search, "Cari di chat") { chatSearching = !chatSearching; if (!chatSearching) chatQuery = "" }
+            GlassCapsuleIcon(Icons.Rounded.Search, "Cari di chat") { chatSearching = !chatSearching; if (!chatSearching) { chatQuery = ""; chatFilter = "Semua" } }
             GlassCapsuleIcon(Icons.Rounded.Timer, "Pesan hilang sendiri", if (disappearSeconds > 0) Mint else Ink) { showDisappear = true }
             GlassCapsuleIcon(Icons.Rounded.Videocam, "Panggilan video") {
                 scope.launch { CallLauncher.start(accessToken, conversationId, shownTitle, video = true)?.let { status = it } }
@@ -2058,9 +2059,35 @@ private fun DirectChatScreen(accessToken: String, conversationId: String, title:
                 }
             )
         }
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("Semua", "Dari saya", "Dari lawan", "7 hari", "Foto & video", "Dokumen", "Suara").forEach { label ->
+                val on = chatFilter == label
+                Text(
+                    label,
+                    color = if (on) Color(0xFF021417) else Ink,
+                    fontSize = 13.sp,
+                    modifier = Modifier.clip(RoundedCornerShape(14.dp))
+                        .background(if (on) Mint else Ink.copy(alpha = 0.10f))
+                        .clickable { chatFilter = label }
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                )
+            }
+        }
     }
     Spacer(Modifier.height(4.dp))
-    val shownMessages = if (chatQuery.isBlank()) messages else messages.filter { it.content.contains(chatQuery.trim(), ignoreCase = true) }
+    val shownMessages = if (chatQuery.isBlank() && chatFilter == "Semua") messages else messages.filter { m ->
+        val textOk = chatQuery.isBlank() || m.content.contains(chatQuery.trim(), ignoreCase = true)
+        val filterOk = when (chatFilter) {
+            "Dari saya" -> m.senderId == myUserId
+            "Dari lawan" -> m.senderId != myUserId
+            "7 hari" -> runCatching { java.time.Instant.parse(m.createdAt).isAfter(java.time.Instant.now().minusSeconds(7L * 86400)) }.getOrDefault(false)
+            "Foto & video" -> m.mediaMime.startsWith("image/") || m.mediaMime.startsWith("video/")
+            "Dokumen" -> m.mediaPath.isNotBlank() && !m.mediaMime.startsWith("image/") && !m.mediaMime.startsWith("video/") && !m.mediaMime.startsWith("audio/")
+            "Suara" -> m.mediaMime.startsWith("audio/")
+            else -> true
+        }
+        textOk && filterOk && !m.isDeleted
+    }
     // After you send something (text, photo, sticker...) jump to it, so there is no manual scrolling down.
     val newestMessage = messages.firstOrNull()
     LaunchedEffect(newestMessage?.id) {
