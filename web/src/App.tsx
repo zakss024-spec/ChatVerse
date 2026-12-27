@@ -19,6 +19,7 @@ import Bantuan from "./pages/Bantuan";
 import Unduh from "./pages/Unduh";
 import Tentang from "./pages/Tentang";
 import NotFound from "./pages/NotFound";
+import Undangan from "./pages/Undangan";
 
 const Scene = lazy(() => import("./three/Scene"));
 
@@ -65,8 +66,9 @@ export default function App() {
   }, []);
 
   const page = PAGES.find((p) => p.path === path);
+  const inviteCode = path.match(/^\/i\/([0-9a-f]{16})$/)?.[1] ?? "";
   useEffect(() => {
-    document.title = page ? (TITLES[path] ?? `${page.label} — ChatVerse`) : "Halaman tidak ada — ChatVerse";
+    document.title = page ? (TITLES[path] ?? `${page.label} — ChatVerse`) : inviteCode ? "Undangan — ChatVerse" : "Halaman tidak ada — ChatVerse";
     if (path !== "/") store.mode = page?.dock ? "dock" : "off";
     setOpen(false);
   }, [path, page]);
@@ -82,7 +84,7 @@ export default function App() {
   const Page: ComponentType<any> = ({
     "/": Home, "/fitur": Fitur, "/keamanan": Keamanan, "/kaca": Kaca, "/panduan": Panduan, "/catatan": Catatan,
     "/bantuan": Bantuan, "/unduh": Unduh, "/tentang": Tentang,
-  } as Record<string, ComponentType<any>>)[path] ?? NotFound;
+  } as Record<string, ComponentType<any>>)[path] ?? (inviteCode ? Undangan : NotFound);
 
   return (
     <DockCtx.Provider value={{ screen, focus, show }}>
@@ -98,7 +100,7 @@ export default function App() {
       <div className="content">
         <AnimatePresence mode="wait" onExitComplete={toTop}>
           <motion.main key={path} initial={{ opacity: 0, y: 22 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.3, ease: [0.2, 0.7, 0.2, 1] }} onAnimationComplete={after}>
-            <Page screen={screen} focus={focus} setFocus={setFocus} />
+            <Page screen={screen} focus={focus} setFocus={setFocus} code={inviteCode} />
           </motion.main>
         </AnimatePresence>
         <footer className="foot">
