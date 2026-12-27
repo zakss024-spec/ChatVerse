@@ -319,6 +319,13 @@ private fun VoiceNotePlayer(accessToken: String, path: String, label: String) {
     var duration by remember(path) { mutableStateOf(hint) }
     val holder = remember(path) { arrayOfNulls<MediaPlayer>(1) }
     val scope = rememberCoroutineScope()
+    var speed by remember { mutableStateOf(1f) }
+
+    // Kecepatan hanya diterapkan saat memutar; mengubah playbackParams pada player yang dijeda bisa memulainya.
+    fun startAt(p: MediaPlayer) {
+        runCatching { p.playbackParams = p.playbackParams.setSpeed(speed) }
+        p.start()
+    }
 
     fun stop() {
         holder[0]?.let {
@@ -347,7 +354,7 @@ private fun VoiceNotePlayer(accessToken: String, path: String, label: String) {
             } else {
                 VoiceCoordinator.stopCurrent?.invoke()
                 VoiceCoordinator.stopCurrent = { stop() }
-                existing.start()
+                startAt(existing)
                 playing = true
             }
             return
@@ -374,7 +381,7 @@ private fun VoiceNotePlayer(accessToken: String, path: String, label: String) {
                     loading = false
                     VoiceCoordinator.stopCurrent?.invoke()
                     VoiceCoordinator.stopCurrent = { stop() }
-                    it.start()
+                    startAt(it)
                     playing = true
                 }
                 player.setOnCompletionListener { stop() }
@@ -433,11 +440,27 @@ private fun VoiceNotePlayer(accessToken: String, path: String, label: String) {
                     )
                 }
             }
-            Text(
-                formatVoiceTime(if (playing || position > 0) position else duration),
-                color = androidx.compose.material3.LocalContentColor.current.copy(alpha = 0.65f),
-                fontSize = 11.sp
-            )
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    formatVoiceTime(if (playing || position > 0) position else duration),
+                    color = androidx.compose.material3.LocalContentColor.current.copy(alpha = 0.65f),
+                    fontSize = 11.sp,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    if (speed == 1f) "1x" else if (speed == 1.5f) "1,5x" else "2x",
+                    color = androidx.compose.material3.LocalContentColor.current,
+                    fontSize = 11.sp,
+                    modifier = Modifier.clip(RoundedCornerShape(8.dp))
+                        .background(androidx.compose.material3.LocalContentColor.current.copy(alpha = 0.16f))
+                        .clickable {
+                            speed = when (speed) { 1f -> 1.5f; 1.5f -> 2f; else -> 1f }
+                            val p = holder[0]
+                            if (p != null && playing) runCatching { p.playbackParams = p.playbackParams.setSpeed(speed) }
+                        }
+                        .padding(horizontal = 8.dp, vertical = 2.dp)
+                )
+            }
         }
     }
 }
