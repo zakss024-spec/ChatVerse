@@ -166,6 +166,7 @@ fun ChatAttachment(
 ) {
     when {
         mime.startsWith("image/") && isStickerPath(path) -> ChatSticker(accessToken, path)
+        mime.startsWith("image/") && isOncePath(path) -> ChatOnceImage(accessToken, path)
         mime.startsWith("image/") -> ChatImage(accessToken, path)
         mime.startsWith("audio/") -> VoiceNotePlayer(accessToken, path, name)
         else -> {
@@ -189,6 +190,78 @@ fun ChatAttachment(
                     Text(if (isVideo) "Video" else "Dokumen", color = androidx.compose.material3.LocalContentColor.current, fontSize = 13.sp)
                     Text(name, color = androidx.compose.material3.LocalContentColor.current.copy(alpha = 0.6f), fontSize = 11.sp, maxLines = 1)
                 }
+            }
+        }
+    }
+}
+
+/** Foto sekali lihat diunggah dengan nama file yang memuat `_once_`. */
+fun isOncePath(path: String): Boolean = path.substringAfterLast('/').contains("_once_")
+
+/**
+ * Foto sekali lihat. Penerima membuka sekali: foto diunduh dulu, lalu server mencatat "sudah dilihat" dan
+ * storage menolak URL baru untuk akun itu. Layar dilindungi dari tangkapan layar selama foto terbuka.
+ */
+@Composable
+private fun ChatOnceImage(accessToken: String, path: String) {
+    val scope = rememberCoroutineScope()
+    val owner = remember(path) { path.split('/').getOrNull(1).orEmpty() }
+    var me by remember { mutableStateOf("") }
+    var seen by remember(path) { mutableStateOf<Boolean?>(null) }
+    var shown by remember(path) { mutableStateOf<android.graphics.Bitmap?>(null) }
+    var busy by remember(path) { mutableStateOf(false) }
+    var error by remember(path) { mutableStateOf("") }
+    LaunchedEffect(path) {
+        me = CallApi.myId(accessToken).orEmpty()
+        val (code, text) = supabaseCall("/rest/v1/view_once_seen?select=path&path=eq." + URLEncoder.encode(path, "UTF-8"), accessToken)
+        seen = if (code in 200..299) text.trim() != "[]" else false
+    }
+    val mine = me.isNotBlank() && me == owner
+    val label = when {
+        mine -> "Foto sekali lihat terkirim"
+        seen == true -> "Foto sekali lihat sudah dibuka"
+        seen == null -> "Memuat…"
+        busy -> "Membuka…"
+        else -> "Foto sekali lihat · ketuk untuk buka"
+    }
+    Row(
+        Modifier.clip(RoundedCornerShape(12.dp))
+            .background(androidx.compose.material3.LocalContentColor.current.copy(alpha = 0.10f))
+            .clickable(enabled = !mine && seen == false && !busy) {
+                busy = true
+                error = ""
+                scope.launch {
+                    val bitmap = withContext(Dispatchers.IO) {
+                        val url = signChatMediaUrl(accessToken, path) ?: return@withContext null
+                        loadBitmapFromUrl(url)
+                    }
+                    if (bitmap == null) {
+                        error = "Foto belum bisa dibuka. Coba lagi."
+                    } else {
+                        val (code, _) = supabaseCall("/rest/v1/rpc/mark_once_seen", accessToken, "POST", JSONObject().put("p_path", path))
+                        if (code in 200..299) { seen = true; shown = bitmap } else error = "Foto belum bisa dibuka. Coba lagi."
+                    }
+                    busy = false
+                }
+            }
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Icon(Icons.Rounded.Description, contentDescription = null, tint = androidx.compose.material3.LocalContentColor.current, modifier = Modifier.size(28.dp))
+        Column {
+            Text(label, color = androidx.compose.material3.LocalContentColor.current, fontSize = 13.sp)
+            if (error.isNotBlank()) Text(error, color = Color(0xFFE0594F), fontSize = 11.sp)
+        }
+    }
+    shown?.let { bmp ->
+        Dialog(
+            onDismissRequest = { shown = null },
+            properties = DialogProperties(usePlatformDefaultWidth = false, securePolicy = androidx.compose.ui.window.SecureFlagPolicy.SecureOn)
+        ) {
+            Box(Modifier.fillMaxSize().background(Color.Black).clickable { shown = null }, contentAlignment = Alignment.Center) {
+                Image(bitmap = bmp.asImageBitmap(), contentDescription = "Foto sekali lihat", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                Text("Ketuk untuk menutup. Foto ini tidak bisa dibuka lagi.", color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 28.dp))
             }
         }
     }

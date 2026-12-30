@@ -212,11 +212,12 @@ private val jsonType = "application/json; charset=utf-8".toMediaType()
 
 private data class UploadedChatMedia(val path: String, val mimeType: String, val size: Long, val name: String)
 
-private suspend fun uploadChatMedia(context: Context, accessToken: String, conversationId: String, userId: String, uri: Uri): UploadedChatMedia? =
+private suspend fun uploadChatMedia(context: Context, accessToken: String, conversationId: String, userId: String, uri: Uri, viewOnce: Boolean = false): UploadedChatMedia? =
     withContext(Dispatchers.IO) {
         val resolver = context.contentResolver
         val mime = resolver.getType(uri) ?: return@withContext null
         if (mime !in setOf("image/jpeg", "image/png", "image/webp", "video/mp4", "application/pdf")) return@withContext null
+        if (viewOnce && !mime.startsWith("image/")) return@withContext null
         val bytes = resolver.openInputStream(uri)?.use { input ->
             val output = java.io.ByteArrayOutputStream()
             val buffer = ByteArray(8192)
@@ -235,7 +236,7 @@ private suspend fun uploadChatMedia(context: Context, accessToken: String, conve
             if (cursor.moveToFirst()) cursor.getString(0) else null
         } ?: "attachment"
         val safeName = rawName.substringAfterLast('/').replace(Regex("[^A-Za-z0-9._-]"), "_").take(80).ifBlank { "attachment" }
-        val path = "$conversationId/$userId/${System.currentTimeMillis()}_$safeName"
+        val path = "$conversationId/$userId/${System.currentTimeMillis()}_" + (if (viewOnce) "once_" else "") + safeName
         val encodedPath = path.split("/").joinToString("/") { java.net.URLEncoder.encode(it, "UTF-8").replace("+", "%20") }
         val request = Request.Builder().url(BuildConfig.SUPABASE_URL + "/storage/v1/object/chat-media/" + encodedPath)
             .addHeader("apikey", BuildConfig.SUPABASE_PUBLISHABLE_KEY)
@@ -1744,6 +1745,7 @@ private fun DirectChatScreenInner(accessToken: String, conversationId: String, t
     var chatFilter by remember { mutableStateOf("Semua") }
     var showSchedule by remember { mutableStateOf(false) }
     var showPollCreate by remember { mutableStateOf(false) }
+    var pickOnce by remember { mutableStateOf(false) }
     var showDisappear by remember { mutableStateOf(false) }
     var disappearSeconds by remember { mutableStateOf(0) }
     LaunchedEffect(conversationId) { disappearSeconds = loadDisappearSeconds(accessToken, conversationId) }
@@ -1793,7 +1795,9 @@ private fun DirectChatScreenInner(accessToken: String, conversationId: String, t
             uploadingMedia = true
             scope.launch {
                 try {
-                    val uploaded = uploadChatMedia(context, accessToken, conversationId, myUserId, uri)
+                    val onceNow = pickOnce
+                    pickOnce = false
+                    val uploaded = uploadChatMedia(context, accessToken, conversationId, myUserId, uri, viewOnce = onceNow)
                     if (uploaded == null) status = "File tidak didukung atau melebihi batas 20 MB."
                     else {
                         val type = when {
@@ -2501,6 +2505,7 @@ private fun DirectChatScreenInner(accessToken: String, conversationId: String, t
         onSticker = { attachMenuOpen = false; stickerOpen = true },
         onSchedule = { attachMenuOpen = false; showSchedule = true },
         onPoll = { attachMenuOpen = false; showPollCreate = true },
+        onOnce = { attachMenuOpen = false; pickOnce = true; mediaPicker.launch(arrayOf("image/jpeg", "image/png", "image/webp")) },
     )
     if (stickerOpen && !recording) StickerPanel(onSend = { sendSticker(it) }, modifier = Modifier.padding(top = 6.dp))
     }
@@ -5437,7 +5442,7 @@ private fun StoryViewer(
 
 /** WhatsApp-style attachment tray: coloured tiles in a grid instead of a dropdown. */
 @Composable
-private fun AttachTray(onPhoto: () -> Unit, onDocument: () -> Unit, onSticker: () -> Unit, onSchedule: (() -> Unit)? = null, onPoll: (() -> Unit)? = null) {
+private fun AttachTray(onPhoto: () -> Unit, onDocument: () -> Unit, onSticker: () -> Unit, onSchedule: (() -> Unit)? = null, onPoll: (() -> Unit)? = null, onOnce: (() -> Unit)? = null) {
     Row(
         Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(20.dp)).background(CV.surface)
             .border(1.dp, CV.border, RoundedCornerShape(20.dp)).padding(vertical = 14.dp),
@@ -5449,6 +5454,7 @@ private fun AttachTray(onPhoto: () -> Unit, onDocument: () -> Unit, onSticker: (
             Triple("Stiker", Icons.Rounded.EmojiEmotions to Color(0xFFFF2E97), onSticker),
             onSchedule?.let { Triple("Jadwalkan", Icons.Rounded.Schedule to Color(0xFF7B61FF), it) },
             onPoll?.let { Triple("Jajak", Icons.Rounded.Description to Color(0xFF30A46C), it) },
+            onOnce?.let { Triple("Sekali lihat", Icons.Rounded.Image to Color(0xFFE0594F), it) },
         ).forEach { (label, iconColor, action) ->
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
