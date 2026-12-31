@@ -140,6 +140,11 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.AdminPanelSettings
+import androidx.compose.material.icons.rounded.DataSaverOn
+import androidx.compose.material.icons.rounded.Storage
+import androidx.compose.material.icons.rounded.TextFields
+import androidx.compose.material.icons.rounded.Devices
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Delete
@@ -4546,10 +4551,22 @@ private fun ProfileScreen(
             saving = false
         }
     }
-    SettingsHeading("UMUM")
+    SettingsHeading("TEMAN DAN PESAN")
+    var showMyInvite by remember { mutableStateOf(false) }
+    SettingsRow(Icons.Rounded.Share, Color(0xFF3B82F6), "Undang teman", "Link dan kode QR milikmu, atau pindai kode teman", pos = RowPos.Top) {
+        showMyInvite = true
+    }
+    if (showMyInvite) ShareInviteDialog(accessToken, "friend", null, "Undang teman") { showMyInvite = false }
+    var showStarred by remember { mutableStateOf(false) }
+    SettingsRow(Icons.Rounded.Star, Color(0xFFE0A100), "Pesan berbintang", if (StarStore.items.isEmpty()) "Belum ada" else "${StarStore.items.size} pesan", pos = RowPos.Bottom) {
+        showStarred = true
+    }
+    if (showStarred) StarredDialog { showStarred = false }
+
+    SettingsHeading("NOTIFIKASI DAN NADA")
     var toneKind by remember { mutableStateOf<ToneKind?>(null) }
     var toneTick by remember { mutableStateOf(0) }
-    SettingsRow(Icons.Rounded.Notifications, Color(0xFFB01E6B), "Notifikasi", "Pesan dan panggilan masuk", pos = RowPos.Top) {
+    SettingsRow(Icons.Rounded.Notifications, Color(0xFFE5484D), "Notifikasi", "Pesan dan panggilan masuk", pos = RowPos.Top) {
         val intent = Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
             .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, profileContext.packageName)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -4558,35 +4575,21 @@ private fun ProfileScreen(
     SettingsRow(Icons.Rounded.Call, Color(0xFF30A46C), ToneKind.CALL.title, "Sekarang: " + Tones.label(profileContext, ToneKind.CALL) + if (toneTick < 0) "" else "", pos = RowPos.Middle) {
         toneKind = ToneKind.CALL
     }
-    SettingsRow(Icons.Rounded.MusicNote, Color(0xFFE0A100), ToneKind.MESSAGE.title, "Sekarang: " + Tones.label(profileContext, ToneKind.MESSAGE) + if (toneTick < 0) "" else "", pos = RowPos.Middle) {
+    SettingsRow(Icons.Rounded.MusicNote, Color(0xFFE0A100), ToneKind.MESSAGE.title, "Sekarang: " + Tones.label(profileContext, ToneKind.MESSAGE) + if (toneTick < 0) "" else "", pos = RowPos.Bottom) {
         toneKind = ToneKind.MESSAGE
     }
-    var autoUpdateOn by remember { mutableStateOf(AutoUpdate.enabled(profileContext)) }
-    SettingsRow(Icons.Rounded.Download, Color(0xFF3B82F6), "Pembaruan kecil otomatis", if (autoUpdateOn) "Aktif: dipasang sendiri lewat Wi-Fi" else "Mati: kamu yang memasang", pos = RowPos.Bottom) {
-        autoUpdateOn = !autoUpdateOn
-        AutoUpdate.setEnabled(profileContext, autoUpdateOn)
-    }
     toneKind?.let { kind -> TonePickerDialog(kind) { toneKind = null; toneTick++ } }
+
     SettingsHeading("KEAMANAN")
     SettingsRow(Icons.Rounded.Lock, Color(0xFF0E7C8A), "Tautkan email", "Pulihkan akun lewat email", pos = RowPos.Top) {
         showEmailLink = true
     }
     if (showEmailLink) EmailLinkDialog(accessToken) { showEmailLink = false }
     var showDevices by remember { mutableStateOf(false) }
-    SettingsRow(Icons.Rounded.Fingerprint, Color(0xFF0E7C8A), "Perangkat terdaftar", "Lihat dan cabut perangkat yang bisa masuk", pos = RowPos.Middle) {
+    SettingsRow(Icons.Rounded.Devices, Color(0xFF0E7C8A), "Perangkat terdaftar", "Lihat dan cabut perangkat yang bisa masuk", pos = if (AppLock.supported(profileContext)) RowPos.Middle else RowPos.Bottom) {
         showDevices = true
     }
     if (showDevices) DevicesDialog(accessToken) { showDevices = false }
-    var showMyInvite by remember { mutableStateOf(false) }
-    SettingsRow(Icons.Rounded.Share, Color(0xFF3B82F6), "Undang teman", "Link dan kode QR milikmu, atau pindai kode teman", pos = RowPos.Middle) {
-        showMyInvite = true
-    }
-    if (showMyInvite) ShareInviteDialog(accessToken, "friend", null, "Undang teman") { showMyInvite = false }
-    var showStarred by remember { mutableStateOf(false) }
-    SettingsRow(Icons.Rounded.Star, Color(0xFFE0A100), "Pesan berbintang", if (StarStore.items.isEmpty()) "Belum ada" else "${StarStore.items.size} pesan", pos = if (AppLock.supported(profileContext)) RowPos.Middle else RowPos.Bottom) {
-        showStarred = true
-    }
-    if (showStarred) StarredDialog { showStarred = false }
     if (AppLock.supported(profileContext)) {
         SettingsRow(
             Icons.Rounded.Fingerprint, Color(0xFF5B6EE1), "Kunci aplikasi",
@@ -4598,37 +4601,46 @@ private fun ProfileScreen(
             }
         }
     }
-    val isAppAdmin = rememberIsAppAdmin(accessToken)
-    if (isAppAdmin) {
-        var showAdminPanel by remember { mutableStateOf(false) }
-        SettingsHeading("ADMIN")
-        SettingsRow(Icons.Rounded.Lock, Color(0xFF8A3FFC), "Panel admin", "Tambah dan cabut admin", pos = RowPos.Only) {
-            showAdminPanel = true
-        }
-        if (showAdminPanel) AdminPanelDialog(accessToken, userId) { showAdminPanel = false }
-    }
+
     SettingsHeading("TAMPILAN")
     SettingsRow(Icons.Rounded.Palette, Color(0xFFB01E6B), "Tema chat", ChatThemes.current.name + " · warna dan wallpaper", pos = RowPos.Top) {
         showChatThemes = true
     }
     if (showChatThemes) ChatThemeDialog { showChatThemes = false }
     var showTextSize by remember { mutableStateOf(false) }
-    var showStorage by remember { mutableStateOf(false) }
-    SettingsRow(Icons.Rounded.Palette, Color(0xFFB01E6B), "Ukuran teks", "${(A11yState.textScale * 100).toInt()}% · lebih besar atau lebih kecil", pos = RowPos.Middle) {
+    SettingsRow(Icons.Rounded.TextFields, Color(0xFF5B6EE1), "Ukuran teks", "${(A11yState.textScale * 100).toInt()}% · lebih besar atau lebih kecil", pos = RowPos.Middle) {
         showTextSize = true
     }
     if (showTextSize) TextSizeDialog { showTextSize = false }
-    SettingsRow(Icons.Rounded.Palette, Color(0xFFB01E6B), "Penyimpanan", "Lihat dan bersihkan file sementara", pos = RowPos.Middle) {
-        showStorage = true
-    }
-    if (showStorage) StorageDialog { showStorage = false }
-    SettingsRow(Icons.Rounded.Palette, Color(0xFFB01E6B), "Mode hemat data", if (DataSaver.on) "Aktif · foto dimuat saat diketuk" else "Mati · foto dimuat otomatis", pos = RowPos.Middle) {
-        DataSaver.set(profileContext, !DataSaver.on)
-    }
-    SettingsRow(Icons.Rounded.AutoAwesome, Color(0xFFB01E6B), "Mode tampilan", if (LiquidGlassState.enabled) "Liquid Glass" else "Standar", pos = RowPos.Bottom) {
+    SettingsRow(Icons.Rounded.AutoAwesome, Color(0xFF8A3FFC), "Mode tampilan", if (LiquidGlassState.enabled) "Liquid Glass" else "Standar", pos = RowPos.Bottom) {
         openSection = if (openSection == "mode") "" else "mode"
     }
     if (openSection == "mode") { Spacer(Modifier.height(8.dp)); AppearanceModeSection() }
+
+    SettingsHeading("DATA DAN PENYIMPANAN")
+    var showStorage by remember { mutableStateOf(false) }
+    SettingsRow(Icons.Rounded.Storage, Color(0xFF3B82F6), "Penyimpanan", "Lihat dan bersihkan file sementara", pos = RowPos.Top) {
+        showStorage = true
+    }
+    if (showStorage) StorageDialog { showStorage = false }
+    SettingsRow(Icons.Rounded.DataSaverOn, Color(0xFF30A46C), "Mode hemat data", if (DataSaver.on) "Aktif · foto dimuat saat diketuk" else "Mati · foto dimuat otomatis", pos = RowPos.Middle) {
+        DataSaver.set(profileContext, !DataSaver.on)
+    }
+    var autoUpdateOn by remember { mutableStateOf(AutoUpdate.enabled(profileContext)) }
+    SettingsRow(Icons.Rounded.Download, Color(0xFF0E7C8A), "Pembaruan kecil otomatis", if (autoUpdateOn) "Aktif: dipasang sendiri lewat Wi-Fi" else "Mati: kamu yang memasang", pos = RowPos.Bottom) {
+        autoUpdateOn = !autoUpdateOn
+        AutoUpdate.setEnabled(profileContext, autoUpdateOn)
+    }
+
+    val isAppAdmin = rememberIsAppAdmin(accessToken)
+    if (isAppAdmin) {
+        var showAdminPanel by remember { mutableStateOf(false) }
+        SettingsHeading("ADMIN")
+        SettingsRow(Icons.Rounded.AdminPanelSettings, Color(0xFF8A3FFC), "Panel admin", "Tambah dan cabut admin", pos = RowPos.Only) {
+            showAdminPanel = true
+        }
+        if (showAdminPanel) AdminPanelDialog(accessToken, userId) { showAdminPanel = false }
+    }
     SettingsHeading("BANTUAN")
     Card(
         colors = CardDefaults.cardColors(containerColor = Panel),
