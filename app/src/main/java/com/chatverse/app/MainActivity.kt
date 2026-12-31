@@ -140,6 +140,7 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.Place
 import androidx.compose.material.icons.rounded.AdminPanelSettings
 import androidx.compose.material.icons.rounded.DataSaverOn
 import androidx.compose.material.icons.rounded.Storage
@@ -351,7 +352,7 @@ private suspend fun supabaseCallOnce(path: String, token: String, method: String
         }
     }
 
-private suspend fun notifyConversationMembers(accessToken: String, conversationId: String, messageId: String) {
+internal suspend fun notifyConversationMembers(accessToken: String, conversationId: String, messageId: String) {
     if (accessToken.isBlank() || conversationId.isBlank() || messageId.isBlank()) return
     runCatching {
         val payload = JSONObject()
@@ -1638,7 +1639,7 @@ private fun ChatsHubScreen(
                         Spacer(Modifier.height(2.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                if (ChatLocks.isLocked(item.id)) "Chat terkunci" else if (PollMarker.idOf(item.lastMessage) != null) "📊 " + PollMarker.title(item.lastMessage) else item.lastMessage.ifBlank { "Mulai percakapan" },
+                                if (ChatLocks.isLocked(item.id)) "Chat terkunci" else if (PollMarker.idOf(item.lastMessage) != null) "📊 " + PollMarker.title(item.lastMessage) else if (GeoMarker.parse(item.lastMessage) != null) "📍 Lokasi" else item.lastMessage.ifBlank { "Mulai percakapan" },
                                 color = if (unreadCount > 0) CV.text else Color(0xFF8A94AD),
                                 fontSize = 15.sp, maxLines = 2, modifier = Modifier.weight(1f)
                             )
@@ -1796,6 +1797,18 @@ private fun DirectChatScreenInner(accessToken: String, conversationId: String, t
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
     val context = androidx.compose.ui.platform.LocalContext.current
+    var showLocationConfirm by remember { mutableStateOf(false) }
+    fun shareLocationNow() {
+        status = "Mencari lokasimu..."
+        scope.launch {
+            val loc = currentLocation(context)
+            status = if (loc == null) "Lokasi belum didapat. Nyalakan lokasi HP lalu coba lagi."
+            else sendLocationMessage(accessToken, conversationId, myUserId, loc.latitude, loc.longitude) ?: "Lokasi terkirim."
+        }
+    }
+    val locationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
+        if (granted.values.any { it }) shareLocationNow() else status = "Izin lokasi diperlukan untuk membagikan lokasi."
+    }
     val mediaPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null && myUserId.isNotBlank()) {
             uploadingMedia = true
@@ -2250,7 +2263,10 @@ private fun DirectChatScreenInner(accessToken: String, conversationId: String, t
                         }
                     } else {
                         val pollId = if (item.isDeleted) null else PollMarker.idOf(item.content)
-                        if (pollId != null) {
+                        val geoPoint = if (item.isDeleted) null else GeoMarker.parse(item.content)
+                        if (geoPoint != null) {
+                            LocationCard(geoPoint.first, geoPoint.second, if (mine) ChatThemes.onOwn else Ink)
+                        } else if (pollId != null) {
                             PollCard(accessToken, pollId, myUserId, PollMarker.title(item.content), if (mine) ChatThemes.onOwn else Ink)
                         } else {
                             Text(if (item.isDeleted) "Pesan telah dihapus" else item.content, color = if (item.isDeleted) Muted else if (mine) ChatThemes.onOwn else Ink, fontSize = 15.sp)
@@ -2512,7 +2528,18 @@ private fun DirectChatScreenInner(accessToken: String, conversationId: String, t
         onSchedule = { attachMenuOpen = false; showSchedule = true },
         onPoll = { attachMenuOpen = false; showPollCreate = true },
         onOnce = { attachMenuOpen = false; pickOnce = true; mediaPicker.launch(arrayOf("image/jpeg", "image/png", "image/webp")) },
+        onLocation = { attachMenuOpen = false; showLocationConfirm = true },
     )
+    if (showLocationConfirm) {
+        ShareLocationDialog(
+            onConfirm = {
+                showLocationConfirm = false
+                if (hasLocationPermission(context)) shareLocationNow()
+                else locationPermission.launch(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION))
+            },
+            onClose = { showLocationConfirm = false }
+        )
+    }
     if (stickerOpen && !recording) StickerPanel(onSend = { sendSticker(it) }, modifier = Modifier.padding(top = 6.dp))
     }
     if (showDisappear) {
@@ -5458,7 +5485,7 @@ private fun StoryViewer(
 
 /** WhatsApp-style attachment tray: coloured tiles in a grid instead of a dropdown. */
 @Composable
-private fun AttachTray(onPhoto: () -> Unit, onDocument: () -> Unit, onSticker: () -> Unit, onSchedule: (() -> Unit)? = null, onPoll: (() -> Unit)? = null, onOnce: (() -> Unit)? = null) {
+private fun AttachTray(onPhoto: () -> Unit, onDocument: () -> Unit, onSticker: () -> Unit, onSchedule: (() -> Unit)? = null, onPoll: (() -> Unit)? = null, onOnce: (() -> Unit)? = null, onLocation: (() -> Unit)? = null) {
     Row(
         Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(20.dp)).background(CV.surface)
             .border(1.dp, CV.border, RoundedCornerShape(20.dp)).padding(vertical = 14.dp),
@@ -5471,6 +5498,7 @@ private fun AttachTray(onPhoto: () -> Unit, onDocument: () -> Unit, onSticker: (
             onSchedule?.let { Triple("Jadwalkan", Icons.Rounded.Schedule to Color(0xFF7B61FF), it) },
             onPoll?.let { Triple("Jajak", Icons.Rounded.Description to Color(0xFF30A46C), it) },
             onOnce?.let { Triple("Sekali lihat", Icons.Rounded.Image to Color(0xFFE0594F), it) },
+            onLocation?.let { Triple("Lokasi", Icons.Rounded.Place to Color(0xFF0E7C8A), it) },
         ).forEach { (label, iconColor, action) ->
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
