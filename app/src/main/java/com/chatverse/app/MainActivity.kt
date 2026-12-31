@@ -1396,6 +1396,7 @@ private fun ChatsHubScreen(
                         ))
                     }
                     inbox = loaded
+                    runCatching { supabaseCall("/rest/v1/rpc/mark_my_messages_delivered", accessToken, "POST", JSONObject()) }
                     avatars = avatars + loadAvatarUrls(accessToken, loaded.map { it.peerId })
                     runCatching {
                         if (meId.isBlank()) meId = CallApi.myId(accessToken).orEmpty()
@@ -1952,7 +1953,11 @@ private fun DirectChatScreenInner(accessToken: String, conversationId: String, t
             myUserId = JSONObject(user.second).optString("id")
             while (true) {
                 try {
-                supabaseCall("/rest/v1/rpc/mark_conversation_messages_read", accessToken, "POST", JSONObject().put("p_conversation_id", conversationId))
+                // Online berarti pesan sudah diterima HP ini (centang 2). Dibaca (biru) hanya kalau layar chat benar-benar terlihat.
+                supabaseCall("/rest/v1/rpc/mark_my_messages_delivered", accessToken, "POST", JSONObject())
+                if (com.chatverse.app.push.AppForeground.started) {
+                    supabaseCall("/rest/v1/rpc/mark_conversation_messages_read", accessToken, "POST", JSONObject().put("p_conversation_id", conversationId))
+                }
                 val typingResponse = supabaseCall("/rest/v1/conversation_typing?conversation_id=eq.$conversationId&user_id=neq.$myUserId&is_typing=eq.true&updated_at=gt.${java.net.URLEncoder.encode(java.time.Instant.now().minusSeconds(12).toString(), "UTF-8")}&select=user_id&limit=1", accessToken)
                 peerTyping = typingResponse.first in 200..299 && org.json.JSONArray(typingResponse.second).length() > 0
                 val response = supabaseCall("/rest/v1/messages?conversation_id=eq.$conversationId&select=id,sender_id,content,deleted_at,media_path,media_mime_type,reply_to_message_id,created_at,edited_at&order=created_at.desc&limit=100", accessToken)
