@@ -321,8 +321,10 @@ private fun ChatImage(accessToken: String, path: String) {
     var bitmap by remember(path) { mutableStateOf(ChatMediaCache.bitmaps.get(path)) }
     var failed by remember(path) { mutableStateOf(false) }
     var fullscreen by remember { mutableStateOf(false) }
-    LaunchedEffect(path) {
-        if (bitmap == null) {
+    var userRequested by remember(path) { mutableStateOf(false) }
+    val deferLoad = DataSaver.on && bitmap == null && !userRequested
+    LaunchedEffect(path, deferLoad) {
+        if (bitmap == null && !deferLoad) {
             val loaded = loadChatBitmap(accessToken, path)
             if (loaded == null) failed = true else bitmap = loaded
         }
@@ -335,10 +337,12 @@ private fun ChatImage(accessToken: String, path: String) {
             .aspectRatio(ratio)
             .clip(RoundedCornerShape(12.dp))
             .background(androidx.compose.material3.LocalContentColor.current.copy(alpha = 0.08f))
-            .clickable(enabled = current != null) { fullscreen = true },
+            .clickable(enabled = current != null || deferLoad) { if (deferLoad) userRequested = true else fullscreen = true },
         contentAlignment = Alignment.Center
     ) {
-        if (current != null) {
+        if (deferLoad) {
+            Text("Mode hemat data · ketuk untuk memuat foto", color = androidx.compose.material3.LocalContentColor.current.copy(alpha = 0.75f), fontSize = 12.sp, modifier = Modifier.padding(12.dp))
+        } else if (current != null) {
             Image(
                 bitmap = current.asImageBitmap(),
                 contentDescription = "Foto",

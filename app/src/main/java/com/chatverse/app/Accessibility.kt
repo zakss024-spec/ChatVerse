@@ -105,3 +105,17 @@ internal fun StorageDialog(onClose: () -> Unit) {
         dismissButton = { TextButton(onClick = onClose) { Text("Tutup") } }
     )
 }
+
+/** Mode hemat data: foto di chat baru diunduh saat diketuk. */
+internal object DataSaver {
+    var on by mutableStateOf(false)
+
+    fun load(context: Context) {
+        on = context.getSharedPreferences("chatverse_a11y", Context.MODE_PRIVATE).getBoolean("data_saver", false)
+    }
+
+    fun set(context: Context, value: Boolean) {
+        on = value
+        context.getSharedPreferences("chatverse_a11y", Context.MODE_PRIVATE).edit().putBoolean("data_saver", value).apply()
+    }
+}

@@ -1025,6 +1025,7 @@ class MainActivity : ComponentActivity() {
         StarStore.load(this)
         A11yState.load(this)
         ChatLocks.load(this)
+        DataSaver.load(this)
         setContent {
             MaterialTheme(
                 typography = chatVerseTypography(),
@@ -4621,6 +4622,9 @@ private fun ProfileScreen(
         showStorage = true
     }
     if (showStorage) StorageDialog { showStorage = false }
+    SettingsRow(Icons.Rounded.Palette, Color(0xFFB01E6B), "Mode hemat data", if (DataSaver.on) "Aktif · foto dimuat saat diketuk" else "Mati · foto dimuat otomatis", pos = RowPos.Middle) {
+        DataSaver.set(profileContext, !DataSaver.on)
+    }
     SettingsRow(Icons.Rounded.AutoAwesome, Color(0xFFB01E6B), "Mode tampilan", if (LiquidGlassState.enabled) "Liquid Glass" else "Standar", pos = RowPos.Bottom) {
         openSection = if (openSection == "mode") "" else "mode"
     }
