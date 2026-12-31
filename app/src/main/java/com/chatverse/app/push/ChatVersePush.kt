@@ -8,6 +8,8 @@ import com.google.firebase.messaging.FirebaseMessaging
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 import kotlin.coroutines.resume
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.RequestBody.Companion.toRequestBody
 import kotlinx.coroutines.suspendCancellableCoroutine
 
 object ChatVersePush {
@@ -47,11 +49,33 @@ object ChatVersePush {
  * A refreshed token is picked up by the registration that runs on every app start.
  */
 class ChatVerseMessagingService : FirebaseMessagingService() {
+    /** Memberi tahu server bahwa HP ini sudah menerima pesan, supaya pengirim melihat centang 2. Gagal diam-diam. */
+    private fun acknowledgeDelivery(data: Map<String, String>) {
+        val messageId = data["message_id"].orEmpty()
+        val userId = data["recipient_id"].orEmpty()
+        val ack = data["ack"].orEmpty()
+        if (messageId.isBlank() || userId.isBlank() || ack.isBlank()) return
+        Thread {
+            runCatching {
+                val body = org.json.JSONObject().put("message_id", messageId).put("user_id", userId).put("ack", ack).toString()
+                val request = okhttp3.Request.Builder()
+                    .url(com.chatverse.app.BuildConfig.SUPABASE_URL + "/functions/v1/ack-delivery")
+                    .addHeader("apikey", com.chatverse.app.BuildConfig.SUPABASE_PUBLISHABLE_KEY)
+                    .post(body.toRequestBody("application/json; charset=utf-8".toMediaType()))
+                    .build()
+                okhttp3.OkHttpClient().newCall(request).execute().close()
+            }
+        }.start()
+    }
+
     override fun onMessageReceived(message: RemoteMessage) {
         val data = message.data
         when (data["type"]) {
             // Hanya pesan "data" dari server baru yang berisi title/caller; pesan lama ditampilkan sistem sendiri.
-            "chat_message" -> if (!data["title"].isNullOrBlank()) IncomingNotifications.showChat(applicationContext, data)
+            "chat_message" -> {
+                acknowledgeDelivery(data)
+                if (!data["title"].isNullOrBlank()) IncomingNotifications.showChat(applicationContext, data)
+            }
             "call" -> if (!data["caller"].isNullOrBlank()) IncomingNotifications.showCall(applicationContext, data)
         }
     }

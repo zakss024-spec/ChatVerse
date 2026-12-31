@@ -109,7 +109,7 @@ internal fun PendingLoginDialog(
                         "Akun ini dilindungi. Buka ChatVerse di perangkat lain yang sudah masuk, lalu pilih Terima. Permintaan berlaku 5 menit.",
                         fontSize = 14.sp
                     )
-                    if (!codeMode) {
+                    if (!codeMode && emailMasked.isNotBlank()) {
                         TextButton(onClick = {
                             busy = true
                             scope.launch {
@@ -119,7 +119,7 @@ internal fun PendingLoginDialog(
                                 else info = r.second?.optString("error")?.takeIf { it.isNotBlank() } ?: "Kode belum dapat dikirim."
                             }
                         }, enabled = !busy) { Text("Tidak punya perangkat lain? Kirim kode ke $emailMasked") }
-                    } else {
+                    } else if (emailMasked.isNotBlank()) {
                         OutlinedTextField(
                             value = code, onValueChange = { code = it.filter(Char::isDigit).take(6) },
                             label = { Text("Kode 6 angka") }, singleLine = true,

@@ -10,6 +10,7 @@ import android.os.Build
 import android.os.SystemClock
 import android.util.LruCache
 import androidx.compose.foundation.Image
+import com.chatverse.app.ui.call.CallApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -166,6 +167,7 @@ fun ChatAttachment(
 ) {
     when {
         mime.startsWith("image/") && isStickerPath(path) -> ChatSticker(accessToken, path)
+        mime.startsWith("image/") && isOncePath(path) -> ChatOnceImage(accessToken, path)
         mime.startsWith("image/") -> ChatImage(accessToken, path)
         mime.startsWith("audio/") -> VoiceNotePlayer(accessToken, path, name)
         else -> {
@@ -189,6 +191,78 @@ fun ChatAttachment(
                     Text(if (isVideo) "Video" else "Dokumen", color = androidx.compose.material3.LocalContentColor.current, fontSize = 13.sp)
                     Text(name, color = androidx.compose.material3.LocalContentColor.current.copy(alpha = 0.6f), fontSize = 11.sp, maxLines = 1)
                 }
+            }
+        }
+    }
+}
+
+/** Foto sekali lihat diunggah dengan nama file yang memuat `_once_`. */
+fun isOncePath(path: String): Boolean = path.substringAfterLast('/').contains("_once_")
+
+/**
+ * Foto sekali lihat. Penerima membuka sekali: foto diunduh dulu, lalu server mencatat "sudah dilihat" dan
+ * storage menolak URL baru untuk akun itu. Layar dilindungi dari tangkapan layar selama foto terbuka.
+ */
+@Composable
+private fun ChatOnceImage(accessToken: String, path: String) {
+    val scope = rememberCoroutineScope()
+    val owner = remember(path) { path.split('/').getOrNull(1).orEmpty() }
+    var me by remember { mutableStateOf("") }
+    var seen by remember(path) { mutableStateOf<Boolean?>(null) }
+    var shown by remember(path) { mutableStateOf<android.graphics.Bitmap?>(null) }
+    var busy by remember(path) { mutableStateOf(false) }
+    var error by remember(path) { mutableStateOf("") }
+    LaunchedEffect(path) {
+        me = CallApi.myId(accessToken).orEmpty()
+        val (code, text) = supabaseCall("/rest/v1/view_once_seen?select=path&path=eq." + URLEncoder.encode(path, "UTF-8"), accessToken)
+        seen = if (code in 200..299) text.trim() != "[]" else false
+    }
+    val mine = me.isNotBlank() && me == owner
+    val label = when {
+        mine -> "Foto sekali lihat terkirim"
+        seen == true -> "Foto sekali lihat sudah dibuka"
+        seen == null -> "Memuat…"
+        busy -> "Membuka…"
+        else -> "Foto sekali lihat · ketuk untuk buka"
+    }
+    Row(
+        Modifier.clip(RoundedCornerShape(12.dp))
+            .background(androidx.compose.material3.LocalContentColor.current.copy(alpha = 0.10f))
+            .clickable(enabled = !mine && seen == false && !busy) {
+                busy = true
+                error = ""
+                scope.launch {
+                    val bitmap = withContext(Dispatchers.IO) {
+                        val url = signChatMediaUrl(accessToken, path) ?: return@withContext null
+                        loadBitmapFromUrl(url)
+                    }
+                    if (bitmap == null) {
+                        error = "Foto belum bisa dibuka. Coba lagi."
+                    } else {
+                        val (code, _) = supabaseCall("/rest/v1/rpc/mark_once_seen", accessToken, "POST", JSONObject().put("p_path", path))
+                        if (code in 200..299) { seen = true; shown = bitmap } else error = "Foto belum bisa dibuka. Coba lagi."
+                    }
+                    busy = false
+                }
+            }
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Icon(Icons.Rounded.Description, contentDescription = null, tint = androidx.compose.material3.LocalContentColor.current, modifier = Modifier.size(28.dp))
+        Column {
+            Text(label, color = androidx.compose.material3.LocalContentColor.current, fontSize = 13.sp)
+            if (error.isNotBlank()) Text(error, color = Color(0xFFE0594F), fontSize = 11.sp)
+        }
+    }
+    shown?.let { bmp ->
+        Dialog(
+            onDismissRequest = { shown = null },
+            properties = DialogProperties(usePlatformDefaultWidth = false, securePolicy = androidx.compose.ui.window.SecureFlagPolicy.SecureOn)
+        ) {
+            Box(Modifier.fillMaxSize().background(Color.Black).clickable { shown = null }, contentAlignment = Alignment.Center) {
+                Image(bitmap = bmp.asImageBitmap(), contentDescription = "Foto sekali lihat", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                Text("Ketuk untuk menutup. Foto ini tidak bisa dibuka lagi.", color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 28.dp))
             }
         }
     }
@@ -247,8 +321,10 @@ private fun ChatImage(accessToken: String, path: String) {
     var bitmap by remember(path) { mutableStateOf(ChatMediaCache.bitmaps.get(path)) }
     var failed by remember(path) { mutableStateOf(false) }
     var fullscreen by remember { mutableStateOf(false) }
-    LaunchedEffect(path) {
-        if (bitmap == null) {
+    var userRequested by remember(path) { mutableStateOf(false) }
+    val deferLoad = DataSaver.on && bitmap == null && !userRequested
+    LaunchedEffect(path, deferLoad) {
+        if (bitmap == null && !deferLoad) {
             val loaded = loadChatBitmap(accessToken, path)
             if (loaded == null) failed = true else bitmap = loaded
         }
@@ -261,10 +337,12 @@ private fun ChatImage(accessToken: String, path: String) {
             .aspectRatio(ratio)
             .clip(RoundedCornerShape(12.dp))
             .background(androidx.compose.material3.LocalContentColor.current.copy(alpha = 0.08f))
-            .clickable(enabled = current != null) { fullscreen = true },
+            .clickable(enabled = current != null || deferLoad) { if (deferLoad) userRequested = true else fullscreen = true },
         contentAlignment = Alignment.Center
     ) {
-        if (current != null) {
+        if (deferLoad) {
+            Text("Mode hemat data · ketuk untuk memuat foto", color = androidx.compose.material3.LocalContentColor.current.copy(alpha = 0.75f), fontSize = 12.sp, modifier = Modifier.padding(12.dp))
+        } else if (current != null) {
             Image(
                 bitmap = current.asImageBitmap(),
                 contentDescription = "Foto",
@@ -319,6 +397,13 @@ private fun VoiceNotePlayer(accessToken: String, path: String, label: String) {
     var duration by remember(path) { mutableStateOf(hint) }
     val holder = remember(path) { arrayOfNulls<MediaPlayer>(1) }
     val scope = rememberCoroutineScope()
+    var speed by remember { mutableStateOf(1f) }
+
+    // Kecepatan hanya diterapkan saat memutar; mengubah playbackParams pada player yang dijeda bisa memulainya.
+    fun startAt(p: MediaPlayer) {
+        runCatching { p.playbackParams = p.playbackParams.setSpeed(speed) }
+        p.start()
+    }
 
     fun stop() {
         holder[0]?.let {
@@ -347,7 +432,7 @@ private fun VoiceNotePlayer(accessToken: String, path: String, label: String) {
             } else {
                 VoiceCoordinator.stopCurrent?.invoke()
                 VoiceCoordinator.stopCurrent = { stop() }
-                existing.start()
+                startAt(existing)
                 playing = true
             }
             return
@@ -374,7 +459,7 @@ private fun VoiceNotePlayer(accessToken: String, path: String, label: String) {
                     loading = false
                     VoiceCoordinator.stopCurrent?.invoke()
                     VoiceCoordinator.stopCurrent = { stop() }
-                    it.start()
+                    startAt(it)
                     playing = true
                 }
                 player.setOnCompletionListener { stop() }
@@ -433,11 +518,27 @@ private fun VoiceNotePlayer(accessToken: String, path: String, label: String) {
                     )
                 }
             }
-            Text(
-                formatVoiceTime(if (playing || position > 0) position else duration),
-                color = androidx.compose.material3.LocalContentColor.current.copy(alpha = 0.65f),
-                fontSize = 11.sp
-            )
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    formatVoiceTime(if (playing || position > 0) position else duration),
+                    color = androidx.compose.material3.LocalContentColor.current.copy(alpha = 0.65f),
+                    fontSize = 11.sp,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    if (speed == 1f) "1x" else if (speed == 1.5f) "1,5x" else "2x",
+                    color = androidx.compose.material3.LocalContentColor.current,
+                    fontSize = 11.sp,
+                    modifier = Modifier.clip(RoundedCornerShape(8.dp))
+                        .background(androidx.compose.material3.LocalContentColor.current.copy(alpha = 0.16f))
+                        .clickable {
+                            speed = when (speed) { 1f -> 1.5f; 1.5f -> 2f; else -> 1f }
+                            val p = holder[0]
+                            if (p != null && playing) runCatching { p.playbackParams = p.playbackParams.setSpeed(speed) }
+                        }
+                        .padding(horizontal = 8.dp, vertical = 2.dp)
+                )
+            }
         }
     }
 }

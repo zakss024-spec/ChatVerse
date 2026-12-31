@@ -90,9 +90,18 @@ async function createFirebaseAccessToken(serviceAccount: any): Promise<string> {
   return result.access_token;
 }
 
+async function ackFor(messageId: string, userId: string): Promise<string> {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secretKey), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`ack|${messageId}|${userId}`)));
+  return Array.from(sig, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 function previewOf(message: any): string {
   const type = String(message?.message_type ?? "text");
-  const content = String(message?.content ?? "").replace(/\s+/g, " ").trim();
+  const raw = String(message?.content ?? "");
+  if (/\[\[poll:[0-9a-f-]{36}\]\]/i.test(raw)) return ("📊 " + raw.replace(/\[\[poll:[^\]]*\]\]/gi, "").replace(/^📊\s*/, "").replace(/\s+/g, " ").trim()).slice(0, 200);
+  if (/\[\[geo:[^\]]*\]\]/i.test(raw)) return "📍 Lokasi";
+  const content = raw.replace(/\s+/g, " ").trim();
   const mime = String(message?.media_mime_type ?? "");
   if (type === "text") return (content || "Pesan baru").slice(0, 200);
   if (type === "image") return content === "Stiker" ? "Stiker" : "Foto";
@@ -197,6 +206,8 @@ Deno.serve(async (request: Request) => {
                   conversation_id: conversationId,
                   message_id: messageId,
                   sender_id: senderId,
+                  recipient_id: String(row.user_id),
+                  ack: await ackFor(messageId, String(row.user_id)),
                   title: senderName,
                   body: preview,
                 },
